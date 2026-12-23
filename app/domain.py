@@ -40,5 +40,6 @@ class Intent(BaseModel):
     action: IntentAction
     day_offset: int | None = Field(default=None, ge=-31, le=366)
     slot: Slot | None = None
+    yes: bool = False  # the message also contains a clear yes
     never_ordered: bool = False
     source: Literal["rules", "ai"] = "rules"

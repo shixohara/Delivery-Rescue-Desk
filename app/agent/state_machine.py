@@ -1,0 +1,326 @@
+"""Decides what to do next in a conversation. Plain code: no network, no database.
+
+Stages: open (finding out what they want) -> confirming (read back, waiting for a yes)
+-> done (booked). Side exits: desk (a person takes it) and closed (ended politely).
+"""
+
+import copy
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+
+from app.agent import replies
+from app.agent.address import AddressParts, correct_number
+from app.agent.validate import MAX_DAYS_AHEAD, check_day
+from app.domain import SHIPMENT_ACTIONS, Intent, Lang
+
+OFF_TOPIC_TRIES = 3
+UNCLEAR_TRIES = 2
+ADDRESS_FIELDS = ("line1", "landmark", "pincode")
+
+
+@dataclass
+class Context:
+    """Facts about this shipment that the decisions need."""
+
+    reason: str
+    brand: str
+    item: str
+    lang: Lang
+    now: datetime  # India time
+    allowed: tuple[str, ...] = SHIPMENT_ACTIONS
+    # Asks the TMS about a pincode. True/False, or None when it could not answer.
+    pincode_ok: Callable[[str], bool | None] = lambda _pin: None
+
+
+@dataclass
+class Step:
+    """What should happen now."""
+
+    state: dict
+    say: list[tuple[str, dict]] = field(default_factory=list)  # (template, params)
+    book: tuple[str, dict] | None = None  # (action, payload)
+    opt_out: bool = False
+    close: bool = False
+    desk: str | None = None  # why a person is needed
+    disputed: bool = False
+
+
+def new_state(reason: str = "") -> dict:
+    asked = list(ADDRESS_FIELDS) if reason == "ADDRESS_ISSUE" else []
+    return {
+        "stage": "open",
+        "draft": {},
+        "pending": None,
+        "asked": asked,
+        "off": 0,
+        "unclear": 0,
+    }
+
+
+def last_open_day(today: date) -> date:
+    day = today + timedelta(days=MAX_DAYS_AHEAD)
+    return day - timedelta(days=1) if day.weekday() == 6 else day
+
+
+def opening(ctx: Context) -> list[tuple[str, dict]]:
+    key = f"open_{ctx.reason}"
+    return [(key if key in replies.KEYS else "open_CUSTOMER_NOT_REACHABLE", {})]
+
+
+def params(ctx: Context, extra: dict) -> dict:
+    """Fill in dates and names in the customer's language."""
+    today, out = ctx.now.date(), dict(extra)
+    if "date" in out:
+        out["day"] = replies.day_label(date.fromisoformat(out["date"]), today, ctx.lang)
+    if out.get("slot"):
+        out["slot"] = replies.slot_label(out["slot"], ctx.lang)
+    if "missing" in out:
+        out["missing"] = replies.parts_label(out["missing"], ctx.lang)
+    out["last_day"] = replies.day_label(last_open_day(today), today, ctx.lang)
+    return {**out, "brand": ctx.brand, "item": ctx.item}
+
+
+def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step:
+    s = Step(copy.deepcopy(state))
+    stage = s.state["stage"]
+
+    if intent.action == "opt_out":
+        s.opt_out = True
+        return s
+    if stage == "done":
+        return _after_booking(s, intent)
+    if stage == "desk":
+        s.say.append(("with_desk", {}))
+        return s
+    if stage == "closed":  # they came back after a polite close
+        s.state["stage"] = stage = "open"
+
+    if intent.action not in ("off_topic", "unclear"):
+        s.state["unclear"] = 0
+    if intent.action == "dispute":
+        s.disputed = True
+        return _to_desk(s, "customer disputes the failed delivery", "disputed")
+    if intent.action == "human":
+        return _to_desk(s, "customer asked for a person")
+    if intent.action == "abuse":
+        s.state.update(stage="closed", pending=None)
+        s.close = True
+        s.say.append(("close_politely", {}))
+        return s
+    if stage == "confirming" and s.state["pending"]["action"] == "address_update":
+        fixed = correct_number(s.state["draft"].get("line1") or "", parts.numbers)
+        if fixed and not parts.line1:
+            s.state["draft"]["line1"] = fixed
+            return _address(s, AddressParts(), ctx)
+    if stage == "confirming" and _is_yes(s.state["pending"], intent, parts):
+        return _book(s)
+
+    if intent.action == "discount":
+        _drop_pending(s)
+        s.say.append(("no_promise", {}))
+        return s
+    if intent.action == "off_topic":
+        s.state["off"] += 1
+        if s.state["off"] > OFF_TOPIC_TRIES:
+            return _to_desk(s, "off-topic too many times")
+        s.say.append(("off_topic", {}))
+        return _ask_again(s, ctx)
+    if intent.action == "unclear":
+        s.state["unclear"] += 1
+        if s.state["unclear"] > UNCLEAR_TRIES:
+            return _to_desk(s, "could not understand the customer")
+        s.say.append(("unclear", {}))
+        return _ask_again(s, ctx)
+
+    if intent.action in SHIPMENT_ACTIONS and intent.action not in ctx.allowed:
+        return _to_desk(s, f"{intent.action} is not allowed for this brand")
+    if intent.action == "reattempt":
+        return _reattempt(s, intent, ctx)
+    if intent.action == "address_update":
+        return _address(s, parts, ctx)
+    if intent.action == "prepaid":
+        return _read_back(s, "prepaid", {}, "confirm_prepaid")
+    if intent.action == "rto":
+        key = "confirm_rto_not_ordered" if intent.never_ordered else "confirm_rto"
+        return _read_back(s, "rto", {}, key)
+
+    # Left: confirm, deny, wants_parcel, thanks.
+    if stage == "confirming":
+        if intent.action == "deny":
+            _drop_pending(s)
+            s.say.append(("ask_change", {}))
+            return s
+        if intent.action == "wants_parcel" and s.state["pending"]["action"] == "rto":
+            _drop_pending(s)
+            return _reattempt(s, Intent(action="reattempt"), ctx)
+        return _ask_again(s, ctx)
+    if intent.action == "deny" and ctx.reason == "CUSTOMER_REFUSED" and "rto" in ctx.allowed:
+        return _read_back(s, "rto", {}, "confirm_rto")
+    if intent.action == "wants_parcel" and not s.state["asked"] and ctx.reason != "ADDRESS_ISSUE":
+        return _reattempt(s, Intent(action="reattempt"), ctx)
+    if intent.action == "confirm" and ctx.reason == "CUSTOMER_REFUSED":
+        return _reattempt(s, Intent(action="reattempt"), ctx)
+    return _ask_again(s, ctx)
+
+
+def booked(state: dict) -> dict:
+    return {**state, "stage": "done", "draft": {}, "asked": []}
+
+
+def booking_failed(state: dict) -> dict:
+    return {**state, "stage": "desk", "pending": None}
+
+
+# ----------------------------------------------------------------------------- helpers
+def _to_desk(s: Step, why: str, template: str = "to_desk") -> Step:
+    s.state.update(stage="desk", pending=None)
+    s.desk = why
+    s.say.append((template, {}))
+    return s
+
+
+def _drop_pending(s: Step) -> None:
+    s.state.update(stage="open", pending=None)
+
+
+def _is_yes(pending: dict, intent: Intent, parts: AddressParts) -> bool:
+    if intent.action == "confirm":
+        return True
+    if intent.action == "wants_parcel" and intent.yes:  # "Yes, send it"
+        return pending["action"] != "rto"
+    if intent.action != pending["action"]:
+        return False
+    if intent.action == "rto":  # "I said cancel it": they insist, so we don't argue
+        return True
+    if not intent.yes:
+        return False
+    if intent.action == "prepaid":
+        return True
+    if intent.action == "reattempt":  # "Yes, tomorrow evening" repeating the same details
+        same_day = intent.day_offset is None or intent.day_offset == pending.get("offset")
+        return same_day and intent.slot in (None, pending["payload"]["slot"])
+    return False
+
+
+def _book(s: Step) -> Step:
+    pending = s.state["pending"]
+    s.book = (pending["action"], pending["payload"])
+    return s
+
+
+def _after_booking(s: Step, intent: Intent) -> Step:
+    if intent.action in (
+        "confirm",
+        "thanks",
+        "wants_parcel",
+        "unclear",
+        "off_topic",
+        "abuse",
+    ):
+        s.say.append(("already_done", {}))
+        return s
+    if intent.action == "discount":
+        s.say.append(("no_promise_booked", {}))
+        return s
+    if intent.action == "dispute":
+        s.disputed = True
+        return _to_desk(s, "customer disputes the failed delivery", "disputed")
+    if intent.action == "human":
+        return _to_desk(s, "customer asked for a person")
+    return _to_desk(s, "customer wants a change after booking", "change_after_booking")
+
+
+def _read_back(s: Step, action: str, payload: dict, template: str, **extra) -> Step:
+    s.state.update(stage="confirming", asked=[])
+    s.state["pending"] = {
+        "action": action,
+        "payload": payload,
+        "template": template,
+        **extra,
+    }
+    s.say.append((template, payload))
+    return s
+
+
+def _reattempt(s: Step, intent: Intent, ctx: Context) -> Step:
+    draft, today = s.state["draft"], ctx.now.date()
+    s.state.update(stage="open", pending=None, asked=[])
+    slot = draft["slot"] = intent.slot or draft.get("slot")
+    if intent.day_offset is not None:
+        day = today + timedelta(days=intent.day_offset)
+    elif draft.get("date"):
+        day = date.fromisoformat(draft["date"])
+    else:
+        s.say.append(("ask_day", {"slot": slot}) if slot else ("ask_day_slot", {}))
+        return s
+
+    check = check_day(day, slot, ctx.now)
+    draft["date"] = check.day.isoformat()
+    payload = {"date": draft["date"], "slot": slot}
+    if check.problem:
+        s.say.append((f"bad_{check.problem}", {}))
+    if not slot:
+        s.say.append(
+            (
+                "nearest_ask_slot" if check.problem else "ask_slot",
+                {"date": draft["date"]},
+            )
+        )
+        return s
+    template = "nearest_confirm" if check.problem else "confirm_reattempt"
+    return _read_back(s, "reattempt", payload, template, offset=(check.day - today).days)
+
+
+def _address(s: Step, parts: AddressParts, ctx: Context) -> Step:
+    draft = s.state["draft"]
+    s.state.update(stage="open", pending=None)
+    for name in ADDRESS_FIELDS:
+        if getattr(parts, name):
+            draft[name] = getattr(parts, name)
+    if parts.landmark_guess and not draft.get("landmark"):
+        draft["landmark"] = parts.landmark_guess
+    if parts.bad_pincode:
+        draft.pop("pincode", None)
+    missing = [f for f in ADDRESS_FIELDS if not draft.get(f)]
+    s.state["asked"] = missing
+
+    if parts.bad_pincode:
+        s.say.append(("bad_pincode", {"pincode": parts.bad_pincode}))
+        if rest := [m for m in missing if m != "pincode"]:
+            s.say.append(("ask_address_parts", {"missing": rest}))
+        return s
+    if draft.get("pincode"):
+        served = ctx.pincode_ok(draft["pincode"])
+        if served is None:
+            return _to_desk(s, "could not check the pincode with the TMS")
+        if not served:
+            s.say.append(("pincode_not_served", {"pincode": draft.pop("pincode")}))
+            s.state["asked"] = [*missing, "pincode"]
+            return s
+    if missing:
+        s.say.append(("ask_address_parts", {"missing": missing}))
+        return s
+    return _read_back(s, "address_update", {f: draft[f] for f in ADDRESS_FIELDS}, "confirm_address")
+
+
+def _ask_again(s: Step, ctx: Context) -> Step:
+    """Repeat the question we are waiting on."""
+    pending, draft = s.state["pending"], s.state["draft"]
+    if pending:
+        s.say.append((pending["template"], pending["payload"]))
+    elif s.state["asked"] or ctx.reason == "ADDRESS_ISSUE":
+        missing = s.state["asked"] or [f for f in ADDRESS_FIELDS if not draft.get(f)]
+        s.state["asked"] = missing
+        s.say.append(("ask_address_parts", {"missing": missing}))
+    elif draft.get("date"):
+        s.say.append(("ask_slot", {"date": draft["date"]}))
+    elif draft.get("slot"):
+        s.say.append(("ask_day", {"slot": draft["slot"]}))
+    elif ctx.reason == "COD_NOT_READY":
+        s.say.append(("ask_cod", {}))
+    elif ctx.reason == "CUSTOMER_REFUSED":
+        s.say.append(("ask_refused", {}))
+    else:
+        s.say.append(("ask_day_slot", {}))
+    return s
