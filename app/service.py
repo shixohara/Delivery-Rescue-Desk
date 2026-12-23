@@ -1,0 +1,575 @@
+"""Ties everything together: one function for each thing that can happen."""
+
+import hashlib
+import hmac
+import logging
+import time
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timedelta
+
+from sqlalchemy import or_, select, update
+from sqlalchemy.exc import IntegrityError
+
+from app import clock
+from app.agent import address, interpret, replies, state_machine
+from app.agent.language import detect, first_language
+from app.config import get_settings
+from app.db import session
+from app.domain import LANGS, SHIPMENT_ACTIONS
+from app.ledger import bookings, timeline
+from app.ledger.models import (
+    Booking,
+    BrandSetting,
+    Conversation,
+    Message,
+    OptOut,
+    Shipment,
+    Tenant,
+)
+from app.safety.mask import mask_phone, mask_text
+from app.safety.promise_guard import breaks_promise_rule
+from app.tms import contract
+from app.tms.client import TmsClient, TmsError, TmsRejected
+
+log = logging.getLogger(__name__)
+MAX_TEXT = 1000
+GIVE_UP_ATTEMPTS = 30  # after this many sends a person should look
+
+
+class Blocked(Exception):
+    """A staff message or action that is not allowed."""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+class NotFound(Exception):
+    pass
+
+
+class Busy(Exception):
+    """Another message in this conversation is still being handled."""
+
+
+# ----------------------------------------------------------------------------- tenants
+def tenant_for_key(api_key: str, *, pilot: bool = False) -> int:
+    key_hash = hashlib.sha256(api_key.encode()).hexdigest()
+    for _ in range(2):
+        with session() as s:
+            row = s.scalar(select(Tenant).where(Tenant.key_hash == key_hash))
+            if row:
+                row.is_pilot = row.is_pilot or pilot
+                return row.id
+        try:
+            with session() as s:
+                row = Tenant(key_hash=key_hash, api_key=api_key, is_pilot=pilot)
+                s.add(row)
+                s.flush()
+                return row.id
+        except IntegrityError:  # created by someone else just now
+            continue
+    raise RuntimeError("could not store tenant")
+
+
+def _client(tenant_id: int, budget_s: float = 60) -> TmsClient:
+    with session() as s:
+        return TmsClient(tenant_id, s.get(Tenant, tenant_id).api_key, budget_s)
+
+
+# ----------------------------------------------------------------------------- shipments
+def _customer_hash(phone: str) -> str:
+    """A one-way code for the phone number, so we never store the number itself."""
+    digits = "".join(c for c in phone if c.isdigit())[-10:]
+    secret = get_settings().session_secret or "dev-only"
+    return hmac.new(secret.encode(), digits.encode(), hashlib.sha256).hexdigest()
+
+
+def _parse_time(raw: str | None) -> datetime | None:
+    try:
+        return datetime.fromisoformat(raw) if raw else None
+    except ValueError:
+        return None
+
+
+def save_shipment(tenant_id: int, ndr: dict) -> int:
+    """Store an NDR event. The same event twice (webhook and polling) is one row."""
+    with session() as s:
+        found = s.scalar(
+            select(Shipment.id).where(
+                Shipment.tenant_id == tenant_id, Shipment.ndr_id == ndr["ndr_id"]
+            )
+        )
+        if found:
+            return found
+    customer, place = ndr.get("customer") or {}, ndr.get("address") or {}
+    items = ndr.get("items") or [{}]
+    phone = str(customer.get("phone") or "")
+    try:
+        with session() as s:
+            row = Shipment(
+                tenant_id=tenant_id,
+                ndr_id=ndr["ndr_id"],
+                awb=ndr["awb"],
+                brand=ndr.get("brand") or "",
+                reason_code=ndr.get("reason_code") or "",
+                payment_mode=ndr.get("payment_mode") or "COD",
+                cod_amount=int(ndr.get("cod_amount") or 0),
+                item_name=items[0].get("name") or "",
+                city=place.get("city") or "",
+                preferred_language=customer.get("preferred_language"),
+                attempted_at=_parse_time(ndr.get("attempted_at")),
+                customer_hash=_customer_hash(phone or ndr["awb"]),
+                phone_masked=mask_phone(phone),
+                customer_name=customer.get("name"),
+                address_line=place.get("line1"),
+            )
+            s.add(row)
+            s.flush()
+            timeline.add(tenant_id, row.awb, "ndr_received", s, reason=row.reason_code)
+            return row.id
+    except IntegrityError:
+        return save_shipment(tenant_id, ndr)
+
+
+# ----------------------------------------------------------------------------- sending
+def _opted_out(s, sh: Shipment) -> bool:
+    return bool(
+        s.scalar(
+            select(OptOut.id).where(
+                OptOut.tenant_id == sh.tenant_id,
+                OptOut.customer_hash == sh.customer_hash,
+            )
+        )
+    )
+
+
+def _secrets(sh: Shipment, state: dict | None = None) -> list[tuple[str | None, str]]:
+    """Known personal values for this customer, to be hidden in stored text."""
+    out = [(sh.customer_name, "[NAME]"), (sh.address_line, "[ADDRESS]")]
+    state = state or {}
+    for source in (
+        state.get("draft") or {},
+        (state.get("pending") or {}).get("payload") or {},
+    ):
+        out += [
+            (source.get("line1"), "[ADDRESS]"),
+            (source.get("landmark"), "[LANDMARK]"),
+            (source.get("pincode"), "[PINCODE]"),
+        ]
+    return out
+
+
+def _brand(s, name: str) -> BrandSetting | None:
+    return s.get(BrandSetting, name)
+
+
+def _say(s, conv: Conversation, say: list[tuple[str, dict]], *, last_word: bool = False) -> list:
+    """THE ONLY WAY the agent sends anything. Checks the opt-out list every time."""
+    sh = conv.shipment
+    if not say or (_opted_out(s, sh) and not last_word):
+        return []
+    ctx = _context(s, conv)
+    brand = _brand(s, sh.brand)
+    lang = conv.language
+    if brand and brand.languages and lang not in brand.languages:
+        lang = ctx.lang = next(x for x in LANGS if x in brand.languages)
+    formal = bool(brand and brand.tone == "formal")
+    pieces = []
+    for key, extra in say:
+        values = state_machine.params(ctx, extra)
+        values["desk"] = replies.desk_label(get_settings().desk_contact, lang)
+        pieces.append(replies.render(key, lang, values, formal=formal))
+    text = " ".join(pieces)
+    masked = mask_text(text, _secrets(sh, conv.state))
+    contact = get_settings().desk_contact
+    if contact:  # our own help desk number is not personal data
+        masked = masked.replace(mask_text(contact), contact)
+    s.add(
+        Message(
+            conversation_id=conv.id,
+            sender="agent",
+            text_masked=masked,
+            template=say[-1][0],
+        )
+    )
+    timeline.add(sh.tenant_id, sh.awb, "message_sent", s, template="+".join(k for k, _ in say))
+    return [text]
+
+
+def _item(sh: Shipment, lang: str) -> str:
+    fallback = {"en": "order", "hinglish": "order", "hi": "ऑर्डर", "ta": "ஆர்டர்"}
+    return sh.item_name or fallback[lang]
+
+
+def _context(s, conv: Conversation) -> state_machine.Context:
+    sh, brand = conv.shipment, _brand(s, conv.shipment.brand)
+    allowed = tuple(brand.allowed_actions) if brand and brand.allowed_actions else SHIPMENT_ACTIONS
+    return state_machine.Context(
+        reason=sh.reason_code,
+        brand=sh.brand or "Dellivery",
+        item=_item(sh, conv.language),
+        lang=conv.language,
+        now=clock.now_ist(),
+        allowed=allowed,
+    )
+
+
+# ----------------------------------------------------------------------------- start
+def start_conversation(shipment_id: int, *, reuse: bool = True) -> tuple[str, list[str]]:
+    """Open a conversation and send the first message, unless the customer opted out."""
+    with session() as s:
+        if reuse:
+            old = s.scalar(select(Conversation).where(Conversation.shipment_id == shipment_id))
+            if old:
+                return old.id, []
+        sh = s.get(Shipment, shipment_id)
+        conv = Conversation(
+            shipment=sh,
+            language=first_language(sh.preferred_language, sh.city),
+            state=state_machine.new_state(sh.reason_code),
+        )
+        s.add(conv)
+        s.flush()
+        if _opted_out(s, sh):
+            conv.status, conv.outcome, conv.resolved_at = (
+                "opted_out",
+                "opt_out",
+                clock.now(),
+            )
+            timeline.add(sh.tenant_id, sh.awb, "not_messaged_opted_out", s)
+            return conv.id, []
+        return conv.id, _say(s, conv, state_machine.opening(_context(s, conv)))
+
+
+def start_for_awb(awb: str, api_key: str) -> tuple[str, list[str]]:
+    """Used by the graders' test hook: read the NDR with their key, start fresh."""
+    tenant_id = tenant_for_key(api_key)
+    try:
+        ndr = contract.ndr_from_shipment(_client(tenant_id).shipment(awb))
+    except TmsRejected as e:
+        raise (NotFound(awb) if e.status in (400, 404, 422) else e) from e
+    if not ndr.get("ndr_id") or not ndr.get("reason_code"):
+        raise NotFound(awb)
+    return start_conversation(save_shipment(tenant_id, ndr), reuse=False)
+
+
+# ----------------------------------------------------------------------------- one at a time
+@contextmanager
+def _one_at_a_time(conversation_id: str, wait_s: float = 100):
+    """Two messages in one conversation never get handled at the same moment."""
+    token, deadline = uuid.uuid4().hex, time.monotonic() + wait_s
+    while True:
+        with session() as s:
+            now = clock.now()
+            got = s.execute(
+                update(Conversation)
+                .where(
+                    Conversation.id == conversation_id,
+                    or_(Conversation.busy_until.is_(None), Conversation.busy_until < now),
+                )
+                .values(busy_until=now + timedelta(seconds=240), busy_token=token)
+            ).rowcount
+            if not got and s.get(Conversation, conversation_id) is None:
+                raise NotFound(conversation_id)
+        if got:
+            break
+        if time.monotonic() > deadline:
+            raise Busy(conversation_id)
+        time.sleep(0.2)
+    try:
+        yield
+    finally:
+        with session() as s:
+            s.execute(
+                update(Conversation)
+                .where(Conversation.id == conversation_id, Conversation.busy_token == token)
+                .values(busy_until=None, busy_token=None)
+            )
+
+
+# ----------------------------------------------------------------------------- customer
+def handle_customer_message(conversation_id: str, text: str) -> list[str]:
+    """One customer message in, the agent's replies out. Returns after any booking is done."""
+    text = text.strip()[:MAX_TEXT]
+    if not text:
+        return []
+    with _one_at_a_time(conversation_id):
+        return _handle(conversation_id, text)
+
+
+def _handle(conversation_id: str, text: str) -> list[str]:
+    # 1. Load, note the message (masked), and stop here if we may not reply.
+    with session() as s:
+        conv = s.get(Conversation, conversation_id)
+        sh, state = conv.shipment, conv.state
+        expecting = frozenset(state.get("asked") or [])
+        parts = address.parse(text, expecting)
+        secrets = [
+            *_secrets(sh, state),
+            (parts.line1, "[ADDRESS]"),
+            (parts.landmark or parts.landmark_guess, "[LANDMARK]"),
+        ]
+        masked = mask_text(text, secrets)
+        s.add(Message(conversation_id=conv.id, sender="customer", text_masked=masked))
+        timeline.add(sh.tenant_id, sh.awb, "message_received", s)
+        conv.last_customer_at = clock.now()
+        conv.language = detect(text, conv.language)
+        if _opted_out(s, sh):
+            return []
+        if conv.status == "waiting":
+            conv.status = "active"
+        ctx = _context(s, conv)
+        taken_over, tenant_id, awb = conv.taken_over_by, sh.tenant_id, sh.awb
+
+    # 2. Understand it (rules, then AI on the masked text).
+    pending = state.get("pending")
+    question = f"confirming {pending['action']}" if pending else ctx.reason
+    intent = interpret.read(
+        text,
+        masked,
+        ctx.now.date(),
+        last_question=question,
+        expecting=expecting,
+        conversation_id=conversation_id,
+    )
+    timeline.add(
+        tenant_id, awb, "understood", action=intent.action, by=intent.source,
+        day_offset=intent.day_offset, slot=intent.slot,
+    )  # fmt: skip
+    if taken_over and intent.action != "opt_out":  # a person is handling this chat
+        return []
+
+    # 3. Decide.
+    def pincode_ok(pin: str) -> bool | None:
+        try:
+            return _client(tenant_id).pincode_ok(pin, awb)
+        except TmsError:
+            return None
+
+    ctx.pincode_ok = pincode_ok
+    step = state_machine.step(state, intent, parts, ctx)
+
+    # 4. Act.
+    if step.opt_out:
+        return _opt_out(conversation_id)
+    if step.book:
+        return _book(conversation_id, *step.book)
+    with session() as s:
+        conv = s.get(Conversation, conversation_id)
+        conv.state = step.state  # set first: the reply is masked using the new address
+        if step.desk:
+            _hand_to_desk(s, conv, step.desk, disputed=step.disputed)
+        elif step.close:
+            conv.status, conv.outcome, conv.resolved_at = (
+                "closed",
+                "close_politely",
+                clock.now(),
+            )
+            timeline.add(tenant_id, awb, "closed_politely", s)
+        elif conv.status == "closed":  # they came back
+            conv.status, conv.outcome, conv.resolved_at = "active", None, None
+        return _say(s, conv, step.say)
+
+
+def _hand_to_desk(s, conv: Conversation, why: str, *, disputed: bool = False) -> None:
+    conv.status, conv.desk_reason = "desk", why
+    conv.disputed = conv.disputed or disputed
+    if not s.scalar(
+        select(Booking.id).where(
+            Booking.conversation_id == conv.id,
+            Booking.status == "confirmed",
+            Booking.action != "opt_out",
+        )
+    ):
+        conv.outcome = "disputed" if disputed else "handoff"
+    conv.state = {**conv.state, "stage": "desk", "pending": None}
+    timeline.add(conv.shipment.tenant_id, conv.shipment.awb, "handed_to_desk", s, why=why)
+
+
+def _opt_out(conversation_id: str) -> list[str]:
+    """STOP: block the customer in our own list first, then tell the TMS."""
+    with session() as s:
+        conv = s.get(Conversation, conversation_id)
+        sh = conv.shipment
+        said = []
+        if get_settings().stop_send_confirmation:
+            said = _say(s, conv, [("opted_out", {})])
+        if not _opted_out(s, sh):
+            s.add(OptOut(tenant_id=sh.tenant_id, customer_hash=sh.customer_hash))
+        # Every other open conversation with this customer ends too.
+        for other in s.scalars(
+            select(Conversation)
+            .join(Shipment)
+            .where(
+                Shipment.tenant_id == sh.tenant_id,
+                Shipment.customer_hash == sh.customer_hash,
+            )
+        ):
+            if other.status != "booked":
+                other.outcome = "opt_out"
+            other.status, other.resolved_at = (
+                "opted_out",
+                other.resolved_at or clock.now(),
+            )
+            other.state = {
+                **other.state,
+                "stage": "closed",
+                "pending": None,
+                "draft": {},
+            }
+        timeline.add(sh.tenant_id, sh.awb, "opted_out", s)
+        details = {
+            "tenant_id": sh.tenant_id,
+            "conversation_id": conv.id,
+            "ndr_id": sh.ndr_id,
+            "awb": sh.awb,
+        }
+    bookings.send(bookings.save(**details, action="opt_out", payload={}))
+    return said
+
+
+def _book(conversation_id: str, action: str, payload: dict) -> list[str]:
+    with session() as s:
+        conv = s.get(Conversation, conversation_id)
+        sh = conv.shipment
+        details = {
+            "tenant_id": sh.tenant_id,
+            "conversation_id": conv.id,
+            "ndr_id": sh.ndr_id,
+            "awb": sh.awb,
+        }
+        timeline.add(sh.tenant_id, sh.awb, "customer_said_yes", s, action=action)
+    try:
+        booking_id = bookings.save(**details, action=action, payload=payload)
+    except bookings.AlreadyBooked:
+        with session() as s:
+            conv = s.get(Conversation, conversation_id)
+            _hand_to_desk(s, conv, "this shipment already has a different booking")
+            return _say(s, conv, [("change_after_booking", {})])
+    bookings.send(booking_id)
+    return finish_booking(booking_id, conversation_id)
+
+
+def finish_booking(booking_id: int, conversation_id: str | None = None) -> list[str]:
+    """Tell the customer the result. "Booked" is only said when the TMS confirmed it."""
+    with session() as s:
+        b = s.get(Booking, booking_id)
+        conv = s.get(Conversation, conversation_id or b.conversation_id)
+        if b.action == "opt_out" or conv.status == "opted_out":
+            return []
+        payload = (conv.state.get("pending") or {}).get("payload") or b.payload
+        if b.status == "confirmed":
+            if b.customer_told and conv.status == "booked":
+                return []
+            conv.status, conv.outcome, conv.resolved_at = (
+                "booked",
+                b.action,
+                clock.now(),
+            )
+            said = _say(s, conv, [(f"booked_{b.action}", payload)])
+            conv.state = {**state_machine.booked(conv.state), "pending": None}
+            b.customer_told = True
+            return said
+        if b.status == "failed":
+            _hand_to_desk(s, conv, "the TMS refused the booking")
+            return _say(s, conv, [("to_desk", {})])
+        if conv.status != "booking":
+            conv.status = "booking"
+            conv.state = {**conv.state, "stage": "done"}
+            return _say(s, conv, [("saving", {})])
+        if b.attempts >= GIVE_UP_ATTEMPTS and not conv.desk_reason:
+            conv.desk_reason = "the TMS has not confirmed this booking"
+        return []
+
+
+# ----------------------------------------------------------------------------- staff
+def take_over(conversation_id: str, staff: str) -> None:
+    with session() as s:
+        conv = s.get(Conversation, conversation_id)
+        if conv is None:
+            raise NotFound(conversation_id)
+        if conv.status == "opted_out":
+            raise Blocked("This customer opted out. Nobody may message them.")
+        conv.taken_over_by = staff[:80]
+        timeline.add(conv.shipment.tenant_id, conv.shipment.awb, "taken_over", s, staff=staff)
+
+
+def hand_back(conversation_id: str) -> None:
+    """The agent takes over again. If nothing is booked it starts from a clean question."""
+    with session() as s:
+        conv = s.get(Conversation, conversation_id)
+        if conv is None:
+            raise NotFound(conversation_id)
+        conv.taken_over_by = None
+        if conv.status == "desk":
+            live = s.scalar(
+                select(Booking.id).where(
+                    Booking.tenant_id == conv.shipment.tenant_id,
+                    Booking.ndr_id == conv.shipment.ndr_id,
+                    Booking.status != "failed",
+                    Booking.action != "opt_out",
+                )
+            )
+            fresh = state_machine.new_state(conv.shipment.reason_code)
+            conv.status = "booked" if live else "active"
+            conv.state = {**fresh, "stage": "done"} if live else fresh
+            conv.desk_reason = None
+            if not live:
+                conv.outcome = None
+        timeline.add(conv.shipment.tenant_id, conv.shipment.awb, "handed_back", s)
+
+
+def send_staff_message(conversation_id: str, text: str, staff: str) -> None:
+    text = text.strip()[:MAX_TEXT]
+    if not text:
+        raise Blocked("The message is empty.")
+    with session() as s:
+        conv = s.get(Conversation, conversation_id)
+        if conv is None:
+            raise NotFound(conversation_id)
+        sh = conv.shipment
+        if _opted_out(s, sh):
+            raise Blocked("This customer opted out. Nobody may message them.")
+        if not conv.taken_over_by:
+            raise Blocked("Take over the conversation first.")
+        blocked = breaks_promise_rule(text)
+        if blocked:
+            timeline.add(sh.tenant_id, sh.awb, "staff_message_blocked", s, staff=staff)
+        else:
+            masked = mask_text(text, _secrets(sh, conv.state))
+            s.add(Message(conversation_id=conv.id, sender="staff", text_masked=masked))
+            timeline.add(sh.tenant_id, sh.awb, "staff_message_sent", s, staff=staff)
+    if blocked:
+        raise Blocked(
+            "Not sent: it mentions a refund, discount, free delivery or compensation. "
+            "We can't promise those."
+        )
+
+
+# ----------------------------------------------------------------------------- no reply
+def remind_or_hand_over(conversation_id: str) -> None:
+    """Exactly one reminder. If that gets no answer either, a person takes it."""
+    st = get_settings()
+    with _one_at_a_time(conversation_id, wait_s=1), session() as s:
+        conv = s.get(Conversation, conversation_id)
+        if conv.status not in ("waiting", "active") or conv.taken_over_by:
+            return
+        now, last = clock.now(), conv.last_customer_at or conv.started_at
+        if conv.reminded_at is None or conv.reminded_at < last:
+            if conv.reminded_at is not None:  # they answered the reminder, then went quiet
+                if now - last >= timedelta(
+                    minutes=st.reminder_after_min + st.desk_after_reminder_min
+                ):
+                    _no_reply(s, conv)
+            elif now - last >= timedelta(minutes=st.reminder_after_min):
+                conv.reminded_at = now
+                _say(s, conv, [("reminder", {})])
+        elif now - conv.reminded_at >= timedelta(minutes=st.desk_after_reminder_min):
+            _no_reply(s, conv)
+
+
+def _no_reply(s, conv: Conversation) -> None:
+    _hand_to_desk(s, conv, "no reply after one reminder")
+    conv.outcome = "no_reply"
