@@ -91,9 +91,7 @@ class TmsClient:
 
     def pincode_ok(self, pincode: str, awb: str = "") -> bool:
         try:
-            body = self._call(
-                "check_pincode", "GET", contract.pincode_path(pincode), awb=awb
-            )
+            body = self._call("check_pincode", "GET", contract.pincode_path(pincode), awb=awb)
         except TmsRejected as e:
             if e.status in (400, 404, 422):  # unknown pincode
                 return False
@@ -102,9 +100,7 @@ class TmsClient:
 
     def write(self, awb: str, action: str, payload: dict, idempotency_key: str) -> None:
         path, body = contract.write_request(awb, action, payload)
-        self._call(
-            f"write_{action}", "POST", path, json=body, key=idempotency_key, awb=awb
-        )
+        self._call(f"write_{action}", "POST", path, json=body, key=idempotency_key, awb=awb)
 
     # ----- the machinery -----
     def _call(
@@ -127,8 +123,7 @@ class TmsClient:
         may_have_landed = False
         retrying = Retrying(
             stop=lambda st: (
-                stop_after_attempt(MAX_TRIES)(st)
-                or time.monotonic() + st.upcoming_sleep > deadline
+                stop_after_attempt(MAX_TRIES)(st) or time.monotonic() + st.upcoming_sleep > deadline
             ),
             wait=_wait,
             retry=retry_if_exception_type(_TryAgain),
@@ -187,9 +182,7 @@ class TmsClient:
                 timeout=settings.tms_timeout_s,
                 transport=TRANSPORT,
             ) as http:
-                response = http.request(
-                    method, path, params=params, json=json, headers=headers
-                )
+                response = http.request(method, path, params=params, json=json, headers=headers)
             return str(response.status_code), response
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout):
             return "not_connected", None

@@ -29,23 +29,15 @@ def _try_take(tenant_id: int, low_priority: bool) -> float:
         limit = max(1, limit - RESERVED_FOR_BOOKINGS)
     with session() as s:
         # Updating the row first locks it, so two callers can't both take the last place.
-        s.execute(
-            update(Tenant)
-            .where(Tenant.id == tenant_id)
-            .values(rate_seq=Tenant.rate_seq + 1)
-        )
+        s.execute(update(Tenant).where(Tenant.id == tenant_id).values(rate_seq=Tenant.rate_seq + 1))
         now = clock.now()
         blocked = s.scalar(select(Tenant.blocked_until).where(Tenant.id == tenant_id))
         if blocked and blocked > now:
             return (blocked - now).total_seconds()
         s.execute(
-            delete(TmsCall).where(
-                TmsCall.tenant_id == tenant_id, TmsCall.called_at <= now - WINDOW
-            )
+            delete(TmsCall).where(TmsCall.tenant_id == tenant_id, TmsCall.called_at <= now - WINDOW)
         )
-        used = s.scalar(
-            select(func.count(TmsCall.id)).where(TmsCall.tenant_id == tenant_id)
-        )
+        used = s.scalar(select(func.count(TmsCall.id)).where(TmsCall.tenant_id == tenant_id))
         if used < limit:
             s.add(TmsCall(tenant_id=tenant_id, called_at=now))
             return 0
@@ -59,9 +51,7 @@ def _try_take(tenant_id: int, low_priority: bool) -> float:
         return max(0.05, (frees_up + WINDOW - now).total_seconds())
 
 
-def acquire(
-    tenant_id: int, *, low_priority: bool, deadline: float, sleep=time.sleep
-) -> None:
+def acquire(tenant_id: int, *, low_priority: bool, deadline: float, sleep=time.sleep) -> None:
     while (wait := _try_take(tenant_id, low_priority)) > 0:
         if time.monotonic() + wait > deadline:
             raise QueueTimeout

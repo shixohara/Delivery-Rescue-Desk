@@ -15,13 +15,9 @@ def _clean(value):
     return value
 
 
-def add(
-    tenant_id: int | None, awb: str, type_: str, s: Session | None = None, **detail
-) -> None:
+def add(tenant_id: int | None, awb: str, type_: str, s: Session | None = None, **detail) -> None:
     """Record one event. Text is masked again here as a safety net."""
-    event = TimelineEvent(
-        tenant_id=tenant_id, awb=awb, type=type_, detail=_clean(detail)
-    )
+    event = TimelineEvent(tenant_id=tenant_id, awb=awb, type=type_, detail=_clean(detail))
     if s is not None:
         s.add(event)
         return

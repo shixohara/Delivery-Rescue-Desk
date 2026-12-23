@@ -36,9 +36,7 @@ class UTCDateTime(TypeDecorator):
     def process_result_value(self, value: datetime | None, dialect):
         if value is None:
             return None
-        return (
-            value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
-        )
+        return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
 
 
 class Base(DeclarativeBase):
@@ -98,9 +96,7 @@ class Shipment(Base):
 
 class Conversation(Base):
     __tablename__ = "conversations"
-    id: Mapped[str] = mapped_column(
-        String(32), primary_key=True, default=lambda: uuid.uuid4().hex
-    )
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: uuid.uuid4().hex)
     token: Mapped[str] = mapped_column(
         String(64), unique=True, default=lambda: secrets.token_urlsafe(24)
     )
@@ -126,9 +122,7 @@ class Conversation(Base):
 class Message(Base):
     __tablename__ = "messages"
     id: Mapped[int] = mapped_column(primary_key=True)
-    conversation_id: Mapped[str] = mapped_column(
-        ForeignKey("conversations.id"), index=True
-    )
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), index=True)
     sender: Mapped[str] = mapped_column(String(10))  # customer | agent | staff
     text_masked: Mapped[str] = mapped_column(Text)
     template: Mapped[str | None] = mapped_column(String(40))
@@ -142,9 +136,7 @@ class Booking(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     idempotency_key: Mapped[str] = mapped_column(String(64), unique=True)
     tenant_id: Mapped[int] = mapped_column(ForeignKey("tenants.id"))
-    conversation_id: Mapped[str] = mapped_column(
-        ForeignKey("conversations.id"), index=True
-    )
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), index=True)
     ndr_id: Mapped[str] = mapped_column(String(80))
     awb: Mapped[str] = mapped_column(String(80))
     action: Mapped[str] = mapped_column(String(30))
@@ -203,8 +195,6 @@ class Usage(Base):
 class BrandSetting(Base):
     __tablename__ = "brand_settings"
     brand: Mapped[str] = mapped_column(String(80), primary_key=True)
-    tone: Mapped[str] = mapped_column(
-        String(20), default="friendly"
-    )  # friendly | formal
+    tone: Mapped[str] = mapped_column(String(20), default="friendly")  # friendly | formal
     allowed_actions: Mapped[list] = mapped_column(default=list)
     languages: Mapped[list] = mapped_column(default=list)

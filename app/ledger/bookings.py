@@ -67,9 +67,7 @@ def save(
             )
             s.add(row)
             s.flush()
-            timeline.add(
-                tenant_id, awb, "booking_saved", s, action=action, key=key[:12]
-            )
+            timeline.add(tenant_id, awb, "booking_saved", s, action=action, key=key[:12])
             return row.id
     except IntegrityError as e:
         if (found := existing()) is not None:  # someone saved the same one just now
@@ -104,9 +102,7 @@ def send(booking_id: int) -> str:
         row = s.get(Booking, booking_id)
         row.status, row.last_error, row.lease_until = status, error, None
         if status == "confirmed" and row.action == "address_update":
-            row.payload = {
-                "masked": True
-            }  # the TMS has it now; we no longer need the address
+            row.payload = {"masked": True}  # the TMS has it now; we no longer need the address
         timeline.add(
             row.tenant_id,
             row.awb,
@@ -118,9 +114,7 @@ def send(booking_id: int) -> str:
     return status
 
 
-def _deliver(
-    client: TmsClient, b: Booking, check_first: bool
-) -> tuple[str, str | None]:
+def _deliver(client: TmsClient, b: Booking, check_first: bool) -> tuple[str, str | None]:
     error: str | None = None
     for _ in range(ROUNDS):
         if check_first:
@@ -132,9 +126,7 @@ def _deliver(
         try:
             with session() as s:
                 s.execute(
-                    update(Booking)
-                    .where(Booking.id == b.id)
-                    .values(attempts=Booking.attempts + 1)
+                    update(Booking).where(Booking.id == b.id).values(attempts=Booking.attempts + 1)
                 )
             client.write(b.awb, b.action, b.payload, b.idempotency_key)
             return "confirmed", None
@@ -172,9 +164,7 @@ def unfinished_ids(limit: int = 50) -> list[int]:
                 select(Booking.id)
                 .where(
                     Booking.status.in_(UNFINISHED),
-                    or_(
-                        Booking.lease_until.is_(None), Booking.lease_until < clock.now()
-                    ),
+                    or_(Booking.lease_until.is_(None), Booking.lease_until < clock.now()),
                 )
                 .order_by(Booking.updated_at)
                 .limit(limit)

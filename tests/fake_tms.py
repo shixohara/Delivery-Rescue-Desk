@@ -21,9 +21,7 @@ class FakeTms:
         self.by_awb = {e["awb"]: e for e in self.events}
         self.random = random.Random(seed)
         self.error_rate = self.limit_rate = self.drop_rate = 0.0
-        self.script: list[
-            str
-        ] = []  # force the next results: "500", "429", "drop", "ok"
+        self.script: list[str] = []  # force the next results: "500", "429", "drop", "ok"
         self.replies: dict[str, dict] = {}  # Idempotency-Key -> first answer
         self.applied: list[tuple[str, str, dict]] = []  # writes that really happened
         self.calls: list[tuple[str, str]] = []
@@ -47,9 +45,7 @@ class FakeTms:
             roll -= rate
         return "ok"
 
-    def handle(
-        self, method, path, params, headers, body
-    ) -> tuple[int, dict | None, dict]:
+    def handle(self, method, path, params, headers, body) -> tuple[int, dict | None, dict]:
         """Returns status, JSON, headers. JSON None means the reply was lost."""
         self.calls.append((method, path))
         headers = {k.lower(): v for k, v in headers.items()}
@@ -88,9 +84,7 @@ class FakeTms:
         self.keys_seen.append(key)
         if key and key in self.replies:
             return 200, self.replies[key]
-        self.applied.append(
-            (m[1], action, body)
-        )  # no key, or a new key: really happens
+        self.applied.append((m[1], action, body))  # no key, or a new key: really happens
         if action == "opt_out":
             event["opted_out"] = True
         else:

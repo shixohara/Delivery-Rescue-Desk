@@ -22,9 +22,7 @@ NAME_INTRO = re.compile(
 
 def _digits_to_ascii(text: str) -> str:
     """Turn Hindi and Tamil digits into 0-9 so number rules see them."""
-    return "".join(
-        str(int(c)) if c.isdecimal() and not c.isascii() else c for c in text
-    )
+    return "".join(str(int(c)) if c.isdecimal() and not c.isascii() else c for c in text)
 
 
 def mask_text(text: str, secrets: Iterable[tuple[str | None, str]] = ()) -> str:

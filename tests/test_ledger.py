@@ -67,10 +67,7 @@ def test_saved_before_the_tms_is_called(tms, monkeypatch):
 def test_lost_reply_is_read_back_not_resent(tms):
     c = conversation(tms)
     tms.script = ["drop", "ok"]
-    assert (
-        bookings.send(bookings.save(**c, action="reattempt", payload=SLOT))
-        == "confirmed"
-    )
+    assert bookings.send(bookings.save(**c, action="reattempt", payload=SLOT)) == "confirmed"
     assert [m for m, _ in tms.calls] == ["POST", "GET"]
     assert len(tms.applied) == 1
 
@@ -133,8 +130,7 @@ def test_chaos_never_double_books(tms, seed):
     tms.random.seed(seed)
     tms.error_rate, tms.limit_rate, tms.drop_rate = 0.25, 0.1, 0.25
     ids = [
-        bookings.save(**conversation(tms, n), action="reattempt", payload=SLOT)
-        for n in range(25)
+        bookings.save(**conversation(tms, n), action="reattempt", payload=SLOT) for n in range(25)
     ]
     for _ in range(12):
         for b in bookings.unfinished_ids():

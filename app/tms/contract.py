@@ -43,9 +43,7 @@ WRITE_PATHS = {
 }
 
 
-def write_request(
-    awb: str, action: str, payload: dict[str, Any]
-) -> tuple[str, dict[str, Any]]:
+def write_request(awb: str, action: str, payload: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     """Path and JSON body for a write. `payload` is what the ledger stores."""
     return shipment_path(awb) + WRITE_PATHS[action], dict(payload)
 
@@ -82,9 +80,7 @@ def is_serviceable(body: dict[str, Any]) -> bool:
     return bool(body.get("serviceable"))
 
 
-def write_is_recorded(
-    body: dict[str, Any], action: str, payload: dict[str, Any]
-) -> bool | None:
+def write_is_recorded(body: dict[str, Any], action: str, payload: dict[str, Any]) -> bool | None:
     """Read-back: did our write land? True, False, or None when we cannot tell."""
     body = body.get("data", body)
     if action == "opt_out":

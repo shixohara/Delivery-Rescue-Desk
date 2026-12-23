@@ -66,14 +66,12 @@ def get_settings() -> Settings:
         cf_account_id=os.getenv("CF_ACCOUNT_ID", "").strip(),
         cf_api_token=os.getenv("CF_API_TOKEN", "").strip(),
         ai_model=os.getenv("AI_MODEL", "").strip() or "@cf/google/gemma-4-26b-a4b-it",
-        ai_cost_inr_per_1k_tokens=float(
-            os.getenv("AI_COST_INR_PER_1K_TOKENS", "") or 0
-        ),
+        ai_cost_inr_per_1k_tokens=float(os.getenv("AI_COST_INR_PER_1K_TOKENS", "") or 0),
         scheduler_enabled=_bool("SCHEDULER_ENABLED"),
         stop_send_confirmation=_bool("STOP_SEND_CONFIRMATION"),
         reminder_after_min=_int("REMINDER_AFTER_MIN", 45),
         desk_after_reminder_min=_int("DESK_AFTER_REMINDER_MIN", 45),
         retention_days=_int("RETENTION_DAYS", 30),
-        desk_contact=os.getenv("DESK_CONTACT", "").strip() or "the Dellivery help desk",
+        desk_contact=os.getenv("DESK_CONTACT", "").strip(),
         secure_cookies=_bool("SECURE_COOKIES", True),
     )

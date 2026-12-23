@@ -44,10 +44,7 @@ def test_retries_500_then_succeeds(tms):
     assert c.shipment("DLVSAMPLE100000")["awb"] == "DLVSAMPLE100000"
     assert len(tms.calls) == 3
     with session() as s:  # every try is on the timeline
-        results = [
-            e.detail["result"]
-            for e in s.query(TimelineEvent).order_by(TimelineEvent.id)
-        ]
+        results = [e.detail["result"] for e in s.query(TimelineEvent).order_by(TimelineEvent.id)]
     assert results == ["500", "500", "200"]
 
 
