@@ -15,3 +15,5 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 23 Dec 2026 | DESIGN.md and CLAUDE.md now say STOP is silent | They still said "confirm once", which contradicted the decision above. |
 | 23 Dec 2026 | One TMS queue per API key, each under 30/min | The limit is per key, and graders use their own keys, so they must not wait behind ours. |
 | 23 Dec 2026 | Slot dates use India time (Asia/Kolkata) | The server clock is UTC, so "today" and "Sunday" could be wrong late at night. |
+| 23 Dec 2026 | Deadline is Sun 27 Dec, 11:59 PM IST; live link must stay up until 31 Jan | From the submission form Oviya shared. A server is required, so the Oracle (or Cloud Run) plan stays. |
+| 23 Dec 2026 | Add ARCHITECTURE.md and a fuller README; commit every day | The submission form asks for both, and for commits across the 5 days. |

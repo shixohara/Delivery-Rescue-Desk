@@ -420,8 +420,12 @@ Plan effort in that order. The conversation agent and the TMS layer carry the mo
 
 - **Public GitHub repo** named `delivery-rescue-desk`. It must be public, and created only after the brief unlocks. Until then, keep it private.
 - **Discovery note** at `docs/discovery.md`, max 2 pages. It must cover: users, today's process, success metrics (RTO rate, re-attempt success, time to resolve), scope and non-scope, and risks. Include the 18% vs 31% question from section 1 and the week 1 measures from the walkthrough below.
-- **Working live URL** for the test hooks and the console.
-- **Engineering docs:** README with setup, run, deploy, test and architecture summary.
+- **Working live URL** for the test hooks and the console. Must work in an incognito window, without us, and stay up until 31 Jan.
+- **Deadline:** Sun 27 Dec 2026, 11:59 PM IST. Links lock on submit.
+- **Repo:** created after 21 Dec, commits on each of the 5 days, no secrets in the history.
+- **README.md:** setup, `.env.example`, test logins, feature status, AI usage log.
+- **ARCHITECTURE.md:** diagram, data model, trade-offs.
+- **"What you built" in 3 lines** (max 600 chars); the AI interview starts from it.
 - **Bonuses, if built:** each must work live, not just in code.
 
 ### Bonus features (each adds points only if it works live)
