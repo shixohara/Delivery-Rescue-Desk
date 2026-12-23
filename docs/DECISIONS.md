@@ -17,3 +17,7 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 23 Dec 2026 | Slot dates use India time (Asia/Kolkata) | The server clock is UTC, so "today" and "Sunday" could be wrong late at night. |
 | 23 Dec 2026 | Deadline is Sun 27 Dec, 11:59 PM IST; live link must stay up until 31 Jan | From the submission form Oviya shared. A server is required, so the Oracle (or Cloud Run) plan stays. |
 | 23 Dec 2026 | Add ARCHITECTURE.md and a fuller README; commit every day | The submission form asks for both, and for commits across the 5 days. |
+| 23 Dec 2026 | Build everything offline first; connect accounts later | Oviya will do the accounts when free. Code runs on Vercel or a normal server. |
+| 23 Dec 2026 | Commit each part as it is finished, not all at once | Oviya asked. The form also wants commits across the days. |
+| 23 Dec 2026 | Connecting must be easy for Oviya | Oviya asked: a check command and a simple guide are planned. |
+| 23 Dec 2026 | Remove `pydantic-settings` | It was not on the approved list; settings are read with plain Python. |
