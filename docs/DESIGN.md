@@ -98,7 +98,8 @@ Fixes the agent can make:
 | ASGI server | uvicorn, behind Caddy | Production-ready process |
 | HTTPS | Caddy with automatic certificates | Free, no manual certificate work |
 | Domain | DuckDNS subdomain | Free, valid HTTPS name for graders |
-| Hosting | Oracle Cloud Always Free Ampere A1 VM (Ubuntu) | Free, always on, runs everything on one machine |
+| Hosting | **Vercel (app) + Neon Postgres (DB), 24 Dec 2026.** Replaces the Oracle VM below. Timer: cron-job.org calls `/api/cron/tick` every 5 min. See `docs/HOSTING.md`. | Oviya's choice (DECISIONS.md, 24 Dec). The Oracle row is kept for history. |
+| Old hosting (replaced) | Oracle Cloud Always Free Ampere A1 VM (Ubuntu) | Free, always on, runs everything on one machine |
 | Fallback hosting | Google Cloud Run + Cloud Scheduler | Use only if Oracle refuses the account or capacity |
 | Database | PostgreSQL 16 on the same VM | Free, no extra account; a unique rule enforces one write per key |
 | DB access | SQLAlchemy 2.x + psycopg 3 | Standard Python database layer |

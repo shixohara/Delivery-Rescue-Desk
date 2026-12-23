@@ -24,8 +24,8 @@ Full design: [docs/DESIGN.md](docs/DESIGN.md). Decisions and reasons: [docs/DECI
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/). It installs Python 3.12 if it is missing.
 
 ```bash
-git clone https://github.com/shixohara/Dellivery-Rescue-Desk.git
-cd Dellivery-Rescue-Desk
+git clone https://github.com/shixohara/delivery-rescue-desk.git
+cd delivery-rescue-desk
 uv sync
 cp .env.example .env
 ```

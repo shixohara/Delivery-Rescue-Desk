@@ -22,3 +22,10 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 23 Dec 2026 | Connecting must be easy for Oviya | Oviya asked: a check command and a simple guide are planned. |
 | 23 Dec 2026 | Remove `pydantic-settings` | It was not on the approved list; settings are read with plain Python. |
 | 23 Dec 2026 | No "Co-Authored-By: Claude" line in commits | Oviya asked. AI use is stated once, in the README AI usage log. |
+| 23 Dec 2026 | OK to read the TMS sandbox docs at both addresses | Oviya agreed. Only `d2fx6o52qv8n2b.cloudfront.net` works; the other address does not exist. No key created yet. |
+| 24 Dec 2026 | Hosting is Vercel with Neon Postgres | Oviya chose it. Replaces the Oracle plan in DESIGN.md until DESIGN.md is updated. Vercel cannot run the background timer, so an outside timer calls /api/cron/tick. |
+| 24 Dec 2026 | Use Postgres 18, not 16 | Oviya left the choice to Claude. The Neon project already runs 18, and nothing in our code needs 16. |
+| 24 Dec 2026 | Neon has two branches: `dev` for testing, `production` for the live app | Oviya agreed. Tests never touch live data. Neon's branch protection needs a paid plan, so it stays off to keep ₹0. |
+| 24 Dec 2026 | Skip the local folder rename for now | Oviya chose it. Windows keeps the folder open. The GitHub repo and Neon project are already renamed, so nothing depends on the folder name. |
+| 24 Dec 2026 | STOP sends one confirmation, then opts out | Oviya chose option A. Matches the client's samples, which expect one confirmation. Set STOP_SEND_CONFIRMATION=true. |
+| 24 Dec 2026 | Stay on Vercel and Neon, do not switch to Oracle before the deadline | Oviya chose it. Faster to a live link before 27 Dec. An always-on server can be considered after the deadline. |

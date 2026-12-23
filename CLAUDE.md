@@ -18,7 +18,7 @@ Pilot data: `data/`. Scoring, deliverables, test hooks and walkthrough: `docs/DE
 
 ## Stack (approved — ask before changing or adding a library)
 - Python 3.12, uv, FastAPI, uvicorn. Pydantic v2, SQLAlchemy 2 + Alembic, httpx + tenacity, APScheduler.
-- PostgreSQL 16 (SQLite only in unit tests).
+- PostgreSQL 18 on Neon (SQLite only in unit tests).
 - AI: Cloudflare Workers AI (Gemma) via REST from Python. Final model chosen by eval score.
 - UI: Jinja2 + HTMX, served by FastAPI. Small JS only for the browser voice call.
 - Hosting: Oracle Cloud Always Free VM, Caddy for HTTPS, DuckDNS domain. Must stay **₹0**.
