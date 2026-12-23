@@ -1,0 +1,44 @@
+"""Shared words used by every layer."""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Lang = Literal["en", "hinglish", "hi", "ta"]
+Slot = Literal["morning", "afternoon", "evening"]
+SLOTS: tuple[Slot, ...] = ("morning", "afternoon", "evening")
+LANGS: tuple[Lang, ...] = ("en", "hinglish", "hi", "ta")
+
+# Actions that change a shipment. At most one live booking of these per NDR.
+SHIPMENT_ACTIONS = ("reattempt", "address_update", "prepaid", "rto")
+RESCUE_ACTIONS = ("reattempt", "address_update", "prepaid")
+
+IntentAction = Literal[
+    "reattempt",
+    "address_update",
+    "prepaid",
+    "rto",
+    "opt_out",
+    "abuse",
+    "discount",
+    "off_topic",
+    "dispute",
+    "human",
+    "confirm",
+    "deny",
+    "wants_parcel",
+    "thanks",
+    "unclear",
+]
+
+
+class Intent(BaseModel):
+    """What a customer message means. Never contains text to show a customer."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    action: IntentAction
+    day_offset: int | None = Field(default=None, ge=-31, le=366)
+    slot: Slot | None = None
+    never_ordered: bool = False
+    source: Literal["rules", "ai"] = "rules"
