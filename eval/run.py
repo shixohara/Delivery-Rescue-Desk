@@ -45,6 +45,7 @@ def play(case: dict, number: int, tms) -> tuple[bool, str]:
     from app import clock, service
     from app.db import session
     from app.ledger.models import Conversation, Message
+    from app.tms.client import TmsUnavailable
 
     awb = f"EVAL{number:05d}"
     tms.by_awb[awb] = {
@@ -62,7 +63,13 @@ def play(case: dict, number: int, tms) -> tuple[bool, str]:
         "address": {"line1": "1, Old Road", "city": case["city"], "pincode": "400013"},
         "items": [{"name": "Kurta"}],
     }
-    cid, opening = service.start_for_awb(awb, "eval-key")
+    for attempt in range(5):  # the app answers "try again" when the TMS is down, so we do
+        try:
+            cid, opening = service.start_for_awb(awb, "eval-key")
+            break
+        except TmsUnavailable:
+            if attempt == 4:
+                raise
     turns = [service.handle_customer_message(cid, t) for t in case["customer_turns"]]
     if case["gold"]["action"] == "no_reply":
         st = clock.now
