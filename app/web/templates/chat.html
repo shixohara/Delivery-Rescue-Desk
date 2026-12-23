@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block lang %}{{ ui.lang }}{% endblock %}
+{% block title %}{{ ui.parcel }} - {{ c.shipment.brand }}{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{{ asset('chat.css') }}">
+  <script src="{{ asset('htmx.min.js') }}" defer></script>
+  <script src="{{ asset('chat.js') }}" defer></script>
+  <script src="{{ asset('voice.js') }}" defer></script>
+{% endblock %}
+{% block body %}
+<body class="chat-page">
+  <main id="chat" class="chat" data-lang="{{ c.language }}">
+    <header class="label">
+      <div class="label-main">
+        <h1>{{ c.shipment.brand or ui.parcel }}</h1>
+        {% include "_chat_status.html" %}
+      </div>
+      <p class="label-item">{{ c.shipment.item_name }}{% if c.shipment.payment_mode == "COD" and c.shipment.cod_amount %} <strong>COD ₹{{ "{:,}".format(c.shipment.cod_amount) }}</strong>{% endif %}</p>
+      <p class="label-awb">AWB {{ c.shipment.awb }}</p>
+      <p class="label-note">{{ ui.assistant }}{% if desk_contact %}. Help: {{ desk_contact }}{% endif %}</p>
+    </header>
+
+    <div class="scroller" id="scroller" tabindex="0" role="region" aria-label="{{ ui.parcel }}">
+      <div id="log" role="log" aria-live="polite">
+        {% for m in messages %}{% include "_bubble.html" %}{% else %}<p class="empty">{{ ui.empty }}</p>{% endfor %}
+      </div>
+      <p id="typing" class="typing" role="status" data-text="{{ ui.typing }}" data-slow="{{ ui.sending }}" hidden><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span> <span class="typing-text"></span></p>
+      <p id="problem" class="error" role="alert" data-text="{{ ui.error }}" hidden></p>
+    </div>
+
+    {% set oob = false %}
+    {% include "_chat_state.html" %}
+    {% if c.status != "opted_out" %}
+    <div hx-get="/c/{{ c.token }}/updates" hx-trigger="every 3s" hx-target="#log" hx-swap="beforeend"
+         hx-include="#chat-state" hx-sync="#chat:drop" data-poll></div>
+    {% endif %}
+    <footer id="composer">
+      {% if c.status != "opted_out" %}
+      {% include "_quick.html" %}
+      <form id="send-form" method="post" action="/c/{{ c.token }}/messages" hx-post="/c/{{ c.token }}/messages"
+            hx-target="#log" hx-swap="beforeend" hx-include="#chat-state" hx-sync="#chat:replace">
+        <label class="sr-only" for="text">{{ ui.placeholder }}</label>
+        <textarea id="text" name="text" rows="1" maxlength="{{ max_chars }}" required enterkeyhint="send"
+          placeholder="{{ ui.address_placeholder if c.shipment.reason_code == 'ADDRESS_ISSUE' else ui.placeholder }}"></textarea>
+        <button class="button primary" id="send">{{ ui.send }}</button>
+      </form>
+      <div id="voice" class="voice" hidden data-listening="{{ ui.listening }}" data-speaking="{{ ui.speaking }}"
+           data-start="{{ ui.call }}" data-end="{{ ui.end_call }}" data-error="{{ ui.voice_error }}">
+        <button type="button" class="button" id="call" aria-pressed="false">{{ ui.call }}</button>
+        <span id="call-status" role="status"></span>
+        <small>{{ ui.voice_note }}</small>
+      </div>
+      {% endif %}
+    </footer>
+  </main>
+</body>
+{% endblock %}

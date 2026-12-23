@@ -1,0 +1,20 @@
+{% extends "console_base.html" %}
+{% block title %}{{ c.shipment.awb }} - Rescue Desk{% endblock %}
+{% block main %}
+{% set oob = false %}
+<p class="back"><a href="/console">All conversations</a></p>
+{% include "_conversation_head.html" %}
+<div class="conversation-layout">
+  <section class="panel talk" aria-labelledby="talk-title">
+    <h2 id="talk-title">Conversation</h2>
+    <div class="scroller" data-stick tabindex="0" role="region" aria-labelledby="talk-title">{% include "_log.html" %}</div>
+    {% include "_live_note.html" %}
+    {% include "_composer.html" %}
+  </section>
+  <div class="side">
+    <section class="panel" aria-labelledby="bookings-title"><h2 id="bookings-title">Bookings</h2>{% include "_bookings.html" %}</section>
+    <section class="panel" aria-labelledby="timeline-title"><h2 id="timeline-title">Timeline</h2>{% include "_timeline.html" %}</section>
+  </div>
+</div>
+{% include "_conversation_poll.html" %}
+{% endblock %}

@@ -1,0 +1,8 @@
+<div id="log" data-count="{{ messages|length }}"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% for m in messages %}
+  <div class="bubble from-{{ m.sender }}">
+    <span class="who">{{ {"customer": "Customer", "agent": "Agent", "staff": "Desk"}.get(m.sender, m.sender) }} <time datetime="{{ m.created_at.isoformat() }}">{{ m.created_at|ist }}</time></span>
+    <p lang="{{ m.text_masked|text_lang }}">{{ m.text_masked }}</p>
+  </div>
+  {% else %}<p class="empty">No messages yet.</p>{% endfor %}
+</div>

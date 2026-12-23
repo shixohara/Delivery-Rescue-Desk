@@ -1,0 +1,12 @@
+<div id="bookings"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% if bookings %}
+  <table class="ledger">
+    <thead><tr><th scope="col">Action</th><th scope="col">Status</th><th scope="col">Tries</th><th scope="col">Updated</th></tr></thead>
+    <tbody>
+      {% for b in bookings %}
+      <tr><td>{{ OUTCOMES.get(b.action, b.action|humanize) }}</td><td><span class="chip is-ledger-{{ b.status }}">{{ b.status|humanize }}</span></td><td class="num">{{ b.attempts }}</td><td class="num">{{ b.updated_at|ist }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">Nothing booked yet.</p>{% endif %}
+</div>

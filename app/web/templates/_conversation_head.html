@@ -1,0 +1,22 @@
+{% from "_status.html" import chip with context %}
+<header id="head" class="conversation-head"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="head-title">
+    <h1>{{ c.shipment.awb }}</h1>
+    {{ chip(c) }}
+    {% if c.disputed %}<span class="chip is-desk">Disputed</span>{% endif %}
+  </div>
+  {% if c.status == "desk" %}<p class="tape">{{ c.desk_reason|humanize or "Needs a person" }}</p>{% endif %}
+  <dl class="facts">
+    <div><dt>Result</dt><dd>{{ OUTCOMES.get(c.outcome, c.outcome or "None yet") }}</dd></div>
+    <div><dt>Reason</dt><dd>{{ REASONS.get(c.shipment.reason_code, c.shipment.reason_code) }}</dd></div>
+    <div><dt>Brand</dt><dd>{{ c.shipment.brand }}</dd></div>
+    <div><dt>Item</dt><dd>{{ c.shipment.item_name or "-" }}</dd></div>
+    <div><dt>Payment</dt><dd>{{ c.shipment.payment_mode }}{% if c.shipment.cod_amount %} ₹{{ "{:,}".format(c.shipment.cod_amount) }}{% endif %}</dd></div>
+    <div><dt>City</dt><dd>{{ c.shipment.city }}</dd></div>
+    <div><dt>Language</dt><dd>{{ LANGUAGES.get(c.language, c.language) }}</dd></div>
+    <div><dt>Phone</dt><dd class="num">{{ c.shipment.phone_masked or "-" }}</dd></div>
+    <div><dt>Delivery tried</dt><dd class="num">{{ c.shipment.attempted_at|ist }}</dd></div>
+  </dl>
+  <p class="link-row"><a id="chat-link" href="/c/{{ c.token }}" target="_blank" rel="noopener">Open the customer's chat</a>
+    <button type="button" class="button small" id="copy-link" data-copy="/c/{{ c.token }}">Copy link</button></p>
+</header>

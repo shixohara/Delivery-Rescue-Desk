@@ -1,0 +1,1 @@
+<div id="poll" hx-get="/console/c/{{ c.id }}/live?{{ {'v': version, 'by': (c.taken_over_by or '') ~ '|' ~ (c.status == 'opted_out')}|urlencode }}" hx-trigger="every 3s" hx-swap="none" hx-sync="#main:drop" data-poll{% if swap_poll %} hx-swap-oob="true"{% endif %}></div>

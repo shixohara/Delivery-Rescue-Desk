@@ -1,0 +1,10 @@
+{% set section = "brands" %}
+{% extends "console_base.html" %}
+{% block title %}Brands - Rescue Desk{% endblock %}
+{% block main %}
+<h1>Brands</h1>
+<p class="intro">Choose how the agent talks for each brand, and which fixes it may offer. Changes apply to the next message.</p>
+<div class="brands">
+  {% for b in brands %}{% include "_brand_form.html" %}{% else %}<p class="empty">No brands yet. They appear with the first failed delivery.</p>{% endfor %}
+</div>
+{% endblock %}

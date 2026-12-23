@@ -1,0 +1,19 @@
+<div id="composer" class="staff-composer"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% if error %}<p class="error" role="alert" id="composer-error">{{ error }}</p>{% endif %}
+  {% if c.status == "opted_out" %}
+  <p class="quiet">This customer opted out. Nobody can message them.</p>
+  {% if c.taken_over_by %}<button class="button" hx-post="/console/c/{{ c.id }}/hand-back" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="this">Hand back to the agent</button>{% endif %}
+  {% elif c.taken_over_by %}
+  <p><strong>{{ c.taken_over_by }}</strong> is handling this. The agent is paused.</p>
+  <form hx-post="/console/c/{{ c.id }}/messages" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button">
+    <label for="staff-text">Message to the customer</label>
+    <textarea id="staff-text" name="text" rows="3" maxlength="1000" required{% if error %} aria-invalid="true" aria-describedby="composer-error"{% endif %}>{{ draft }}</textarea>
+    <p class="hint">Do not promise refunds, discounts or free delivery. Those messages are blocked.</p>
+    <button class="button primary">Send message</button>
+  </form>
+  <button class="button" hx-post="/console/c/{{ c.id }}/hand-back" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="this">Hand back to the agent</button>
+  {% else %}
+  <button class="button primary" hx-post="/console/c/{{ c.id }}/take-over" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="this">Take over</button>
+  <p class="hint">This pauses the agent so you can write to the customer yourself.</p>
+  {% endif %}
+</div>

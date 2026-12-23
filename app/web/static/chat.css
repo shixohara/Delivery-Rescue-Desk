@@ -1,0 +1,75 @@
+/* Customer chat: a parcel label on top, the conversation below. */
+.chat {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 40rem);
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  background: #f4f7f9;
+}
+
+.label {
+  position: relative;
+  z-index: 1;
+  padding: 0.85rem 1rem 1.1rem;
+  background: var(--blue);
+  color: #fff;
+}
+/* Torn, perforated edge of a parcel label */
+.label::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 6px;
+  background: radial-gradient(circle at 6px 6px, transparent 4px, var(--blue) 4.5px) 0 0 / 12px 6px repeat-x;
+}
+.label-main { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.label h1 { font-size: 1.2rem; }
+.label-item { overflow-wrap: anywhere; }
+.label-item strong { white-space: nowrap; margin-left: 0.4rem; }
+.label-awb, .label-note { font-size: 0.8125rem; color: #dbe5f0; font-variant-numeric: tabular-nums; }
+.chat-status { font-size: 0.875rem; font-weight: 650; text-align: right; }
+.chat-status:not(:empty) { padding: 0.1rem 0.6rem; border-radius: 4px; background: #fff; color: var(--ink); }
+.chat-status.is-booked { background: var(--good-pale); color: var(--good); }
+.chat-status.is-desk { background: var(--tape); }
+
+.scroller { flex: 1; min-height: 0; overflow-y: auto; padding: 1.25rem 1rem 0.75rem; overscroll-behavior: contain; }
+.scroller:focus-visible { outline-offset: -3px; }
+#log { display: flex; flex-direction: column; gap: 0.5rem; }
+#log .empty:not(:only-child) { display: none; }
+
+.bubble { max-width: 84%; padding: 0.55rem 0.8rem; border-radius: 4px 14px 14px 14px; background: #fff; border: 1px solid #d5dee6; }
+.bubble p { white-space: pre-line; overflow-wrap: anywhere; }
+.bubble time { display: block; margin-top: 0.1rem; font-size: 0.75rem; color: var(--ink-soft); text-align: right; }
+.bubble .who { font-size: 0.8125rem; font-weight: 650; }
+.from-agent, .from-staff { align-self: flex-start; }
+.from-staff { background: var(--tape-pale); border-color: #e2c273; }
+.from-customer { align-self: flex-end; border-radius: 14px 4px 14px 14px; background: var(--blue-pale); border-color: #b4c8de; }
+
+.typing { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.6rem; color: var(--ink-soft); font-size: 0.875rem; }
+.dots { display: inline-flex; gap: 4px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); animation: dot 1.2s infinite; }
+.dots i:nth-child(2) { animation-delay: 0.15s; }
+.dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes dot { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+#problem { margin-top: 0.6rem; }
+
+#composer:not(:empty) { padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+.quick { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+.quick:not(:has(*)) { display: none; }
+.quick .button { min-height: 2.75rem; padding-inline: 0.7rem; border-color: var(--blue); color: var(--blue); font-size: 0.9375rem; }
+.is-choice .button { flex: 1; }
+.is-choice .button:first-child { background: var(--blue); color: #fff; }
+
+#send-form { display: flex; align-items: flex-end; gap: 0.5rem; }
+#text { flex: 1; min-width: 0; min-height: 2.75rem; max-height: 9rem; resize: none; field-sizing: content; }
+#send { min-height: 2.75rem; }
+.voice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-top: 0.6rem; }
+.voice small { flex-basis: 100%; color: var(--ink-soft); }
+.voice [aria-pressed="true"] { border-color: var(--bad); background: var(--bad); color: #fff; }
+
+@media (min-width: 46rem) {
+  .chat { height: calc(100vh - 3rem); margin: 1.5rem auto; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+}
+@media (max-height: 30rem) { .label-awb, .label-note { display: none; } }

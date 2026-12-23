@@ -1,0 +1,37 @@
+{% from "_status.html" import chip with context %}
+<section id="results" aria-label="All conversations"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <p class="total">{{ total }} {{ "conversation" if total == 1 else "conversations" }}{% if f.test_runs %} from test runs{% endif %}</p>
+  {% if rows %}
+  <table class="rows">
+    <thead><tr><th scope="col">AWB</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Reason</th><th scope="col">Brand</th><th scope="col">City</th><th scope="col">Language</th><th scope="col">Phone</th><th scope="col">Updated</th></tr></thead>
+    <tbody>
+      {% for c in rows %}
+      <tr>
+        <td class="cell-awb"><a id="r-{{ c.id }}" href="/console/c/{{ c.id }}">{{ c.shipment.awb }}</a></td>
+        <td class="cell-status">{{ chip(c) }}</td>
+        <td>{{ OUTCOMES.get(c.outcome, c.outcome or "") }}</td>
+        <td>{{ REASONS.get(c.shipment.reason_code, c.shipment.reason_code) }}</td>
+        <td>{{ c.shipment.brand }}</td>
+        <td>{{ c.shipment.city }}</td>
+        <td>{{ LANGUAGES.get(c.language, c.language) }}</td>
+        <td class="num">{{ c.shipment.phone_masked }}</td>
+        <td class="num">{{ c.updated_at|ist }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% elif f.active %}
+  <p class="empty">No conversation matches these filters. Clear them to see everything.</p>
+  {% elif f.test_runs %}
+  <p class="empty">No test runs yet.</p>
+  {% else %}
+  <p class="empty">No conversations yet. They start when the courier reports a failed delivery.</p>
+  {% endif %}
+  {% if pages > 1 %}
+  <nav class="pager" aria-label="Pages">
+    {% if f.page > 1 %}<a href="{{ link(page=f.page - 1) }}">Newer</a>{% endif %}
+    <span>Page {{ f.page }} of {{ pages }}</span>
+    {% if f.page < pages %}<a href="{{ link(page=f.page + 1) }}">Older</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>

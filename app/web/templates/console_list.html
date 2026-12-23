@@ -1,0 +1,28 @@
+{% set section = "list" %}
+{% extends "console_base.html" %}
+{% block title %}Conversations - Rescue Desk{% endblock %}
+{% macro options(choices, chosen) %}{% for value, label in choices %}<option value="{{ value }}"{% if value == chosen %} selected{% endif %}>{{ label }}</option>{% endfor %}{% endmacro %}
+{% macro pairs(names, chosen) %}{% for n in names %}<option{% if n == chosen %} selected{% endif %}>{{ n }}</option>{% endfor %}{% endmacro %}
+{% block main %}
+{% set oob = false %}
+<h1 class="sr-only">Conversations</h1>
+<div class="list-layout">
+  {% include "_queue.html" %}
+  <div class="list-main">
+    {% include "_metrics.html" %}
+    <form class="filters" method="get" action="/console" id="filters">
+      <div class="search"><label for="f-awb">AWB</label><input id="f-awb" name="awb" type="search" value="{{ f.awb }}" placeholder="Search by AWB"></div>
+      <div><label for="f-status">Status</label><select id="f-status" name="status"><option value="">Any</option>{{ options(STATUSES.items(), f.status) }}</select></div>
+      <div><label for="f-reason">Reason</label><select id="f-reason" name="reason"><option value="">Any</option>{{ options(REASONS.items(), f.reason) }}</select></div>
+      <div><label for="f-brand">Brand</label><select id="f-brand" name="brand"><option value="">Any</option>{{ pairs(choices.brands, f.brand) }}</select></div>
+      <div><label for="f-language">Language</label><select id="f-language" name="language"><option value="">Any</option>{{ options(LANGUAGES.items(), f.language) }}</select></div>
+      <div><label for="f-city">City</label><select id="f-city" name="city"><option value="">Any</option>{{ pairs(choices.cities, f.city) }}</select></div>
+      <label class="tick"><input type="checkbox" name="runs" value="test"{% if f.test_runs %} checked{% endif %}> Test runs</label>
+      <button class="button">Apply</button>
+      {% if f.active %}<a href="/console{% if f.test_runs %}?runs=test{% endif %}">Clear filters</a>{% endif %}
+    </form>
+    {% include "_table.html" %}
+  </div>
+</div>
+{% include "_list_poll.html" %}
+{% endblock %}

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="{% block lang %}en-IN{% endblock %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1b4079">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "historyCacheSize": 0}'>
+  <title>{% block title %}Delivery Rescue Desk{% endblock %}</title>
+  <link rel="icon" href="{{ asset('icon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset('app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+{% block body %}{% endblock %}
+</html>

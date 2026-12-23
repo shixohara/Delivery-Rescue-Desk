@@ -1,0 +1,16 @@
+{# New bubbles are added to the log. The parts marked oob replace themselves by id. #}
+{% set oob = true %}
+{% for m in messages %}{% include "_bubble.html" %}{% endfor %}
+{% for text in replies %}
+<div class="bubble from-agent">
+  <p lang="{{ text|text_lang }}">{{ text }}</p>
+  <time datetime="{{ now.isoformat() }}">{{ now|ist("%H:%M") }}</time>
+</div>
+{% endfor %}
+{% include "_chat_state.html" %}
+{% include "_chat_status.html" %}
+{% if c.status == "opted_out" %}
+<footer id="composer" hx-swap-oob="true"></footer>
+{% else %}
+{% include "_quick.html" %}
+{% endif %}

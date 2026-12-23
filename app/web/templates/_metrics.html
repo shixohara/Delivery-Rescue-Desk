@@ -1,0 +1,22 @@
+{% macro fig(label, value, title="") %}<div{% if title %} title="{{ title }}"{% endif %}><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endmacro %}
+{% macro pct(value) %}{{ "-" if value is none else "%.0f%%"|format(value) }}{% endmacro %}
+<section id="metrics" class="metrics" aria-label="Results so far"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <dl class="headline">
+    {{ fig("Rescued", pct(m.rescued_pct), "Booked a new slot, a corrected address or online payment, out of everyone contacted") }}
+    {{ fig("Median time to resolve", m.median_s|duration) }}
+    {{ fig("90% resolved within", m.p90_s|duration) }}
+    {{ fig("Cost per rescue", "-" if m.inr_per_rescue is none else "₹%.2f"|format(m.inr_per_rescue)) }}
+    <div class="{{ 'check-bad' if m.double_bookings else 'check-ok' }}"><dt>Double bookings</dt><dd>{{ m.double_bookings }}</dd></div>
+  </dl>
+  <dl class="counts">
+    {{ fig("Contacted", m.contacted) }}
+    {{ fig("Resolved", m.resolved) }}
+    {{ fig("Rescued", m.rescued) }}
+    {{ fig("RTO confirmed", m.rto) }}
+    {{ fig("No reply", m.no_reply) }}
+    {{ fig("Opted out", m.opted_out) }}
+    {{ fig("Disputed", m.disputed) }}
+    {{ fig("Desk takeovers", m.desk_takeovers) }}
+    {% if m.first_message_pct is not none %}{{ fig("Messaged within 30 min", pct(m.first_message_pct), "Of failures we heard about within 30 minutes") }}{% endif %}
+  </dl>
+</section>

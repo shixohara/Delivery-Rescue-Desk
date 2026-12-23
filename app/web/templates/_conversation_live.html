@@ -1,0 +1,9 @@
+{# Used by the 3-second poll and after every staff action. Each part replaces itself by id. #}
+{% set swap_poll = true %}
+{% include "_conversation_poll.html" %}
+{% include "_conversation_head.html" %}
+{% include "_log.html" %}
+{% include "_live_note.html" %}
+{% include "_bookings.html" %}
+{% include "_timeline.html" %}
+{% if with_composer %}{% include "_composer.html" %}{% endif %}

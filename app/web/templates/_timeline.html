@@ -1,0 +1,9 @@
+<ol id="timeline" class="timeline"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% for e in events %}
+  <li>
+    <time datetime="{{ e.created_at.isoformat() }}">{{ e.created_at|ist("%d %b, %H:%M:%S") }}</time>
+    <strong>{{ e.type|humanize }}</strong>
+    {% for key, value in e.detail|details %}<span class="detail">{{ key|humanize }}: {{ value }}</span>{% endfor %}
+  </li>
+  {% else %}<li class="empty">No events yet.</li>{% endfor %}
+</ol>

@@ -1,0 +1,20 @@
+<section id="queue" class="queue" aria-labelledby="queue-title"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <h2 id="queue-title" class="tape">Needs a human <span class="count">{{ queue_total }}</span></h2>
+  {% if queue %}
+  <ol>
+    {% for c in queue %}
+    <li>
+      <a id="q-{{ c.id }}" href="/console/c/{{ c.id }}">
+        <strong>{{ c.desk_reason|humanize or "Needs a person" }}</strong>
+        <span>{{ c.shipment.awb }}</span>
+        <span>{{ c.shipment.brand }}, {{ c.shipment.city }}</span>
+        <span class="quiet">{% if c.taken_over_by %}{{ c.taken_over_by }} is on it{% else %}Waiting since {{ c.updated_at|ist }}{% endif %}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+  {% if queue_total > queue|length %}<p class="more"><a href="{{ link(status='desk', reason='', brand='', language='', city='', awb='', page='') }}">See all {{ queue_total }}</a></p>{% endif %}
+  {% else %}
+  <p class="empty">Nobody is waiting. New ones appear here by themselves.</p>
+  {% endif %}
+</section>

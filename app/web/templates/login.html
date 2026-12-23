@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Log in to the desk{% endblock %}
+{% block body %}
+<body class="plain">
+  <main class="slip">
+    <h1>Log in to the desk</h1>
+    {% if not ready %}
+    <p class="error" role="alert">The console is locked because it has no password yet. Set CONSOLE_PASSWORD and SESSION_SECRET on the server, then restart it.</p>
+    {% else %}
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="/login" class="stack">
+      <input type="hidden" name="next" value="{{ next_path }}">
+      <label for="name">Your name</label>
+      <input id="name" name="name" value="{{ name }}" maxlength="40" autocomplete="name" required>
+      <p class="hint">Shown to other staff when you take over a conversation.</p>
+      <label for="password">Desk password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="button primary">Log in</button>
+    </form>
+    {% endif %}
+  </main>
+</body>
+{% endblock %}

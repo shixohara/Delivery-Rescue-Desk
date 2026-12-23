@@ -1,0 +1,109 @@
+/* Shared by every page. Colours: courier-tarp blue, parcel-tape yellow, cool paper greys. */
+:root {
+  --ink: #16243a;
+  --ink-soft: #4d5b70;
+  --canvas: #e9eef2;
+  --paper: #ffffff;
+  --line: #c5d0db;
+  --field-line: #758499;
+  --blue: #1b4079;
+  --blue-dark: #122c55;
+  --blue-pale: #dbe5f0;
+  --tape: #f5b82e;
+  --tape-pale: #fff0c9;
+  --good: #17633f;
+  --good-pale: #d9eee2;
+  --bad: #a8201a;
+  --bad-pale: #fbe3e1;
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Nirmala UI",
+    "Kohinoor Devanagari", "Noto Sans Devanagari", "Tamil Sangam MN", "Noto Sans Tamil", sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 400 1rem/1.5 var(--font);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Devanagari and Tamil letters are taller, so they need more room between lines. */
+:lang(hi), :lang(ta) { line-height: 1.65; }
+:lang(hi-Latn) { line-height: 1.5; }
+
+h1, h2, p { margin: 0; }
+h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 650; text-wrap: balance; }
+h2 { font-size: 1rem; line-height: 1.35; font-weight: 650; }
+a { color: var(--blue); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.button {
+  display: inline-block;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.95rem;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover { border-color: var(--blue); background: var(--blue-pale); }
+.button:disabled { opacity: 0.55; cursor: default; }
+.button.primary { border-color: var(--blue); background: var(--blue); color: #fff; }
+.button.primary:hover { background: var(--blue-dark); }
+.button.small { min-height: 2rem; padding: 0.2rem 0.65rem; font-size: 0.875rem; }
+
+input:not([type="checkbox"], [type="radio"]), select, textarea {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+textarea { resize: vertical; }
+label { font-weight: 600; }
+
+.hint, .quiet { color: var(--ink-soft); font-size: 0.875rem; }
+.empty { color: var(--ink-soft); }
+.error { color: var(--bad); font-weight: 600; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+/* The yellow parcel tape marks one thing only: a person is needed. */
+.tape {
+  background: var(--tape);
+  color: var(--ink);
+  font-weight: 650;
+  padding: 0.5rem 0.9rem;
+}
+
+/* Landing, login and "not found" */
+.plain { display: grid; place-items: center; min-height: 100vh; padding: 1rem; }
+.slip {
+  width: min(100%, 27rem);
+  padding: 2rem;
+  border-top: 10px solid var(--blue);
+  border-radius: 4px;
+  background: var(--paper);
+}
+.slip > * + * { margin-top: 1rem; }
+.landing { width: min(100%, 36rem); }
+.landing h1 { font-size: 2rem; }
+.stack { display: grid; gap: 0.4rem; }
+.stack .hint { margin-bottom: 0.8rem; }
+.stack .button { margin-top: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

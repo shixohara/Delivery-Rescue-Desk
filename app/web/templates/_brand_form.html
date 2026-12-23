@@ -1,0 +1,16 @@
+<form class="brand" method="post" action="/console/brands" hx-post="/console/brands" hx-swap="outerHTML">
+  <h2>{{ b.name }}</h2>
+  <input type="hidden" name="csrf" value="{{ staff.csrf }}">
+  <input type="hidden" name="brand" value="{{ b.name }}">
+  <fieldset><legend>Tone</legend>
+    {% for tone in ("friendly", "formal") %}<label class="tick"><input type="radio" name="tone" value="{{ tone }}"{% if b.tone == tone %} checked{% endif %}> {{ tone|capitalize }}</label>{% endfor %}
+  </fieldset>
+  <fieldset><legend>The agent may offer</legend>
+    {% for action in all_actions %}<label class="tick"><input type="checkbox" name="actions" value="{{ action }}"{% if action in b.actions %} checked{% endif %}> {{ OUTCOMES[action] }}</label>{% endfor %}
+  </fieldset>
+  <fieldset><legend>Languages</legend>
+    {% for code, label in LANGUAGES.items() %}<label class="tick"><input type="checkbox" name="languages" value="{{ code }}"{% if code in b.languages %} checked{% endif %}> {{ label }}</label>{% endfor %}
+  </fieldset>
+  <div class="save"><button class="button">Save changes</button>
+    {% if error %}<span class="error" role="alert">{{ error }}</span>{% elif saved %}<span class="saved" role="status">Changes saved</span>{% endif %}</div>
+</form>

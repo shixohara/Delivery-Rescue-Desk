@@ -1,0 +1,5 @@
+<div class="bubble from-{{ m.sender }}" data-id="{{ m.id }}">
+  {% if m.sender == "staff" %}<span class="who">{{ ui.staff }}</span>{% endif %}
+  <p lang="{{ m.text_masked|text_lang }}">{{ m.text_masked }}</p>
+  <time datetime="{{ m.created_at.isoformat() }}">{{ m.created_at|ist("%H:%M") }}</time>
+</div>
