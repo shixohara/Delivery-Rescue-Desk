@@ -21,3 +21,4 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 23 Dec 2026 | Commit each part as it is finished, not all at once | Oviya asked. The form also wants commits across the days. |
 | 23 Dec 2026 | Connecting must be easy for Oviya | Oviya asked: a check command and a simple guide are planned. |
 | 23 Dec 2026 | Remove `pydantic-settings` | It was not on the approved list; settings are read with plain Python. |
+| 23 Dec 2026 | No "Co-Authored-By: Claude" line in commits | Oviya asked. AI use is stated once, in the README AI usage log. |
