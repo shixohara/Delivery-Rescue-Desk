@@ -93,12 +93,12 @@ Scores with **rules only, no AI**:
 | Set | Right | What it tells you |
 |---|---|---|
 | Pilot samples | 300 of 300 | The rules were built using these, so this is not a fair test |
-| Rephrased | 176 of 202 (87%) | 61% when first seen. Then used to improve the rules |
-| Holdout | 70 of 100 | **The most honest number.** Its misses have not been looked at |
+| Rephrased | 202 of 202 | 61% when first seen. Then used to improve the rules, so no longer a fair test |
+| Holdout | 79 of 100 (first run: 70) | **The most honest number.** Its misses have not been looked at |
 
 The scores are the same with `--chaos`, where the fake TMS randomly returns errors or loses its answer after booking. **No double bookings in any run.**
 
-Known gaps in the holdout set: Tamil (11 of 25), address changes (9 of 20), asking for a person (1 of 4), and some ways of saying STOP (5 of 8). These are next to be fixed.
+Known gaps in the holdout set: Tamil (16 of 25), asking for a person (1 of 4), and some ways of saying STOP (5 of 8). These are next to be fixed.
 
 ## Feature status
 

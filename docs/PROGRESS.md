@@ -5,11 +5,11 @@
 **Scores (rules only, no AI):** samples 300/300. Rephrased 202/202 (tuned on, so not an honest score). Holdout 79/100, misses never read (was 70).
 
 **Next, in order (one commit each):**
-1. Weak on holdout: Tamil 16/25, future-date chats 13/20, COD 11/16. Improve by writing NEW wordings ourselves; do not read holdout misses. The AI step should also help once connected.
+1. Weak on holdout: STOP 5/8 (safety, do first), person 1/4, Tamil 16/25, future-date chats 13/20, COD 11/16. Improve by writing NEW wordings ourselves; do not read holdout misses. The AI step should also help once connected.
 2. More tests for `app/service.py`, `app/worker/jobs.py` (reminders, takeover, desk, restart, AI down).
 3. Easy connecting for Oviya: `python -m app.doctor` (says what is connected or missing) + `docs/CONNECT.md` + a local demo with the fake TMS.
 4. Open the real screens in a browser; Playwright test (use installed Edge).
-5. GitHub Actions, Vercel config, README (with AI usage log), ARCHITECTURE.md, `docs/discovery.md`. Code review.
+5. GitHub Actions, Vercel config, ARCHITECTURE.md, `docs/discovery.md`. Code review.
 
 **Watch out:** every TMS path and field in `app/tms/contract.py` is a GUESS until the docs page is read. Fix that file and `tests/fake_tms.py` together.
 
