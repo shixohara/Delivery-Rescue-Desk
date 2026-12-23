@@ -1,0 +1,144 @@
+# Delivery Rescue Desk
+
+When a cash-on-delivery parcel can't be delivered, this service messages the customer in their own language, agrees on a fix, and books that fix in Dellivery's TMS **exactly once**. Staff can watch every chat and take over at any time.
+
+It speaks English, Hinglish, Hindi and Tamil.
+
+> **Status, 23 Dec 2026:** built and tested on a laptop against a fake TMS. Not deployed yet, and not yet run against the real TMS sandbox, the AI model or Postgres. See [Feature status](#feature-status).
+
+## How it works
+
+**The AI reads. Code acts.**
+
+1. The app reads failed deliveries (NDRs) from the TMS and messages each customer.
+2. Simple rules read the reply. Only if they can't, a masked copy goes to a small AI model, which returns a structured intent, never text for the customer.
+3. Code checks the intent: no Sundays, at most 3 days ahead, a 6-digit serviceable pincode, no refund promises.
+4. The customer gets an approved reply that repeats the plan back. **Nothing is booked before a yes.**
+5. The booking is saved in our database first, then sent to the TMS with a fixed idempotency key. If the TMS's answer is lost, we read the shipment back before doing anything else.
+6. The customer hears "booked" only after the TMS confirms.
+
+Full design: [docs/DESIGN.md](docs/DESIGN.md). Decisions and reasons: [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Setup
+
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/). It installs Python 3.12 if it is missing.
+
+```bash
+git clone https://github.com/shixohara/Dellivery-Rescue-Desk.git
+cd Dellivery-Rescue-Desk
+uv sync
+cp .env.example .env
+```
+
+Open `.env` and fill in at least these:
+
+| Setting | Value on a laptop |
+|---|---|
+| `CONSOLE_PASSWORD` | any password you choose |
+| `SESSION_SECRET` | any long random text |
+| `SECURE_COOKIES` | `false` (keep `true` on a real https site) |
+
+Then create the database and start the app:
+
+```bash
+uv run --env-file .env alembic upgrade head
+uv run --env-file .env uvicorn app.main:app --reload
+```
+
+Open http://127.0.0.1:8000. With no database set, the app uses a local SQLite file. The console stays empty until a TMS is connected.
+
+### Connecting the real services
+
+| Setting | What it turns on |
+|---|---|
+| `TMS_BASE_URL`, `TMS_API_KEY` | Reading failed deliveries and booking fixes |
+| `DATABASE_URL` | Postgres instead of the local file |
+| `CF_ACCOUNT_ID`, `CF_API_TOKEN` | The AI reader (Cloudflare Workers AI). Without it, rules still work and unclear chats go to the desk |
+| `SCHEDULER_ENABLED=true` | The app's own timer, for a server that is always on |
+| `CRON_SECRET` | An outside timer calling `/api/cron/tick`, for hosts that sleep |
+| `WEBHOOK_SECRET` | The TMS webhook at `/api/webhooks/tms` |
+| `EVAL_HOOKS_ENABLED=true` | The graders' test hooks |
+| `STOP_SEND_CONFIRMATION=true` | One "we won't message you again" after STOP. The default is silence |
+
+Every name is in [.env.example](.env.example). Never commit `.env`.
+
+## Test logins
+
+| Where | Login |
+|---|---|
+| Console on your laptop, `/console` | Any name, plus the `CONSOLE_PASSWORD` you set |
+| Live console | Not deployed yet |
+| Customer chat, `/c/<private link>` | No login. Each customer has their own link |
+
+## Test hooks
+
+On only when `EVAL_HOOKS_ENABLED=true`.
+
+| Call | Body | Returns |
+|---|---|---|
+| `POST /api/eval/conversations` | `{"awb", "tms_api_key"}` | `{"conversation_id", "messages": [{"text"}]}` |
+| `POST /api/eval/conversations/{id}/messages` | `{"text"}` | `{"messages": [{"text"}]}`, only after any TMS write has finished |
+
+## Tests and scores
+
+```bash
+uv run pytest -q                 # all tests
+uv run ruff check .              # code style
+uv run python -m eval.run        # score all three message sets
+uv run python -m eval.run --chaos   # same, while the fake TMS fails at random
+```
+
+Scores with **rules only, no AI**:
+
+| Set | Right | What it tells you |
+|---|---|---|
+| Pilot samples | 300 of 300 | The rules were built using these, so this is not a fair test |
+| Rephrased | 176 of 202 (87%) | 61% when first seen. Then used to improve the rules |
+| Holdout | 70 of 100 | **The most honest number.** Its misses have not been looked at |
+
+The scores are the same with `--chaos`, where the fake TMS randomly returns errors or loses its answer after booking. **No double bookings in any run.**
+
+Known gaps in the holdout set: Tamil (11 of 25), address changes (9 of 20), asking for a person (1 of 4), and some ways of saying STOP (5 of 8). These are next to be fixed.
+
+## Feature status
+
+| Feature | Status |
+|---|---|
+| Booking exactly once: ledger, idempotency keys, read-back, resume after restart | Built, tested on the fake TMS |
+| TMS retries, back-off, paging, one queue per API key (25 calls a minute) | Built, tested on the fake TMS |
+| Chat in 4 languages with read-back before booking | Built. Accuracy is in the table above |
+| STOP, abuse, disputes, and no false promises | Built |
+| Masking of names, phones, addresses and pincodes | Built and tested |
+| Pincode serviceability check | Built, on the fake TMS |
+| Console: live list, timeline, take over, hand back, brand settings | Built and tested |
+| Graders' test hooks | Built, with a contract test |
+| Reminders and hand-over to the desk | Built, still needs its own tests |
+| AI reader (Gemma) | Built, never run against the real model |
+| Browser voice call | Built, not tested |
+| Real TMS sandbox | **Not connected.** Its request format in [app/tms/contract.py](app/tms/contract.py) is a guess until checked against the TMS docs |
+| Postgres | Supported, not tested |
+| Live site | Not deployed |
+
+Hindi and Tamil replies have not been checked by a native speaker.
+
+## AI usage log
+
+| Where | Tool | What it did |
+|---|---|---|
+| Building the project | Claude Code (Anthropic) | Wrote most of the code, tests, reply texts and documents. Oviya set the direction and made the product decisions |
+| Test messages | Claude Code | Wrote the rephrased and holdout sets, using a separate agent told not to open the app's code |
+| Inside the app | Gemma on Cloudflare Workers AI | Turns an unclear, masked message into a structured intent. Never writes to customers. Not yet run live |
+
+## Folders
+
+| Folder | What is in it |
+|---|---|
+| `app/agent` | Reading messages, conversation steps, approved replies |
+| `app/ledger` | Database tables, bookings, timeline |
+| `app/tms` | TMS client, speed limit, request format |
+| `app/safety` | Masking and the no-false-promises check |
+| `app/web` | Chat, console, test hooks, timer, webhook |
+| `app/worker` | Reading the feed, reminders, clean-up |
+| `eval` | Scoring script and message sets |
+| `tests` | Tests and the fake TMS |
+| `data` | Pilot data pack |
