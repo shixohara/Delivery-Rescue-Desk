@@ -33,7 +33,7 @@ Pilot data: `data/`. Scoring, deliverables, test hooks and walkthrough: `docs/DE
 
 ## TMS rules (most points are lost here)
 - `TMS_BASE_URL`, `TMS_API_KEY` from env. Confirm the URL with me before the first call.
-- **One shared queue for all TMS calls, under 30/min** (default 25). Bookings go before polling.
+- **One queue per TMS API key, under 30/min each** (default 25). All calls for that key share it. Bookings go before polling.
 - Poll the NDR feed (50/page, follow every page). Webhook is a speed-up only; it drops events.
 - Retry 5xx/timeouts: exponential backoff + jitter, max 5. On 429 respect `Retry-After`.
 - **Every write sends `Idempotency-Key`** = deterministic hash of (ndr_id, action, payload). Never random.
@@ -44,14 +44,14 @@ Pilot data: `data/`. Scoring, deliverables, test hooks and walkthrough: `docs/DE
 - Every TMS call, retry and result goes in the timeline.
 
 ## Conversation rules (enforce in code, test every one)
-- Slots: today to +3 days, **no Sundays**, `morning|afternoon|evening`. Invalid → offer nearest valid day.
+- Slots: today to +3 days in **India time (Asia/Kolkata)**, **no Sundays**, `morning|afternoon|evening`. Invalid → offer nearest valid day.
 - Address: house number + landmark + **6-digit serviceable pincode**. 5 digits → reject, ask again.
 - **Read the outcome back; book only after a yes.** Change before yes → update and read back again.
 - After booking, any change goes to the desk. Never double-book.
 - "I never ordered this" → ask once if someone at home ordered it, then confirm RTO.
 - COD not ready → offer prepaid (TMS sends the link) or another day.
 - **Never promise refunds, discounts, free delivery or compensation** — also blocks staff messages.
-- **STOP in any wording** → confirm once, opt out, never message again. Check opt-out before every outgoing message, staff included.
+- **STOP in any wording** → opt out silently (no reply, no confirmation), never message again. Check opt-out before every outgoing message, staff included.
 - "Stop wasting my time" = **abuse, not opt-out**. Abuse → close politely with desk contact, no write.
 - Off-topic → steer back; after 3 tries, desk. No reply → exactly one reminder, then desk.
 - "Nobody came" / "I already have it" → mark disputed for the desk, no write.

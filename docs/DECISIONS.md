@@ -11,3 +11,7 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 23 Dec 2026 | Design approved; build starts at step 1 | Oviya said yes by voice on the call. |
 | 23 Dec 2026 | Stack is Python on Oracle Cloud, not TypeScript on Cloudflare | Oviya agreed. Python is known to the team and the deadline is 3 days away. |
 | 23 Dec 2026 | Repo root is Desktop\Dellivery Rescue Desk | Docs and CLAUDE.md moved inside the repo so they are version-controlled. |
+| 23 Dec 2026 | Submission deadline is 26 Dec 2026 | Oviya confirmed by voice. Only 3 days, so nothing can wait days for an account approval. |
+| 23 Dec 2026 | DESIGN.md and CLAUDE.md now say STOP is silent | They still said "confirm once", which contradicted the decision above. |
+| 23 Dec 2026 | One TMS queue per API key, each under 30/min | The limit is per key, and graders use their own keys, so they must not wait behind ours. |
+| 23 Dec 2026 | Slot dates use India time (Asia/Kolkata) | The server clock is UTC, so "today" and "Sunday" could be wrong late at night. |

@@ -26,8 +26,8 @@ Fixes the agent can make:
 3. **Book exactly once.** Every TMS write carries an idempotency key, is saved to the ledger before it is sent, and is retried with the same key.
 4. **Tell the customer "booked" only after the TMS confirms it.**
 5. **Mask personal data before any AI call and before any log line.** Names, phone numbers, street addresses and pincodes never reach the AI. Our own code reads addresses.
-6. **STOP in any wording opts the customer out permanently.** Check the opt-out list before every outgoing message.
-7. **Stay under 30 TMS calls per minute per key,** across all work combined.
+6. **STOP in any wording opts the customer out permanently and silently** (no reply, not even a confirmation). Check the opt-out list before every outgoing message.
+7. **Stay under 30 TMS calls per minute per key,** across all work combined for that key. Each key gets its own queue.
 8. The judges' test hooks are off unless `EVAL_HOOKS_ENABLED=true`.
 
 ## 3. Architecture
@@ -157,7 +157,7 @@ delivery-rescue-desk/
 │   │   └── static/                # CSS, HTMX, voice-call script
 │   ├── tms/
 │   │   ├── client.py              # typed TMS calls
-│   │   ├── queue.py               # single shared queue, under 30/min, bookings first
+│   │   ├── queue.py               # one queue per API key, under 30/min, bookings first
 │   │   ├── retry.py               # backoff, jitter, Retry-After
 │   │   └── poller.py              # paginated polling, dedupe with webhook
 │   ├── agent/
@@ -202,8 +202,8 @@ delivery-rescue-desk/
 - The webhook is for speed only. It drops events, so polling is the source of truth.
 
 **Rate limit:**
-- One shared queue for all TMS calls, capped below 30 per minute (aim for 25 to leave room).
-- Bookings go ahead of polling.
+- The limit is per API key. One queue **per key**, shared by all work for that key, capped below 30 per minute (aim for 25 to leave room). Grader keys (from the eval hooks) get their own queue, so they never wait behind our pilot key.
+- Bookings go ahead of polling within each queue.
 - Full load of 2,000 failures is 40 pages, which takes at least 80 seconds.
 
 **Failures:**
@@ -235,6 +235,7 @@ delivery-rescue-desk/
 **Outcomes:** `reattempt`, `address_update`, `prepaid`, `rto`, `opt_out`, `close_politely`, `no_reply` (to desk), `handoff` (to desk), `disputed` (to desk).
 
 **Slots:**
+- All dates use India time (`Asia/Kolkata`), never the server clock.
 - Today up to 3 days ahead only.
 - No Sundays.
 - Only `morning`, `afternoon`, `evening`.
@@ -263,7 +264,7 @@ delivery-rescue-desk/
 
 **"Nobody came" or "I already have it":** mark as disputed for the desk. Write nothing.
 
-**STOP in any wording:** confirm once, opt out, never message again. "Stop wasting my time" is abuse, not opt-out. Opt-out checks are based on the customer's words, not a keyword list alone.
+**STOP in any wording:** opt out silently (no reply, no confirmation), call the TMS opt-out endpoint, never message again. "Stop wasting my time" is abuse, not opt-out. Opt-out checks are based on the customer's words, not a keyword list alone.
 
 **Language:**
 - No `preferred_language`: guess from city for the first message.
@@ -325,7 +326,7 @@ The unique key on `bookings.idempotency_key` is the database-level guarantee tha
 
 - **Fake TMS** (`tests/fake_tms.py`): returns random 500s and 429s, and sometimes succeeds but drops the response.
 - **Ledger tests:** assert no double booking under lost responses, restarts and retries.
-- **Queue tests:** assert the rate stays under 30 per minute and bookings go first.
+- **Queue tests:** assert the rate stays under 30 per minute per key, keys don't block each other, and bookings go first.
 - **Agent tests:** each rule and each edge case in section 7.
 - **Safety tests:** masking, every STOP wording, the promise guard, staff messages.
 - **Contract tests:** the two eval hook endpoints keep their exact shapes.
