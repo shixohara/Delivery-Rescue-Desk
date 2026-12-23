@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
 from app.agent import replies
-from app.agent.address import AddressParts, correct_number
+from app.agent.address import AddressParts, correct_number, looks_like_line
 from app.agent.validate import MAX_DAYS_AHEAD, check_day
 from app.domain import SHIPMENT_ACTIONS, Intent, Lang
 
@@ -108,11 +108,20 @@ def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step
         s.close = True
         s.say.append(("close_politely", {}))
         return s
-    if stage == "confirming" and s.state["pending"]["action"] == "address_update":
-        fixed = correct_number(s.state["draft"].get("line1") or "", parts.numbers)
-        if fixed and not parts.line1:
+    line = s.state["draft"].get("line1")
+    confirming_address = stage == "confirming" and s.state["pending"]["action"] == "address_update"
+    if line and (confirming_address or parts.number_fix):
+        fixed = correct_number(line, parts.numbers)
+        if fixed and (parts.number_fix or not parts.line1):
             s.state["draft"]["line1"] = fixed
             return _address(s, AddressParts(), ctx)
+    if (
+        confirming_address
+        and intent.action in ("deny", "unclear")
+        and parts.line1
+        and looks_like_line(parts.line1)
+    ):  # "No, Flat 62/3, Lake Road": a new line straight away
+        return _address(s, parts, ctx)
     if stage == "confirming" and _is_yes(s.state["pending"], intent, parts):
         return _book(s)
 

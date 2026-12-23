@@ -1,0 +1,163 @@
+"""How the agent reads messages: addresses given in pieces, corrections, Tamil wordings."""
+
+from datetime import date
+
+import pytest
+
+from app import service
+from app.agent import address, rules
+
+TODAY = date(2026, 12, 23)
+ALL = frozenset(address_part for address_part in ("line1", "landmark", "pincode"))
+
+
+def action(text, expecting=frozenset()):
+    return rules.read(text, TODAY, expecting).action
+
+
+@pytest.mark.parametrize(
+    "text, line1",
+    [
+        ("house 7, Tilak Lane", "house 7, Tilak Lane"),
+        ("C-4 Ganga Apartment, Link Road", "C-4 Ganga Apartment, Link Road"),
+        ("मकान 12, राम नगर", "मकान 12, राम नगर"),
+        ("எண் 45, காந்தி தெரு", "எண் 45, காந்தி தெரு"),
+        ("my new place is 14/2 Temple Street", "14/2 Temple Street"),
+    ],
+)
+def test_a_house_number_is_not_a_short_pincode(text, line1):
+    parts = address.parse(text, ALL)
+    assert (parts.line1, parts.bad_pincode) == (line1, None)
+
+
+@pytest.mark.parametrize("text", ["123", "pin 560", "pincode is 56"])
+def test_a_really_short_pincode_is_still_rejected(text):
+    assert address.parse(text, ALL).bad_pincode
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "14/2 Temple Street",
+        "Door 5-8-11 Lake View Road",
+        "17 Gandhi Nagar, 2nd Street",
+        "10 Marine Lines Road",
+        "5 Janpath Road",
+    ],
+)
+def test_numbers_in_an_address_are_not_dates_or_times(text):
+    assert action(text, ALL) == "address_update"
+
+
+@pytest.mark.parametrize(
+    "text, offset, slot",
+    [
+        ("25 dec ko bhejna", 2, None),
+        ("main 25th ko ghar pe rahunga", 2, None),
+        ("deliver on 24/12 evening", 1, "evening"),
+        ("kal 5 baje flat pe aana", 1, "evening"),
+    ],
+)
+def test_real_dates_still_work_when_we_asked_for_an_address(text, offset, slot):
+    got = rules.read(text, TODAY, ALL)
+    assert (got.action, got.day_offset, got.slot) == ("reattempt", offset, slot)
+
+
+@pytest.mark.parametrize(
+    "text, landmark",
+    [
+        ("12 Lake Road, Sai Baba temple ke opposite, 560038", "Sai Baba temple"),
+        ("12 Lake Road, Canara Bank opposite la, 560038", "Canara Bank"),
+        ("12 Lake Road, GRT hotel pakkathula, 560038", "GRT hotel"),
+        ("எண் 4, பாரதி தெரு, முருகன் கோவில் பக்கத்துல, 600020", "முருகன் கோவில்"),
+        ("12 Lake Road, opposite Le Meridien, 560038", "Le Meridien"),
+    ],
+)
+def test_landmark_wordings(text, landmark):
+    assert address.parse(text, ALL).landmark == landmark
+
+
+@pytest.mark.parametrize(
+    "text, line1",
+    [
+        ("Flat 9, Hill Road, landmark SBI, pin 400050. Upar wali bell bajana", "Flat 9, Hill Road"),
+        ("मकान 9, राम नगर, लैंडमार्क मंदिर, पिन 800012। गली से फोन करना", "मकान 9, राम नगर"),
+    ],
+)
+def test_chatter_after_the_pincode_is_not_part_of_the_address(text, line1):
+    assert address.parse(text, ALL).line1 == line1
+
+
+def test_landmark_in_a_sentence_after_the_pincode_is_kept():
+    parts = address.parse("Flat 9, Hill Road, 400050. Near City Mall", ALL)
+    assert (parts.line1, parts.landmark) == ("Flat 9, Hill Road", "City Mall")
+
+
+@pytest.mark.parametrize(
+    "text, wanted",
+    [
+        ("COD வேண்டாம், ஆன்லைன்ல கட்டுறேன்", "prepaid"),
+        ("cash nahi chahiye, upi link bhejo", "prepaid"),
+        ("பார்சல் வேண்டாம்", "rto"),
+        ("ரிட்டர்ன் பண்ணுங்க", "rto"),
+        ("எனக்கு தேவையில்ல", "rto"),
+        ("என் நம்பரை லிஸ்ட்ல இருந்து எடுத்துடுங்க", "opt_out"),
+        ("ini message panna vendam", "opt_out"),
+        ("ஃப்ரீயா டெலிவரி பண்ணுங்க", "discount"),
+        ("parcel already vandhuduchu", "dispute"),
+        ("இப்ப சரியா இருக்கு", "confirm"),
+        ("ஆமா மாத்துங்க", "confirm"),
+        ("parcel vendam", "rto"),
+        ("stop wasting my time", "abuse"),
+        ("நாளை ஃப்ரீயா இருக்கேன்", "reattempt"),  # free tomorrow, not free of cost
+        ("कल शाम फ्री हूँ", "reattempt"),
+    ],
+)
+def test_wordings(text, wanted):
+    assert action(text) == wanted
+
+
+def test_no_call_in_the_morning_is_not_an_opt_out_or_a_return():
+    assert action("kaalaila call panna vendam") not in ("opt_out", "rto")
+
+
+@pytest.fixture
+def chat(tms):
+    """Start an ADDRESS_ISSUE chat; returns say() and the bookings the TMS recorded."""
+    awb = next(e["awb"] for e in tms.events if e["reason_code"] == "ADDRESS_ISSUE")
+    cid, _ = service.start_for_awb(awb, "key")
+
+    def say(*texts):
+        for text in texts:
+            service.handle_customer_message(cid, text)
+        return [(a, p) for _, a, p in tms.applied]
+
+    return say
+
+
+def saved(line1, landmark="SBI ATM", pincode="400050"):
+    return [("address_update", {"line1": line1, "landmark": landmark, "pincode": pincode})]
+
+
+def test_address_in_pieces(chat):
+    assert chat("Flat 6, Hill Road", "SBI ATM ke paas", "400050") == []
+    assert chat("yes") == saved("Flat 6, Hill Road")
+
+
+@pytest.mark.parametrize(
+    "fix, line1",
+    [
+        ("no, flat no is 26 not 62", "Flat 26, Hill Road"),
+        ("nahi, flat 62 nahi 162 hai", "Flat 162, Hill Road"),
+        ("இல்ல, பிளாட் 62 இல்ல 63", "Flat 63, Hill Road"),
+        ("no, Flat 62/3, Lake Road", "Flat 62/3, Lake Road"),  # a new line, not a number swap
+    ],
+)
+def test_correcting_the_house_number(chat, fix, line1):
+    assert chat("Flat 62, Hill Road, near SBI ATM, 400050", fix) == []
+    assert chat("yes") == saved(line1)
+
+
+def test_correcting_the_number_before_the_address_is_complete(chat):
+    chat("Flat 62, Hill Road", "sorry flat 26 not 62", "SBI ATM ke paas", "400050")
+    assert chat("yes") == saved("Flat 26, Hill Road")
