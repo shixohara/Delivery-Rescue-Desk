@@ -13,7 +13,10 @@
   </form>
   <button class="button" hx-post="/console/c/{{ c.id }}/hand-back" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="this">Hand back to the agent</button>
   {% else %}
-  <button class="button primary" hx-post="/console/c/{{ c.id }}/take-over" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="this">Take over</button>
-  <p class="hint">This pauses the agent so you can write to the customer yourself.</p>
+  <form hx-post="/console/c/{{ c.id }}/take-over" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button">
+    <p class="hint">This pauses the agent so you can write to the customer yourself. The customer may be typing right now, and their reply can arrive after you send.</p>
+    <label><input type="checkbox" name="confirm" value="yes"> I have read the chat and understand the customer may be typing</label>
+    <button class="button primary">Take over</button>
+  </form>
   {% endif %}
 </div>

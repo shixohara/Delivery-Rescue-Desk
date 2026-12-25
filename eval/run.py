@@ -26,6 +26,7 @@ SETS = {
     "rephrased": ROOT / "eval/rephrased.jsonl",
     "holdout": ROOT / "eval/holdout.jsonl",
     "odd": ROOT / "eval/odd.jsonl",  # hints instead of plain words: what the AI is for
+    "fresh": ROOT / "eval/fresh.jsonl",  # written before any tuning; scored once, then never tuned on
 }
 WRITES = ("reattempt", "address_update", "prepaid", "rto")
 WORKERS = 4

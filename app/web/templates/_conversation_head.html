@@ -17,6 +17,4 @@
     <div><dt>Phone</dt><dd class="num">{{ c.shipment.phone_masked or "-" }}</dd></div>
     <div><dt>Delivery tried</dt><dd class="num">{{ c.shipment.attempted_at|ist }}</dd></div>
   </dl>
-  <p class="link-row"><a id="chat-link" href="/c/{{ c.token }}" target="_blank" rel="noopener">Open the customer's chat</a>
-    <button type="button" class="button small" id="copy-link" data-copy="/c/{{ c.token }}">Copy link</button></p>
 </header>

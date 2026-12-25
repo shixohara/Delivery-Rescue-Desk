@@ -257,7 +257,15 @@ def conversation_live(
 
 
 @router.post("/c/{conversation_id}/take-over")
-def take_over(request: Request, conversation_id: str, staff: StaffPost) -> Response:
+def take_over(request: Request, conversation_id: str, staff: StaffPost, form: FormBody) -> Response:
+    # Taking over stops the agent. The customer may be typing right now, so say so first.
+    if first(form, "confirm") != "yes":
+        return _conversation_update(
+            request,
+            staff,
+            conversation_id,
+            "Tick the box to confirm. The customer may be typing right now.",
+        )
     return _staff_action(
         request,
         staff,
