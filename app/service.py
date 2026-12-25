@@ -238,6 +238,7 @@ def _context(s, conv: Conversation) -> state_machine.Context:
         item=_item(sh, conv.language),
         lang=conv.language,
         now=clock.now_ist(),
+        amount=sh.cod_amount if sh.payment_mode == "COD" and conv.outcome != "prepaid" else 0,
         allowed=allowed,
     )
 

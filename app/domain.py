@@ -28,6 +28,7 @@ IntentAction = Literal[
     "deny",
     "wants_parcel",
     "thanks",
+    "question",  # who is this, which order, how much: a short fixed answer
     "unclear",
 ]
 
@@ -46,5 +47,6 @@ class Intent(BaseModel):
     in_hours: float | None = Field(default=None, ge=0, le=400)  # "in 3 hours": from now
     not_day: bool = False  # they ruled out a day, or a time of day, and named no other
     not_slot: bool = False
+    about: Literal["", "who", "order", "pay"] = ""  # what a "question" is about
     cash: bool = False  # they will pay the courier in cash, not online
     source: Literal["rules", "ai", "rules+ai"] = "rules"

@@ -108,6 +108,30 @@ _ALREADY_PAID = words(  # a person has to check the payment
     r"(?:பணம்|காசு|பேமெண்ட்|பேமென்ட்)\S*(?: \S+){0,2} (?:குடுத்துட்ட|கொடுத்துட்ட|கொடுத்துவிட்ட|கட்டிட்ட|கட்டிவிட்ட|பண்ணிட்ட|செலுத்திவிட்ட|செலுத்திட்ட)", r"(?:kaasu|kasu|panam|payment|pay)(?: \w+){0,2} (?:kudu(?:th)+u?t+en|pann?it+en|kat+it+en)\w*",
 )  # fmt: skip
 
+# ---------------------------------------------------------------- questions we may answer
+_SCAM = r"(?:scam\w*|fraud\w*|fake|spam|genuine|legit\w*|cheating)"
+_ASKS_WHO = words(
+    r"who (?:is|are|r) (?:this|you|u|it|calling|messaging|texting|speaking)", r"who(?:'s|s) (?:this|calling)", r"^\W*(?:(?:ok|and|but|haan|ha|hi) )?who\W*$", r"(?:which|what) company",
+    rf"(?:is|are|r) (?:this|it|you|u)(?: \w+){{0,4}} {_SCAM}", r"(?:is|are) (?:this|it|you) (?:for )?real(?! (?:human|person))", rf"^\W*{_SCAM}\s*\?+\W*$", rf"how (?:do|can) i (?:know|trust)(?: \w+){{0,4}} (?:real|{_SCAM}|you|this|it)",
+    r"(?:aap|tum|ye|yeh|tu) (?:log )?(?:kaun|kon)", r"(?:kaun|kon) (?:ho|hai|hain|h)(?: (?:aap|tum|ye|yeh|bhai|ji))?\W*$", r"(?:kaun|kon) (?:bol|baat kar)\w*(?: \w+){0,2}", r"^\W*(?:(?:haan|ha|ji|ok|accha|acha|achha) )?(?:kaun|kon)\W*$",
+    rf"{_SCAM}(?: \w+){{0,2}} (?:nahi|nahin|nhi)(?: (?:hai|na|h|hain))*", rf"(?:kya|ye|yeh)(?: \w+){{0,2}} {_SCAM}(?: \w+)? (?:hai kya|kya)", rf"kya (?:ye|yeh)(?: \w+)? (?:asli|{_SCAM})(?: \w+)?",
+    r"(?:आप|तुम|यह|ये) (?:लोग )?कौन", r"कौन (?:हैं|है|हो)(?: (?:आप|तुम|भाई|जी))?\W*$", r"कौन (?:बोल|बात कर)\S*(?: \S+){0,2}", r"^\W*(?:(?:हां|जी|ओके|अच्छा) )?कौन\W*$", r"(?:फ्रॉड|स्कैम|धोखा|नकली)(?: \S+){0,2} नहीं(?: (?:है|ना|न))*", r"क्या (?:यह|ये)(?: \S+)? (?:फ्रॉड|स्कैम|असली|नकली|धोखा)(?: \S+)?",
+    r"யார் (?:நீங்க|நீங்கள்|பேச|இது|நீ)", r"(?:நீங்க|நீங்கள்|இது) யார்", r"(?:ஸ்கேமா|மோசடியா|பிராடா|ஃபிராடா|ஃப்ராடா)", r"yaa?ru? (?:neenga|nee|pesur\w*|pesr\w*|idhu|ithu)", r"(?:neenga|idhu|ithu|nee) yaa?ru?", rf"(?:idhu|ithu)(?: \w+)? {_SCAM} ?a+h?",
+)  # fmt: skip
+_ASKS_ORDER = words(
+    r"which (?:order|parcel|package|item|product|delivery)", r"what (?:order|parcel|package|item|product)", r"what(?:'s| is|s) (?:in|inside) (?:the|my|this|it)(?: \w+)?", r"what (?:did|have) i (?:order|buy|bought)\w*", r"what (?:is|'s) (?:this|it) (?:about|for|regarding)",
+    r"(?:kaun ?sa|konsa|kaun ?si|konsi|kis) (?:order|parcel|saman|samaan|product|item)(?: \w+)?", r"(?:parcel|order|packet|package) (?:me|mein|main) kya(?: \w+)?", r"(?:कौन ?सा|कौन ?सी|किस) (?:ऑर्डर|पार्सल|सामान|प्रोडक्ट)(?: \S+)?", r"(?:पार्सल|ऑर्डर|पैकेट) में क्या(?: \S+)?",
+    r"(?:எந்த|என்ன) (?:ஆர்டர்|பார்சல்|பொருள்)", r"(?:பார்சல்|ஆர்டர்)\S* என்ன", r"(?:endha|entha|enna) (?:order|parcel|porul)", r"parcel ?(?:la|le) enna(?: \w+)?",
+)  # fmt: skip
+_TIME_UNIT = r"(?:more )?(?:time|long\w*|late\w*|days?|hours?|din|der|ghante|baje|neram|naal|mani)"
+_ASKS_PAY = words(
+    rf"how much(?! {_TIME_UNIT})(?: (?:do|should|must|will|is|to|i|we|have|it|the|cash|money|amount|pay|need|cost|total|for|give|be))*", r"what(?:'s| is|s)(?: (?:the|my|total|cod|final|exact|bill))* (?:amount|price|total|bill|cost)", r"^\W*(?:(?:total|cod) )?(?:amount|price)\s*\?+\W*$",
+    r"kitn[aei] (?:paisa|paise|rupa?y\w*|amount|cash|dena|dene|deni|payment|rupees)(?: \w+){0,3}", r"(?:paisa|paise|amount|price) kitn[aei](?: \w+){0,2}", r"kitn[ae] (?:ka )?(?:hai|h|hoga|hua|lagega)\W*$",
+    r"कितन(?:ा|े|ी) (?:पैसा|पैसे|रुपये|रुपए|रुपया|अमाउंट|कैश|देना|देने|देनी|पेमेंट)(?: \S+){0,3}", r"(?:पैसे|पैसा|अमाउंट|कीमत) कितन(?:ा|े|ी)(?: \S+){0,2}", r"कितन(?:ा|े) (?:का )?(?:है|होगा|हुआ|लगेगा)\W*$",
+    r"எவ்வளவு (?:பணம்|காசு|ரூபாய்|கொடுக்க|குடுக்க|தர|அமவுண்ட்|கட்ட)", r"(?:பணம்|காசு|விலை|அமவுண்ட்) எவ்வளவு", r"^\W*எவ்வளவு\W*$", rf"evv?a?l[ao]v?u?(?! {_TIME_UNIT})(?: (?:kaasu|kasu|panam|amount|rupees?|kudu\w*|kodu\w*|tharan\w*|tharav\w*|katt\w*|venum))*", r"(?:panam|kaasu|kasu|amount) evv?a?l[ao]v?u?",
+)  # fmt: skip
+_QUESTIONS = (("pay", _ASKS_PAY), ("order", _ASKS_ORDER), ("who", _ASKS_WHO))
+
 # ---------------------------------------------------------------- what we can fix
 _WHO = r"(?:bhai|bhaiya|behen|wife|husband|son|daughter|mom|mother|mummy|mum|dad|father|papa|brother|sister|beta|beti|biwi|pati|ghar (?:me|mein|pe)? ?(?:se )?(?:kisi|kisine)|family|someone at home|somebody at home|roommate|flatmate|uncle|aunty|dadi|nani|cousin|sis|bro)"
 _SOMEONE_ORDERED = words(
@@ -795,6 +819,9 @@ def read(
         return Intent(action="reattempt", in_hours=in_hours)
     if day is not None or slot is not None:
         return Intent(action="reattempt", day_offset=day, slot=slot, yes=clear, **ruled_out)
+    for about, asks in _QUESTIONS:
+        if asks.search(t):
+            return Intent(action="question", about=about)
     if _CASH.search(t) and not _NO_CASH.search(t):
         return Intent(action="wants_parcel", cash=True)
     if _HUMAN.search(t):

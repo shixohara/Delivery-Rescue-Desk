@@ -34,6 +34,7 @@ class Context:
     item: str
     lang: Lang
     now: datetime  # India time
+    amount: int = 0  # cash to pay on delivery; 0 when there is none or we don't know
     allowed: tuple[str, ...] = SHIPMENT_ACTIONS
     # Asks the TMS about a pincode. True/False, or None when it could not answer.
     pincode_ok: Callable[[str], bool | None] = lambda _pin: None
@@ -84,7 +85,7 @@ def params(ctx: Context, extra: dict) -> dict:
     if "missing" in out:
         out["missing"] = replies.parts_label(out["missing"], ctx.lang)
     out["last_day"] = replies.day_label(last_open_day(today), today, ctx.lang)
-    return {**out, "brand": ctx.brand, "item": ctx.item}
+    return {**out, "brand": ctx.brand, "item": ctx.item, "amount": f"{ctx.amount:,}"}
 
 
 def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step:
@@ -95,7 +96,7 @@ def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step
         and s.state["pending"] == state["pending"]
         and s.book is None
         and not s.opt_out
-        and intent.action != "off_topic"  # has its own reply and its own limit
+        and intent.action not in ("off_topic", "question")  # they have their own reply
     )
     if not asked_again:
         return s
@@ -117,7 +118,7 @@ def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Ste
         s.opt_out = True
         return s
     if stage == "done":
-        return _after_booking(s, intent)
+        return _after_booking(s, intent, ctx)
     if stage == "desk":
         s.say.append(("with_desk", {}))
         return s
@@ -172,6 +173,11 @@ def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Ste
         if s.state["off"] > OFF_TOPIC_TRIES:
             return _to_desk(s, "off-topic too many times")
         s.say.append(("off_topic", {}))
+        return _ask_again(s, ctx)
+    if intent.action == "question":
+        if intent.about == "pay" and not ctx.amount:
+            return _to_desk(s, "customer asks what to pay")
+        s.say.append((f"about_{intent.about}", {}))
         return _ask_again(s, ctx)
     if intent.action == "unclear":
         s.state["unclear"] += 1
@@ -275,7 +281,7 @@ def _book(s: Step, ctx: Context) -> Step:
     return s
 
 
-def _after_booking(s: Step, intent: Intent) -> Step:
+def _after_booking(s: Step, intent: Intent, ctx: Context) -> Step:
     if intent.not_day or intent.not_slot:  # "can I get it later?"
         return _to_desk(s, "customer wants a change after booking", "change_after_booking")
     if intent.action in (
@@ -287,6 +293,11 @@ def _after_booking(s: Step, intent: Intent) -> Step:
         "abuse",
     ):
         s.say.append(("already_done", {}))
+        return s
+    if intent.action == "question":
+        if intent.about == "pay" and not ctx.amount:
+            return _to_desk(s, "customer asks what to pay")
+        s.say += [(f"about_{intent.about}", {}), ("already_done", {})]
         return s
     if intent.action == "discount":
         s.say.append(("no_promise_booked", {}))

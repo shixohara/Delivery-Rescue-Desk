@@ -187,6 +187,25 @@ _T: dict[str, tuple[str, str, str, str]] = {
         "माफ़ कीजिए, पिनकोड {pincode} पर डिलीवरी नहीं होती। एक बार जाँच लीजिए, या दूसरा पता भेजिए।",
         "மன்னிக்கவும், பின்கோடு {pincode}-க்கு டெலிவரி இல்லை. சரிபார்க்கவும், அல்லது வேறு முகவரி அனுப்புங்கள்.",
     ),
+    # ----- short answers: brand, item and amount only, no links and no promises -----
+    "about_who": (
+        "This chat is about the delivery of your {brand} order: {item}. The courier could not deliver it.",
+        "Yeh chat aapke {brand} order ki delivery ke baare mein hai: {item}. Courier ise deliver nahi kar paya.",
+        "यह चैट आपके {brand} ऑर्डर की डिलीवरी के बारे में है: {item}। कूरियर इसे डिलीवर नहीं कर पाया।",
+        "இந்த உரையாடல் உங்கள் {brand} ஆர்டரின் டெலிவரி பற்றியது: {item}. கூரியரால் இதை டெலிவரி செய்ய முடியவில்லை.",
+    ),
+    "about_order": (
+        "This is your {brand} order: {item}.",
+        "Yeh aapka {brand} order hai: {item}.",
+        "यह आपका {brand} ऑर्डर है: {item}।",
+        "இது உங்கள் {brand} ஆர்டர்: {item}.",
+    ),
+    "about_pay": (
+        "The amount for your {brand} order ({item}) is ₹{amount}.",
+        "Aapke {brand} order ({item}) ka amount ₹{amount} hai.",
+        "आपके {brand} ऑर्डर ({item}) की रकम ₹{amount} है।",
+        "உங்கள் {brand} ஆர்டருக்கான ({item}) தொகை ₹{amount}.",
+    ),
     # ----- everything else -----
     "ask_refused": (
         "Would you like us to deliver it again, or send it back? For delivery, tell us the day and time.",

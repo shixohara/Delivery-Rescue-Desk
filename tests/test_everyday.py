@@ -4,7 +4,12 @@ from datetime import date
 
 import pytest
 
+from app import service
 from app.agent import rules
+from app.db import session
+from app.domain import LANGS
+from app.ledger.models import Conversation
+from app.safety.promise_guard import breaks_promise_rule
 
 TODAY = date(2026, 12, 29)  # a Tuesday
 
@@ -257,3 +262,102 @@ def test_these_are_not_a_new_time(text):
 @pytest.mark.parametrize("text", ["at 12 Gandhi Street", "Flat at 5 Park Road"])
 def test_a_house_number_is_not_a_time(text):
     assert read(text).slot is None
+
+
+@pytest.mark.parametrize(
+    ("text", "about"),
+    [
+        ("who is this?", "who"),
+        ("ok who is this", "who"),
+        ("is this a scam?", "who"),
+        ("fraud to nahi hai na", "who"),
+        ("aap kaun", "who"),
+        ("आप कौन हैं", "who"),
+        ("யார் நீங்க", "who"),
+        ("which order?", "order"),
+        ("what's in the parcel?", "order"),
+        ("kaunsa order", "order"),
+        ("कौन सा ऑर्डर", "order"),
+        ("எந்த ஆர்டர்", "order"),
+        ("how much do I pay?", "pay"),
+        ("sure, how much?", "pay"),
+        ("kitna paisa dena hai", "pay"),
+        ("कितने पैसे देने हैं", "pay"),
+        ("எவ்வளவு பணம்", "pay"),
+    ],
+)
+def test_questions_we_may_answer(text, about):
+    got = read(text)
+    assert (got.action, got.about, got.yes) == ("question", about, False)
+
+
+@pytest.mark.parametrize(
+    ("text", "action"),
+    [
+        ("this is a scam", "abuse"),
+        ("you are frauds", "abuse"),
+        ("how much longer", "unclear"),
+        ("how much discount", "discount"),
+        ("which day?", "unclear"),
+        ("are you a bot?", "human"),
+        ("who is this, I never ordered anything", "rto"),
+    ],
+)
+def test_these_are_not_those_questions(text, action):
+    assert read(text).action == action
+
+
+@pytest.fixture
+def chat(tms):
+    """Start a chat with a customer the courier could not reach."""
+
+    class Chat:
+        writes = property(lambda self: [(a, b) for _, a, b in tms.applied])
+
+        def start(self, lang="en", **changes):
+            awb, ndr = next(
+                x for x in tms.by_awb.items() if x[1]["reason_code"] == "CUSTOMER_NOT_REACHABLE"
+            )
+            ndr.update(brand="Plum", payment_mode="COD", cod_amount=1499, items=[{"name": "Kurta"}])
+            ndr.update(changes)
+            ndr["customer"]["preferred_language"] = lang
+            self.cid, _ = service.start_for_awb(awb, "key")
+
+        def say(self, text):
+            return " ".join(service.handle_customer_message(self.cid, text))
+
+        @property
+        def now(self):
+            with session() as s:
+                return s.get(Conversation, self.cid)
+
+    return Chat()
+
+
+ASK = {
+    "en": ("who is this?", "which order?", "how much do I pay?"),
+    "hinglish": ("aap kaun ho", "kaunsa order hai", "kitna paisa dena hai"),
+    "hi": ("आप कौन हैं", "कौन सा ऑर्डर", "कितने पैसे देने हैं"),
+    "ta": ("யார் நீங்க", "எந்த ஆர்டர்", "எவ்வளவு பணம்"),
+}
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_a_short_answer_then_the_same_question(chat, lang):
+    chat.start(lang)
+    asked = chat.say("tomorrow evening")
+    pending = chat.now.state["pending"]
+    who, order, pay = (chat.say(q) for q in ASK[lang])
+    assert "Plum" in who and "Kurta" in who and "Kurta" in order and "₹1,499" in pay
+    for answer in (who, order, pay):
+        assert "http" not in answer and not breaks_promise_rule(answer)
+        assert answer.count("?") >= 1 and len(answer) < len(asked) + 200
+    assert chat.now.state["pending"] == pending and chat.writes == []
+    chat.say("yes")
+    assert [a for a, _ in chat.writes] == ["reattempt"]
+
+
+def test_we_never_guess_an_amount(chat):
+    chat.start(payment_mode="PREPAID", cod_amount=0)
+    chat.say("how much do I pay?")
+    assert chat.now.status == "desk"
