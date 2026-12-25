@@ -127,6 +127,7 @@ _GIVE_TO = words(
     _AND_HI + r"(?:गार्ड|वॉचमैन|सिक्योरिटी|पड़ोसी|पड़ोस|चौकीदार)(?: (?:को|के|पास|में|यहां|घर|ही))* (?:दे|छोड़|रख) ?(?:दो|देना|दीजिए|दीजिएगा|जाना|दें)",
     _AND_TA + r"(?:பக்கத்து|எதிர்) வீட்\S*(?: \S+)? (?:குடு|கொடு)", _AND_TA + r"(?:செக்யூரிட்டி|செக்யூரிடி|வாட்ச்மேன்)\S*(?: \S+)? (?:குடு|கொடு)", _AND + r"(?:security|watchman|guard|pakkath?u vee\w*)(?: (?:kitta|kitte|la|ku|ta))* (?:kudu\w*|kodu\w*)",
 )  # fmt: skip
+_DONT_END = re.compile(r"(?:don'?t|do not|never|not|didn'?t|why did you|you)\s*$")
 _REQUESTS = (("call before coming", _CALL_FIRST), ("give it to a guard or neighbour", _GIVE_TO))
 
 # ---------------------------------------------------------------- questions we may answer
@@ -485,12 +486,14 @@ _HARMLESS = words(  # a "no" that rules nothing out, or a question about the tim
 _NOT_NEXT = words(  # about the time that follows
     r"(?:don'?t|dont|do not|never)(?: (?:please|ever))? (?:come|deliver|send|bring|want|do)(?: (?:it|delivery))?", r"not", r"no", r"except", r"avoid", r"other than", r"(?:mat|nahi|nahin|nhi) (?:aana|bhejna)", r"(?:मत|नहीं) (?:आना|भेजना)",
 )  # fmt: skip
-_NOT_THEN = words(  # about the time before it, or else the one that follows
-    r"(?:no ?body|no ?one)(?: (?:is|will|be|are|at|there|home|available))*", r"(?:not|won'?t|isn'?t|never)(?: (?:be|at|going|to|a|very))* (?:home|available|possible|free|there|good|ok|okay|fine|convenient)(?: for me)?",
-    r"(?:can'?t|cannot|won'?t)(?: (?:be|able|to|do|make|take|receive|collect|come|work|it))*", r"(?:doesn'?t|don'?t|does not) (?:suit|work)(?: for)?(?: me| us)?", r"(?:am|i'?m|be) (?:out(?! for)|away|busy|travell?ing)(?: of (?:town|station))?",
+_AT_WORK = words(  # "at work in the morning" rules out the morning, never the whole day
     r"(?:i'?m|i am|i'?ll be|i will be|we are|i have)(?: (?:always|usually|normally|still|mostly))? (?:(?:at|in) )?(?:(?:the|my|a) )?(?:work|office|college|school|class(?:es)?|meetings?)(?! (?:till|until|after|before|by))",
     r"(?:office|kaam|college|school|class|meeting) (?:me|mein|main|pe|par) (?:(?:hota|hoti|hote|rehta|rehti|rehte|rahunga|rahungi) ?(?:hu|hoon|hun|hai|hain)?|hu|hoon|hun)", r"(?:ऑफिस|काम|कॉलेज|स्कूल|मीटिंग) (?:में|मे|पर) (?:(?:रहता|रहती|होता|होती|रहूंगा|रहूंगी)(?: हूं| है)?|हूं)",
     r"(?:office|velai|vela|college)(?: ?(?:la|le|il))? (?:irupp?en|irukk?en)", r"(?:ஆபீஸ்|ஆபிஸ்|ஆஃபீஸ்|வேலை)\S* (?:இருப்பேன்|இருக்கேன்|இருக்கிறேன்)",
+)  # fmt: skip
+_NOT_THEN = words(  # about the time before it, or else the one that follows
+    r"(?:no ?body|no ?one)(?: (?:is|will|be|are|at|there|home|available))*", r"(?:not|won'?t|isn'?t|never)(?: (?:be|at|going|to|a|very))* (?:home|available|possible|free|there|good|ok|okay|fine|convenient)(?: for me)?",
+    r"(?:can'?t|cannot|won'?t)(?: (?:be|able|to|do|make|take|receive|collect|come|work|it))*", r"(?:doesn'?t|don'?t|does not) (?:suit|work)(?: for)?(?: me| us)?", r"(?:am|i'?m|be) (?:out(?! for)|away|busy|travell?ing)(?: of (?:town|station))?",
     r"(?:bahar|busy) (?:hu|hoon|hun|rahunga|rahungi|rehta hu|rehti hu)", r"(?:बाहर|व्यस्त) (?:हूं|रहूंगा|रहूंगी|रहता हूं|रहती हूं)",
     r"(?:nahi|nahin|nhi|mat)(?: (?:aana|bhejna|hota|hoti|hote|hoga|hai|hain|hu|hoon|rehta|rahunga|rahungi|rahega|chahiye|chalega|ho|payega|ghar|pe))*", r"(?:नहीं|मत)(?: (?:आना|भेजना|होता|होती|होते|होगा|है|हैं|हूं|रहता|रहूंगा|रहूंगी|रहेगा|चाहिए|चलेगा|हो|पाएगा))*",
     r"(?:vara |anuppa |irukka )?(?:vendam|vendaam|venam|venaam|illai?|mudiyadh?u|mudiyathu|maatt?\w+|varaa?dh?ee?nga)", r"(?:வர |அனுப்ப |இருக்க )?(?:வேண்டாம்|வேணாம்|இல்ல|முடியாது|மாட்ட|வராதீ|அனுப்பாதீ)", r"ke alawa", r"के अलावा", r"தவிர",
@@ -514,15 +517,20 @@ def _rule_out(c: str) -> tuple[str, set[bool], list[str]]:
                 found.append((*m.span(), is_day))
     found.sort()
     gone, cut, refusals = set(), [], []
-    for pattern in (_NOT_THEN, _NOT_NEXT):
+    for pattern in (_NOT_THEN, _NOT_NEXT, _AT_WORK):
         for m in pattern.finditer(c):
             if any(m.start() < e and m.end() > s for s, e in cut):
                 continue
-            before = next((x for x in reversed(found) if x[1] <= m.start()), None)
-            after = next((x for x in found if x[0] >= m.end()), None)
+            near = [x for x in found if not x[2]] if pattern is _AT_WORK else found
+            before = next((x for x in reversed(near) if x[1] <= m.start()), None)
+            after = next((x for x in near if x[0] >= m.end()), None)
             if after:
                 asked = _ASKS_AFTER.match(c, _LINKS.match(c, after[1]).end())
-                if asked or not _LINKS.fullmatch(c[m.end() : after[0]]):
+                between = c[m.end() : after[0]]
+                if pattern is _AT_WORK:  # "at work tomorrow morning"
+                    for start, end, _ in found:
+                        between = between.replace(c[start:end], " ")
+                if asked or not _LINKS.fullmatch(between):
                     after = None
             hit = None
             if pattern is _NOT_NEXT:
@@ -766,7 +774,10 @@ def read(
         return Intent(action="opt_out")
 
     for request, asks in _REQUESTS:
-        if asks.search(t):  # note it, and read the rest of the message as usual
+        wish = asks.search(t)
+        if wish and not _DONT_END.search(
+            t[: wish.start()]
+        ):  # note it, and read the rest of the message as usual
             rest = asks.sub(" ", t).strip()
             more = (today, expecting, asked, asked_time)
             other = read(rest, *more) if re.search(r"\w", rest) else Intent(action="request")

@@ -107,6 +107,9 @@ def test_a_real_return_is_still_a_return(text):
         ("kal 5 baje se pehle", 1, "afternoon"),
         ("before 12 tomorrow", 1, "morning"),
         ("I will be home by 7 tomorrow", 1, "evening"),
+        ("I'm in office tomorrow, come in the evening", 1, "evening"),
+        ("naalaiku office la irupen, evening vaanga", 1, "evening"),
+        ("I'm at work tomorrow morning", 1, None),
     ],
 )
 def test_the_day_they_really_ask_for(text, day, slot):
@@ -387,6 +390,7 @@ CALL, GUARD = "call before coming", "give it to a guard or neighbour"
         ("haan par aane se pehle call karna", CALL, "confirm"),
         ("tomorrow evening, call before you come", CALL, "reattempt"),
         ("don't call me", "", "opt_out"),
+        ("don't deliver to my neighbour", "", "wants_parcel"),
         ("call me", "", "human"),
         ("guard ko de diya tha kya", "", "unclear"),
     ],
