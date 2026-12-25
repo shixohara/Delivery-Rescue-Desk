@@ -644,3 +644,131 @@ def test_a_change_while_booking_stays_with_the_desk(chat, tms):
     assert chat.now.desk_reason == "customer wants a change after booking"
     with session() as s:
         assert chat.cid in [c.id for c in queries.desk_queue(s, True)[0]]
+
+
+# ----- last round: a change of mind, "nothing more", "not before 4", no cash and more
+@pytest.mark.parametrize(
+    "text",
+    [
+        "wait, I changed my mind, I want it",
+        "I changed my mind",
+        "I'll keep it",
+        "rakh lunga",
+        "मुझे चाहिए",
+        "எனக்கு வேணும்",
+    ],
+)
+def test_wanting_it_after_all_drops_the_return(chat, text):
+    chat.start()
+    chat.say("I don't want it")
+    assert chat.now.state["pending"]["action"] == "rto"
+    chat.say(text)
+    assert chat.said == ["ask_day_slot"] and chat.writes == []
+    assert chat.now.state["pending"] is None
+    chat.say("tomorrow morning")
+    chat.say("yes")
+    assert [a for a, _ in chat.writes] == ["reattempt"]
+
+
+def test_changing_the_mind_with_a_day_reads_that_day_back(chat):
+    chat.start()
+    chat.say("I don't want it")
+    chat.say("changed my mind, bring it tomorrow evening")
+    assert chat.now.state["pending"]["action"] == "reattempt" and chat.writes == []
+
+
+@pytest.mark.parametrize(
+    "text, action",
+    [
+        ("changed my mind", "rto"),  # before any return was offered, this refuses the parcel
+        ("I changed my mind, I don't want it", "rto"),
+        ("I changed my mind, I want it", "wants_parcel"),
+        ("changed my mind, evening is better", "reattempt"),
+    ],
+)
+def test_a_change_of_mind_with_no_return_waiting(text, action):
+    assert read(text).action == action
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "don't send me anything again",
+        "dont send me anything more",
+        "don't send any more of these",
+        "do not send anything else",
+        "never send me anything",
+        "I don't want anything more from you",
+        "no more of these",
+        "mujhe dobara kuch mat bhejo",
+        "दोबारा कुछ मत भेजना",
+        "இனிமேல் எதுவும் அனுப்பாதீங்க",
+        "inimel edhuvum anuppadhinga",
+    ],
+)
+def test_nothing_more_is_a_stop(text):
+    assert read(text).action == "opt_out"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "don't send it again",
+        "don't send me it again",
+        "don't send this parcel again",
+        "please don't send any more parcels",
+        "don't send the same boy again",
+        "don't send anything else, just the parcel",
+        "don't send anything again until Friday",
+        "don't send anything today",
+        "I don't need anything else, thanks",
+        "parcel dobara mat bhejo",
+    ],
+)
+def test_about_the_parcel_is_not_a_stop(text):
+    assert read(text).action != "opt_out"
+
+
+@pytest.mark.parametrize(
+    "text, day, slot",
+    [
+        ("tomorrow, but not before 4", 1, "evening"),
+        ("tomorrow but not before 4 pm", 1, "evening"),
+        ("tomorrow, not until 5", 1, "evening"),
+        ("tomorrow no earlier than 4", 1, "evening"),
+        ("I'm not home before 5 tomorrow", 1, "evening"),
+        ("tomorrow not before 12", 1, "afternoon"),
+        ("tomorrow, not before lunch", 1, "afternoon"),
+        ("not before 10 am tomorrow", 1, "morning"),
+        ("kal, lekin 4 se pehle mat aana", 1, "evening"),
+        ("कल 4 बजे से पहले मत आना", 1, "evening"),
+        ("நாளைக்கு 4 மணிக்கு முன்னாடி வேண்டாம்", 1, "evening"),
+        ("naalaiku 4 mani ku munnadi vendam", 1, "evening"),
+        ("come before 4 tomorrow", 1, "afternoon"),  # the other way round
+        ("not before Friday", 3, None),
+    ],
+)
+def test_not_before_an_hour_means_after_it(text, day, slot):
+    assert on(22, text) == ("reattempt", day, slot)
+
+
+def test_dont_call_before_four_is_not_a_delivery_time():
+    assert on(22, "don't call before 4")[2] is None
+
+
+def test_no_cash_with_more_to_say_goes_to_the_ai(env):
+    asked = []
+
+    def ai(masked, *_):
+        asked.append(masked)
+        return Intent(action="reattempt", day_offset=3, source="ai")
+
+    def understand(text):
+        return interpret.read(text, text, date(2026, 12, 22), last_question="the day")
+
+    env.setattr(interpret, "_ask_ai", ai)
+    assert understand("I don't have cash right now").no_cash and not asked
+    more = understand("I have no cash, the bank opens only after the holidays are over")
+    assert more.day_offset == 3 and not more.yes and len(asked) == 1
+    env.setattr(interpret, "_ask_ai", lambda *_: None)  # the AI is down
+    assert understand("I have no cash, the bank opens only after the holidays are over").no_cash

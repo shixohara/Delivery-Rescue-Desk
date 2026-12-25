@@ -38,6 +38,18 @@ _NOBODY = words(  # nobody at home ordered it
     r"(?:घर (?:में|पर|पे) (?:से )?)?किसी ने (?:भी )?(?:ऑर्डर )?नहीं(?: (?:किया|मंगवाया|मंगाया))?(?: है)?", r"(?:घर (?:में|पर) )?सब ?से पू\S+(?: लिया)?", r"(?:यह |ये )?(?:हमारा|मेरा) नहीं(?: है)?", r"मन बदल गया",
     r"(?:வீட்ல |வீட்டில் )?யாரும்? (?:ஆர்டர் )?(?:பண்ணல|செய்யல|செய்யவில்லை|பண்ணவில்லை|பண்ணலை|வாங்கல)", r"(?:வீட்ல )?எல்லார்[\u0b80-\u0bff]* (?:கேட்ட|கேட்டு)", r"(?:எங்களோடது|எங்களுடையது|என்னோடது|என்னுடையது|எங்களது) (?:இல்ல|அல்ல)", r"(?:veetla )?yaaru?m (?:order )?(?:pann?ala|pann?ale|pann?alai|vaangala)", r"(?:engaludhu|engalodhu|ennodadhu|ennodhu) (?:illa|ille|illai)",
 )  # fmt: skip
+# "I changed my mind": to a return we read back, that takes the return back.
+CHANGED_MIND = words(
+    r"(?:(?:i|we)(?:'ve| have)? )?(?:just )?chang(?:ed|e|ing) (?:my|our) mind", r"(?:my|our) mind (?:has )?changed", r"(?:mera |hamara )?(?:m[ae]nn?|irada) (?:badal|change ho|change kar)(?: (?:gaya|gya|liya|lia|diya))?(?: (?:hai|h))?",
+    r"(?:मेरा |हमारा |मैंने )?(?:मन|इरादा) बदल(?: (?:गया|लिया|दिया))?(?: है)?", r"(?:மனசு?|மனம்) (?:மாறி|மாத்தி|மாற்றி)", r"manas[ua]? (?:maari|maathi)\w*",
+)  # fmt: skip
+_OK_LEAVE_IT = words(  # "சரி விடுங்க": never mind, drop it
+    r"(?:சரி|ஓகே|பரவாயில்ல\S*)\W* (?:விடு|விட்டுடு|விட்டுரு)", r"(?:s[ae]ri|ok|okay|paravaa?illa\w*)\W* (?:vidu|vidunga|vitt?udu|vitt?udunga|vitt?urunga)"
+)  # fmt: skip
+_DO_IT = words(  # polite Tamil: "அனுப்பிடுங்க", "வந்துருங்க", "வரட்டும்" and in English letters
+    r"(?:அனுப்பி|(?:கொண்டு |எடுத்துட்டு )?வந்து|கொடுத்து|குடுத்து|பண்ணி|செஞ்சி|செஞ்சு|செய்து|போட்டு|வெச்சு|வச்சு|முடிச்சி|முடிச்சு|குறிச்சு) ?(?:விடு|டு|ரு)ங்க(?!ளா)", r"(?:அனுப்ப|(?:கொண்டு )?வர|இருக்க|ஆக|பண்ண|குடுக்க|கொடுக்க)ட்டும்",
+    r"(?:anupp?i|(?:kondu |eduthutu )?van?dh?u|k[uo]duth+u|pann?i|senj[iu]|seidhu|pott?u|v[ae]ch+u|mudich+[iu]|kurich+u) ?(?:vi)?(?:du|dhu|ru)nga(?:l|la)?", r"(?:anuppa|(?:kondu )?vara|irukka|aaga|panna|kudukka)tt?um",
+)  # fmt: skip
 _SMALL_WORDS = words(  # Hindi, Hinglish and Tamil ways to say "just so"
     r"(?:yahi|yehi|wahi|vahi|ye|yeh|usi|isi|aisa|aise)(?: (?:hi|to|wala|wali|par|pe|din|time))*(?: (?:rakho|rakhna|rakhiye|likhna|daal(?: do)?|final))?", r"tab", r"us (?:time|din)", r"sahi (?:samjh\w+|pakd\w*)", r"(?:sahi|theek|thik) (?:ho gaya|likh diya|kar diya)", r"mast", r"badhiya", r"perfect", r"same", r"1 number", r"jod (?:do|dijiye)", r"mangwana hai", r"yahin", r"(?:fix|pakka|final) kar do", r"bhejna", r"share kar do", r"isme",
     r"(?:यही|वही|इसी|उसी|ऐसा|यह|तब)(?: (?:ही|तो|पर|वाला|समय|दिन))*(?: (?:रखिए|रखो|रखना|फाइनल|डाल दीजिए))?", r"बढ़िया", r"परफेक्ट", r"सही (?:पकड़ा|पकड़े|समझा|समझे|हो गया)", r"ठीक (?:कर दिया|हो गया)", r"दर्ज कर (?:लीजिए|लो|दीजिए)", r"जोड़ (?:दीजिए|दो)", r"मंगवाना है", r"भेजिएगा", r"भिजवा (?:दीजिए|दो)", r"समय",
@@ -120,15 +132,15 @@ _THERE = words(
 _TAKE_BACK = words(
     r"laut[ae](?: ?(?:do|dena|dijiye|dein))?", r"(?:wapas|vapas|return)(?: (?:hi|bhi))?(?: (?:mangwa|karwa|kar|bhej|bhijwa|le|la|karna|bhejna))*(?: ?(?:lo|do|dijiye|lijiye|jao|jaiye|dena|hai))*", r"(?:le (?:jaiye|jao|lo|lijiye))", r"hata (?:do|dijiye)", r"cancel (?:hi )?(?:kar do|kar dijiye|karo)", r"mat bhej\w*", r"rehne do", r"(?:koi )?(?:zaroorat|zarurat|jarurat) (?:nahi|nahin|nhi)(?: hai)?", r"(?:mujhe |hume )?(?:nahi|nhi) (?:lena|chahiye)(?: (?:hai|mujhe))?", r"cancel pann?i?d?unga",
     r"लौटा (?:दो|दीजिए|देना)", r"(?:वापस|वापिस|रिटर्न)(?: (?:मंगवा|भिजवा|कर|भेज|ले))*(?: (?:लो|दो|दीजिए|लीजिए|जाओ|जाइए))?", r"रहने (?:दो|दीजिए)", r"मत (?:भेजो|भेजिए|भेजना)", r"(?:कैंसल|कैंसिल|रद्द) (?:ही )?कर (?:दो|दीजिए)", r"हटा (?:दो|दीजिए)", r"(?:अब )?(?:कोई )?(?:जरूरत|आवश्यकता) नहीं(?: है)?", r"(?:मुझे )?नहीं (?:चाहिए|लेना)(?: मुझे)?",
-    r"(?:திருப்பி |திரும்ப |ரிட்டர்ன் )?(?:எடுத்துட்டு போங்க|எடுத்துக்கோ|அனுப்பிட|அனுப்பி விடு)", r"தேவை ?(?:யில்ல|இல்ல)", r"(?:எங்களுக்கு |எனக்கு )?(?:அனுப்ப )?(?:வேண்டாம்|வேணாம்)", r"(?:கேன்சல்|ரத்து) (?:பண்ணி|பண்ணு|செய்)", r"(?:thiruppi |return )?eduthu\w*", r"theva?i ?(?:illa|ille|illai)",
+    r"(?:திருப்பி |திரும்ப |ரிட்டர்ன் )?(?:எடுத்துட்டு போங்க|எடுத்துக்கோ|அனுப்பிட|அனுப்பி விடு)", r"தேவை ?(?:யில்ல|இல்ல)", r"(?:எங்களுக்கு |எனக்கு )?(?:அனுப்ப )?(?:வேண்டாம்|வேணாம்)", r"(?:கேன்சல்|ரத்து) (?:பண்ணி|பண்ணு|செய்)", r"எடுத்து(?:ட்டு|க்கிட்டு)? (?:போயிடு|போயிரு|போங்க)", r"(?:thiruppi |return )?eduthu\w*(?: po(?:yi|i)?(?:du|ru)?nga)?", r"theva?i ?(?:illa|ille|illai)",
 )  # fmt: skip
 _EASIER = words(
     r"(?:i |we )?prefer (?:to pay )?online", r"(?:that|this|it|online)(?:'s| is) (?:much )?(?:easier|better|more convenient|convenient|simpler)(?: for me)?", r"(?:much )?(?:easier|better|simpler)", r"will pay(?: (?:it|online|now|by upi))*", r"(?:i |we )?(?:need|want) (?:the |a )?(?:payment )?link", r"link (?:would be (?:great|good)|chahiye|venum)", r"लिंक चाहिए", r"லிங்க் (?:வேணும்|வேண்டும்)", r"வசதி",
 )  # fmt: skip
 _WITH_YES: dict[str, tuple[re.Pattern[str], ...]] = {
-    "prepaid": (_CHANGE_IT, _PAY, *_ANY_QUESTION, _EASIER, _NOW),
-    "address_update": (_PLACE, *_ANY_QUESTION, _THERE, _NOW),
-    "reattempt": (_THERE, *_ANY_QUESTION),
+    "prepaid": (_DO_IT, _CHANGE_IT, _PAY, *_ANY_QUESTION, _EASIER, _NOW),
+    "address_update": (_DO_IT, _PLACE, *_ANY_QUESTION, _THERE, _NOW),
+    "reattempt": (_DO_IT, _THERE, *_ANY_QUESTION),
     "rto": (_NOBODY, _TAKE_BACK, *_ANY_QUESTION),
 }
 
@@ -227,10 +239,14 @@ def names_a_part(t: str) -> bool:
 def blocked(t: str, pending: str) -> bool:
     """Something in it makes the yes unclear for this question."""
     t = harmless_out(t, pending)
+    if pending == "rto" and CHANGED_MIND.search(t) and not _NOT_TO_THEM.search(t):
+        return True  # "yes, I changed my mind": about refusing it, or about the return?
     if pending == "rto" and (_SEND.search(t) or _GIVE.search(t)) and not _NOT_TO_THEM.search(t):
         return True  # "yes, send it": to them, or back?
     return (
-        "?" in t or bool(_NOT_YET.search(t)) or any(p.search(t) for p in _BLOCKS.get(pending, ()))
+        "?" in t
+        or bool(_NOT_YET.search(t) or _OK_LEAVE_IT.search(t))
+        or any(p.search(t) for p in _BLOCKS.get(pending, ()))
     )
 
 

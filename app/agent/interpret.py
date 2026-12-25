@@ -92,6 +92,9 @@ def read(
         if answer and answer.action == "opt_out" and rules.not_a_stop(text):
             return intent  # "don't call, message me": a STOP is final, so the rules win here
         return answer or intent
+    if intent.no_cash and rules.no_cash_and_more(text):  # "no cash, my salary comes on Monday"
+        answer = _ask_ai(masked, today, last_question, conversation_id, GAP_TIMEOUT_S)
+        return answer if answer and answer.action in ("reattempt", "prepaid") else intent
     if _half_read(intent) and rules.leaves_words_over(text):
         answer = _ask_ai(masked, today, last_question, conversation_id, GAP_TIMEOUT_S)
         return _fill_gap(intent, answer)
