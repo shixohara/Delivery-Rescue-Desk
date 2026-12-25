@@ -6,20 +6,18 @@
 
 **Done 25 Dec:** TMS connection fixed and tested on the sandbox. STOP confirmed once, more wordings. Courier remark and attempt number stored (migration 0002: applied to Neon `dev`, NOT to `production`). Receipt. Last-chance-first queue. Reply rate in the console. Stuck bookings reach the desk. Old addresses fully erased. `docs/discovery.md` and `ARCHITECTURE.md` written.
 
-**Desk upgrade (25 Dec, on the laptop only, not live):** login limits, idle log-out, settings page, new pine-green look with the waiting customers first, resolve, notes, saved replies, CSV. Four reviews done.
-
-**To go live, in this order:** 1) migrations up to 0003 are done on Neon `dev`, 2) push (ask Oviya first), 3) check the live site.
+**Desk upgrade (25 Dec, live):** login limits, idle log-out, settings page, new pine-green look with the waiting customers first, resolve, notes, saved replies, CSV. Four reviews done.
 
 **Urgent for Oviya:** make the GitHub repo public (it gives 404). Set cron-job.org to every 15 minutes, or Neon's free hours likely run out about 17 Jan.
 
-**Review bugs fixed (25 Dec, on the laptop only):** test link sealed to its own chats, STOP during a slow booking or a crash, late "yes", 500 then 4xx, same delivery id under two keys, one bad item stopping the timer. Tests: `tests/test_reviews.py`.
+**Review bugs fixed (25 Dec, live):** test link sealed to its own chats, STOP during a slow booking or a crash, late "yes", 500 then 4xx, same delivery id under two keys, one bad item stopping the timer. Tests: `tests/test_reviews.py`.
 
 **Still open:** old chats turn to "[ERASED]" about 23 Jan (set `RETENTION_DAYS=60`). A dead TMS key is retried every round.
 
-**Handover (25 Dec, late):** migration 0003 is on Neon `dev`; commits up to e9ac575 are live and the judges' link works. Later commits are local only.
+**Handover (25 Dec, late):** migration 0003 is on Neon `dev`; commits up to 5d4c3a1 are live and the judges' link works.
 - Webhook not registered yet: Oviya runs `uv run --env-file .env python deploy/register_webhook.py` (needs `WEBHOOK_SECRET` from Vercel).
 - Timer to 15 minutes before 1 Jan, or Neon stops about 17 Jan (checked).
-- Both agent branches are joined into `main`: reply language, ruled-out times, screen polish. Also new: "later" asks when, "in 3 hours" counts from now, "the sun" is no longer Sunday. 374 tests pass. Nothing of this is pushed.
+- Both agent branches are joined into `main`: reply language, ruled-out times, screen polish. Also new: "later" asks when, "in 3 hours" counts from now, "the sun" is no longer Sunday. 374 tests pass. Pushed and tested live 25 Dec (up to 5d4c3a1).
 
 **Next, in order:**
 1. The AI beats rules only on every set that had room, and its code (5c963f4) is already on GitHub. Check `CF_*` are set in Vercel. On odd, 3 of 29 AI calls gave no answer (slowest 6.2s; the gap timeout is 6s).
@@ -31,6 +29,5 @@
 **Testing:** a STOP on our own TMS key silences every sandbox-made parcel on that key (they share one phone). This happened 25 Dec 14:05 UTC. Graders' keys are not affected. Run one tester at a time.
 
 **Waiting on Oviya:**
-1. OK to push the later commits (console take-over fix, these scores).
-2. Hindi and Tamil speakers to read the replies.
-3. 16 old commits carry a `Co-Authored-By` line, but the log says none should. Rewrite or leave?
+1. Hindi and Tamil speakers to read the replies.
+2. 16 old commits carry a `Co-Authored-By` line, but the log says none should. Rewrite or leave?
