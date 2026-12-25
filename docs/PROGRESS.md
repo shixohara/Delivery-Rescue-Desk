@@ -16,6 +16,11 @@
 
 **Still open:** old chats turn to "[ERASED]" about 23 Jan (set `RETENTION_DAYS=60`). A dead TMS key is retried every round.
 
+**Handover (25 Dec, late):** migration 0003 is on Neon `dev`; commits up to e9ac575 are live and the judges' link works. Later commits are local only.
+- Webhook not registered yet: Oviya runs `uv run --env-file .env python deploy/register_webhook.py` (needs `WEBHOOK_SECRET` from Vercel).
+- Timer to 15 minutes before 1 Jan, or Neon stops about 17 Jan (checked).
+- Two agent branches (`git worktree list`) need review and merging: reply language and ruled-out times; screen polish, which overlaps c7b8151.
+
 **Next, in order:**
 1. The AI beats rules only on every set that had room, and its code (5c963f4) is already on GitHub. Check `CF_*` are set in Vercel. On odd, 3 of 29 AI calls gave no answer (slowest 6.2s; the gap timeout is 6s).
 2. Address rules rewritten 25 Dec: corrections, number and street in two messages, more landmark wordings, full masking. Holdout addresses did not move (15/20), so those 5 have another cause. Finding it means reading them, which uses up holdout for addresses: Oviya's call.
