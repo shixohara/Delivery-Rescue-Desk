@@ -97,6 +97,7 @@ def test_crash_during_stop_still_tells_the_tms(cid, tms, monkeypatch):
         m.setattr(bookings, "send", crash)
         with pytest.raises(RuntimeError):
             service.handle_customer_message(cid, "STOP")
+    tms.events = []  # no new parcels to message in this round
     jobs.tick(20)
     assert [a for _, a, _ in tms.applied] == ["opt_out"]
 
@@ -202,6 +203,7 @@ def test_customer_is_told_after_a_crash(cid, tms, monkeypatch):
             service.handle_customer_message(cid, "yes")
     with session() as s:  # a real crash never releases the lock
         s.get(Conversation, cid).busy_until = clock.now() - timedelta(seconds=1)
+    tms.events = []  # no new parcels to message in this round
     jobs.tick(20)
     assert look(cid).status == "booked"
     assert said_by_agent(cid)[-1] == "booked_reattempt"

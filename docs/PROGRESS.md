@@ -6,7 +6,7 @@
 
 **Done 25 Dec:** TMS connection fixed and tested on the sandbox. STOP confirmed once, more wordings. Courier remark and attempt number stored (migration 0002: applied to Neon `dev`, NOT to `production`). Receipt. Last-chance-first queue. Reply rate in the console. Stuck bookings reach the desk. Old addresses fully erased. `docs/discovery.md` and `ARCHITECTURE.md` written.
 
-**Desk upgrade (25 Dec, on the laptop only, not live):** login limits, idle log-out, settings page, new look, resolve, notes, saved replies, CSV. Four reviews done.
+**Desk upgrade (25 Dec, on the laptop only, not live):** login limits, idle log-out, settings page, new pine-green look with the waiting customers first, resolve, notes, saved replies, CSV. Four reviews done.
 
 **To go live, in this order:** 1) run migrations up to 0003 on the live database (Neon `dev`), 2) push, 3) check the live site.
 

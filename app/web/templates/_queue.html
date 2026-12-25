@@ -1,21 +1,22 @@
 <section id="queue" class="queue" aria-labelledby="queue-title"{% if oob %} hx-swap-oob="true"{% endif %}>
-  <h2 id="queue-title" class="tape">Needs a human <span class="count">{{ queue_total }}</span></h2>
+  <h2 id="queue-title">Needs a human <span class="count">{{ queue_total }}</span></h2>
   {% if queue %}
   <ol>
     {% for c in queue %}
     <li>
       <a id="q-{{ c.id }}" href="/console/c/{{ c.id }}">
         {% set since = c.desk_since or c.updated_at %}
-        <span class="top"><span>{{ c.shipment.brand }}, {{ c.shipment.city }}</span>{% if c.shipment.cod_amount %}<span class="num">₹{{ "{:,}".format(c.shipment.cod_amount) }}</span>{% endif %}</span>
-        <span>{{ c.desk_reason|humanize or "Needs a person" }}</span>
-        <span class="quiet">{{ c.shipment.awb }}, {{ c.shipment.attempt_no }} failed {{ "attempt" if c.shipment.attempt_no == 1 else "attempts" }}</span>
-        {% if c.taken_over_by %}<span class="quiet">{{ c.taken_over_by }} is on it</span>
-        {% else %}<span class="{{ 'late' if since|waited > LONG_WAIT_S else 'quiet' }}">Waiting {{ since|waited|duration }}</span>{% endif %}
+        <span class="who">{{ c.shipment.brand }}, {{ c.shipment.city }}</span>
+        <span class="why">{{ c.desk_reason|humanize or "Needs a person" }}</span>
+        <span class="meta quiet">{{ c.shipment.awb }}, {{ c.shipment.attempt_no }} failed {{ "attempt" if c.shipment.attempt_no == 1 else "attempts" }}</span>
+        {% if c.taken_over_by %}<span class="wait quiet">{{ c.taken_over_by }} is on it</span>
+        {% else %}<span class="wait {{ 'late' if since|waited > LONG_WAIT_S else 'quiet' }}">Waiting {{ since|waited|duration }}</span>{% endif %}
+        <span class="cash num">{% if c.shipment.cod_amount %}₹{{ "{:,}".format(c.shipment.cod_amount) }}{% endif %}</span>
       </a>
     </li>
     {% endfor %}
   </ol>
-  {% if queue_total > 3 %}<p class="more{% if queue_total <= queue|length %} only-small{% endif %}"><a href="{{ link(status='desk', reason='', brand='', language='', city='', awb='', days='', page='') }}">See all {{ queue_total }}</a></p>{% endif %}
+  {% if queue_total > 3 %}<p class="more{% if queue_total <= 5 %} only-small{% endif %}"><a href="{{ link(status='desk', reason='', brand='', language='', city='', awb='', days='', page='') }}">See all {{ queue_total }}</a></p>{% endif %}
   {% else %}
   <p class="empty">Nobody is waiting. New ones appear here by themselves.</p>
   {% endif %}

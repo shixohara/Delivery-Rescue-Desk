@@ -1,23 +1,24 @@
-/* Shared by every page. Colours: courier-tarp blue, parcel-tape yellow, cool paper greys. */
+/* Shared by every page. Colours: deep pine, parcel-tape amber, cool paper greys. */
 :root {
-  --ink: #14213a;
-  --ink-soft: #4f5d73;
-  --canvas: #f3f5f8;
+  --ink: #15211c;
+  --ink-soft: #52615a;
+  --canvas: #f2f5f3;
   --paper: #ffffff;
-  --line: #dde3ea;
-  --field-line: #7d8a9c;
-  --blue: #1b4079;
-  --blue-dark: #0f2747;
-  --blue-pale: #e6edf6;
-  --tape: #f5b82e;
+  --line: #dbe3de;
+  --field-line: #7f8f87;
+  --brand: #1d5243;
+  --brand-dark: #0c2a22;
+  --brand-pale: #e5efe9;
+  --tape: #f2b233;
   --tape-pale: #fff4d6;
   --tape-ink: #6a4700;
-  --good: #17633f;
+  --good: #166a3f;
   --good-pale: #e3f3ea;
   --bad: #a8201a;
   --bad-pale: #fbe9e7;
-  --shadow-1: 0 1px 2px rgb(20 33 58 / 0.06);
-  --shadow-2: 0 1px 2px rgb(20 33 58 / 0.06), 0 12px 32px rgb(20 33 58 / 0.1);
+  --shadow-1: 0 1px 2px rgb(12 42 34 / 0.06);
+  --shadow-2: 0 1px 2px rgb(12 42 34 / 0.06), 0 12px 32px rgb(12 42 34 / 0.1);
+  --display: "Segoe UI Variable Display", "SF Pro Display", var(--font);
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Nirmala UI",
     "Kohinoor Devanagari", "Noto Sans Devanagari", "Tamil Sangam MN", "Noto Sans Tamil", sans-serif;
 }
@@ -38,10 +39,10 @@ body {
 :lang(hi-Latn) { line-height: 1.5; }
 
 h1, h2, p { margin: 0; }
-h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 650; text-wrap: balance; }
+h1 { font: 650 1.625rem/1.2 var(--display); letter-spacing: -0.015em; text-wrap: balance; }
 h2 { font-size: 1rem; line-height: 1.35; font-weight: 650; }
-a { color: var(--blue); }
-:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+a { color: var(--brand); }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 
 .button {
   display: inline-block;
@@ -57,10 +58,10 @@ a { color: var(--blue); }
   cursor: pointer;
   transition: background-color 0.12s, border-color 0.12s;
 }
-.button:hover { border-color: var(--blue); background: var(--blue-pale); }
+.button:hover { border-color: var(--brand); background: var(--brand-pale); }
 .button:disabled { opacity: 0.55; cursor: default; }
-.button.primary { border-color: var(--blue); background: var(--blue); color: #fff; }
-.button.primary:hover { background: var(--blue-dark); }
+.button.primary { border-color: var(--brand); background: var(--brand); color: #fff; }
+.button.primary:hover { background: var(--brand-dark); }
 .button.small { min-height: 2rem; padding: 0.2rem 0.65rem; font-size: 0.875rem; }
 
 input:not([type="checkbox"], [type="radio"]), select, textarea {
@@ -93,13 +94,13 @@ label { font-weight: 600; }
 }
 
 /* Landing, login and "not found": one parcel slip, with the same torn edge as the chat */
-.plain { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 1.5rem; }
+.plain { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 1.5rem; background: var(--brand-dark); }
 .slip {
   position: relative;
   width: min(100%, 26rem);
   padding: 2.75rem 2rem 2rem;
   border-radius: 12px;
-  background: linear-gradient(var(--blue-dark) 10px, var(--paper) 10px);
+  background: linear-gradient(var(--brand-dark) 10px, var(--paper) 10px);
   box-shadow: var(--shadow-2);
 }
 .slip::before {
@@ -107,21 +108,21 @@ label { font-weight: 600; }
   position: absolute;
   inset: 9px 0 auto;
   height: 6px;
-  background: radial-gradient(circle at 6px 6px, transparent 4px, var(--blue-dark) 4.5px) 0 0 / 12px 6px repeat-x;
+  background: radial-gradient(circle at 6px 6px, transparent 4px, var(--brand-dark) 4.5px) 0 0 / 12px 6px repeat-x;
 }
 .slip > * + * { margin-top: 1rem; }
 .slip .mark { display: flex; align-items: center; gap: 0.65rem; font-weight: 650; }
 .slip .mark img { width: 2rem; height: 2rem; }
 .slip .button.primary { min-height: 2.75rem; }
 .landing { width: min(100%, 34rem); }
-.landing h1 { font-size: 2rem; letter-spacing: -0.02em; }
+.landing h1 { font-size: 2.25rem; letter-spacing: -0.025em; }
 .stack { display: grid; gap: 0.35rem; }
 .stack .hint { margin-bottom: 0.75rem; }
 .stack > .button { margin-top: 1.25rem; }
 .with-button { display: flex; gap: 0.5rem; }
 .with-button input { flex: 1; min-width: 0; }
 .with-button .button { min-width: 4.5rem; }
-.note { padding: 0.6rem 0.8rem; border-radius: 6px; background: var(--blue-pale); }
+.note { padding: 0.6rem 0.8rem; border-radius: 6px; background: var(--brand-pale); }
 .slip .error { padding: 0.6rem 0.8rem; border-radius: 6px; background: var(--bad-pale); }
 
 @media (prefers-reduced-motion: reduce) {

@@ -167,11 +167,11 @@ def test_waiting_time_does_not_restart_when_the_customer_writes(tms):
 def test_long_waits_are_marked(web, tms):
     cid = chat(tms)
     service.handle_customer_message(cid, "I want to talk to a person")
-    assert 'class="late"' not in web.get("/console").text
+    assert 'late">Waiting' not in web.get("/console").text
     with db.session() as s:
         s.get(Conversation, cid).desk_since = clock.now() - timedelta(hours=3)
     page = web.get("/console").text
-    assert 'class="late">Waiting 3.0 h' in page
+    assert 'late">Waiting 3.0 h' in page
 
 
 def test_a_silent_chat_cannot_be_handed_back(tms):

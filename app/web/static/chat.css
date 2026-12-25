@@ -6,14 +6,14 @@
   height: 100vh;
   height: 100dvh;
   margin: 0 auto;
-  background: #f8fafc;
+  background: #f7f9f8;
 }
 
 .label {
   position: relative;
   z-index: 1;
   padding: 0.85rem 1rem 1.1rem;
-  background: var(--blue-dark);
+  background: var(--brand-dark);
   color: #fff;
 }
 /* Torn, perforated edge of a parcel label */
@@ -22,13 +22,13 @@
   position: absolute;
   inset: calc(100% - 1px) 0 auto;
   height: 6px;
-  background: radial-gradient(circle at 6px 6px, transparent 4px, var(--blue-dark) 4.5px) 0 0 / 12px 6px repeat-x;
+  background: radial-gradient(circle at 6px 6px, transparent 4px, var(--brand-dark) 4.5px) 0 0 / 12px 6px repeat-x;
 }
 .label-main { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .label h1 { font-size: 1.2rem; }
 .label-item { overflow-wrap: anywhere; }
 .label-item strong { white-space: nowrap; margin-left: 0.4rem; }
-.label-awb, .label-note { font-size: 0.8125rem; color: #dbe5f0; font-variant-numeric: tabular-nums; }
+.label-awb, .label-note { font-size: 0.8125rem; color: #d5e4dc; font-variant-numeric: tabular-nums; }
 .chat-status { font-size: 0.875rem; font-weight: 650; text-align: right; }
 .chat-status:not(:empty) { padding: 0.1rem 0.6rem; border-radius: 4px; background: #fff; color: var(--ink); }
 .chat-status.is-booked { background: var(--good-pale); color: var(--good); }
@@ -45,11 +45,11 @@
 .bubble .who { font-size: 0.8125rem; font-weight: 650; }
 .from-agent, .from-staff { align-self: flex-start; }
 .from-staff { background: var(--tape-pale); border-color: #e2c273; }
-.from-customer { align-self: flex-end; border-radius: 16px 4px 16px 16px; background: var(--blue-pale); border-color: #b4c8de; }
+.from-customer { align-self: flex-end; border-radius: 16px 4px 16px 16px; background: var(--brand-pale); border-color: #b5cdc0; }
 
 .typing { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.6rem; color: var(--ink-soft); font-size: 0.875rem; }
 .dots { display: inline-flex; gap: 4px; }
-.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); animation: dot 1.2s infinite; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); animation: dot 1.2s infinite; }
 .dots i:nth-child(2) { animation-delay: 0.15s; }
 .dots i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes dot { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
@@ -58,9 +58,9 @@
 #composer:not(:empty) { padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
 .quick { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
 .quick:not(:has(*)) { display: none; }
-.quick .button { min-height: 2.75rem; padding-inline: 0.7rem; border-color: var(--blue); color: var(--blue); font-size: 0.9375rem; }
+.quick .button { min-height: 2.75rem; padding-inline: 0.7rem; border-color: var(--brand); color: var(--brand); font-size: 0.9375rem; }
 .is-choice .button { flex: 1; }
-.is-choice .button:first-child { background: var(--blue); color: #fff; }
+.is-choice .button:first-child { background: var(--brand); color: #fff; }
 
 #send-form { display: flex; align-items: flex-end; gap: 0.5rem; }
 #text { flex: 1; min-width: 0; min-height: 2.75rem; max-height: 9rem; resize: none; field-sizing: content; }
