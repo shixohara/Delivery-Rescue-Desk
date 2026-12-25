@@ -4,7 +4,7 @@ When a cash-on-delivery parcel can't be delivered, this service messages the cus
 
 It speaks English, Hinglish, Hindi and Tamil.
 
-> **Status, 25 Dec 2026:** live at https://delivery-rescue-desk.vercel.app. All five booking actions work against the real TMS sandbox. The AI reader has not been checked live yet. See [Feature status](#feature-status).
+> **Status, 25 Dec 2026:** live at https://delivery-rescue-desk.vercel.app. All five booking actions work against the real TMS sandbox. The AI reader works live, but can get an indirect date wrong by a day. See [Feature status](#feature-status).
 
 ## How it works
 
@@ -116,7 +116,7 @@ Known gaps in the holdout set: Tamil (16 of 25), asking for a person (1 of 4), a
 | Console: live list, timeline, take over, hand back, brand settings | Built and tested |
 | Graders' test hooks | Built, with a contract test |
 | Reminders and hand-over to the desk | Built, still needs its own tests |
-| AI reader (Gemma) | Connected. Its first live answer was cut off; the fix still needs a live check |
+| AI reader (Gemma) | Works live. On 25 Dec it picked the right action in 7 of 7 odd messages (English, Hinglish, Hindi, Tamil). Both indirect dates ("a day from now") came out a day late; the read-back lets the customer correct them |
 | Browser voice call | Built, not tested |
 | Real TMS sandbox | **Works.** On 25 Dec, new slot, address fix, prepaid, return and STOP each landed once through the graders' hooks. Paths are in [app/tms/contract.py](app/tms/contract.py) |
 | Postgres | Runs on Neon |
@@ -130,7 +130,7 @@ Hindi and Tamil replies have not been checked by a native speaker.
 |---|---|---|
 | Building the project | Claude Code (Anthropic) | Wrote most of the code, tests, reply texts and documents. Oviya set the direction and made the product decisions |
 | Test messages | Claude Code | Wrote the rephrased and holdout sets, using a separate agent told not to open the app's code |
-| Inside the app | Gemma on Cloudflare Workers AI | Turns an unclear, masked message into a structured intent. Never writes to customers. Not yet run live |
+| Inside the app | Gemma on Cloudflare Workers AI | Turns an unclear, masked message into a structured intent. Never writes to customers. Runs live |
 
 ## Folders
 

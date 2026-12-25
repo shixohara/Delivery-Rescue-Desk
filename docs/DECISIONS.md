@@ -33,3 +33,4 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 25 Dec 2026 | Build the receipt and last-chance-first queue | Claude's pick from the "how to win" report, after Oviya said "do your thing". She can still change the receipt's lines. |
 | 25 Dec 2026 | On graders' keys, STOP covers one parcel; for pilot customers, all their parcels | Claude's choice. The sandbox gives every test parcel the same phone, so one STOP would silence every later test. |
 | 25 Dec 2026 | App runs in Vercel's Singapore region | Claude's choice. The database is there; the default region is in the US. |
+| 25 Dec 2026 | Fix the AI reader first, then plan wider AI use | Oviya chose it. The AI should also help when rules read only part of a message. Templates stay. |
