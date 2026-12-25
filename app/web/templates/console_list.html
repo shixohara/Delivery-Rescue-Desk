@@ -6,10 +6,8 @@
 {% block main %}
 {% set oob = false %}
 <h1 class="sr-only">Conversations</h1>
-<div class="list-layout">
+  {% include "_metrics.html" %}
   {% include "_queue.html" %}
-  <div class="list-main">
-    {% include "_metrics.html" %}
     <details class="filter-box" id="filter-box" open><summary>Search and filter</summary>
     <form class="filters" method="get" action="/console" id="filters">
       <div class="search"><label for="f-awb">AWB</label><input id="f-awb" name="awb" type="search" value="{{ f.awb }}" placeholder="Search"></div>
@@ -25,7 +23,5 @@
     </form>
     </details>
     {% include "_table.html" %}
-  </div>
-</div>
 {% include "_list_poll.html" %}
 {% endblock %}

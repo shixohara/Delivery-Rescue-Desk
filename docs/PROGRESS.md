@@ -6,17 +6,20 @@
 
 **Done 25 Dec:** TMS connection fixed and tested on the sandbox. STOP confirmed once, more wordings. Courier remark and attempt number stored (migration 0002: applied to Neon `dev`, NOT to `production`). Receipt. Last-chance-first queue. Reply rate in the console. Stuck bookings reach the desk. Old addresses fully erased. `docs/discovery.md` and `ARCHITECTURE.md` written.
 
-**Desk upgrade (25 Dec, on the laptop only, not live):** login limits, idle log-out, settings page, new look, resolve, notes, saved replies, CSV. Four reviews done.
+**Desk upgrade (25 Dec, on the laptop only, not live):** login limits, idle log-out, settings page, new pine-green look with the waiting customers first, resolve, notes, saved replies, CSV. Four reviews done.
 
 **To go live, in this order:** 1) run migrations up to 0003 on the live database (Neon `dev`), 2) push, 3) check the live site.
 
 **Urgent for Oviya:** make the GitHub repo public (it gives 404). Set cron-job.org to every 15 minutes, or Neon's free hours likely run out about 17 Jan.
 
-**Found by the reviews, not fixed (needs Oviya's OK, booking code and test links):**
-- The test link accepts any chat's id, so it could act as a real customer.
-- STOP during a slow booking gets an error and is lost; a crash during STOP can leave the TMS untold.
-- A "yes" days later books a past date. A 500 then a 4xx could allow a second booking.
-- One bad feed event stops the timer round. Old chats turn to "[ERASED]" about 23 Jan (set `RETENTION_DAYS=60`).
+**Review bugs fixed (25 Dec, on the laptop only):** test link sealed to its own chats, STOP during a slow booking or a crash, late "yes", 500 then 4xx, same delivery id under two keys, one bad item stopping the timer. Tests: `tests/test_reviews.py`.
+
+**Still open:** old chats turn to "[ERASED]" about 23 Jan (set `RETENTION_DAYS=60`). A dead TMS key is retried every round.
+
+**Handover (25 Dec, late):** migration 0003 is on Neon `dev`; commits up to e9ac575 are live and the judges' link works. Later commits are local only.
+- Webhook not registered yet: Oviya runs `uv run --env-file .env python deploy/register_webhook.py` (needs `WEBHOOK_SECRET` from Vercel).
+- Timer to 15 minutes before 1 Jan, or Neon stops about 17 Jan (checked).
+- Two agent branches (`git worktree list`) need review and merging: reply language and ruled-out times; screen polish, which overlaps c7b8151.
 
 **Next, in order:**
 1. The AI beats rules only on every set that had room, and its code (5c963f4) is already on GitHub. Check `CF_*` are set in Vercel. On odd, 3 of 29 AI calls gave no answer (slowest 6.2s; the gap timeout is 6s).

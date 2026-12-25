@@ -8,11 +8,11 @@ import uuid
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app import clock
-from app.agent import address, interpret, replies, state_machine
+from app.agent import address, interpret, replies, rules, state_machine
 from app.agent.language import detect, first_language
 from app.config import get_settings
 from app.db import session
@@ -26,6 +26,8 @@ from app.ledger.models import (
     OptOut,
     Shipment,
     Tenant,
+    TimelineEvent,
+    TmsCall,
 )
 from app.safety.mask import mask_phone, mask_text
 from app.safety.promise_guard import breaks_promise_rule
@@ -70,6 +72,21 @@ def tenant_for_key(api_key: str, *, pilot: bool = False) -> int:
         except IntegrityError:  # created by someone else just now
             continue
     raise RuntimeError("could not store tenant")
+
+
+def _forget_unused_key(tenant_id: int) -> None:
+    """The TMS does not know this key. Made-up keys must not fill up our database."""
+    try:
+        with session() as s:
+            tenant = s.get(Tenant, tenant_id)
+            used = s.scalar(select(Shipment.id).where(Shipment.tenant_id == tenant_id).limit(1))
+            if tenant is None or tenant.is_pilot or used:
+                return
+            s.execute(delete(TimelineEvent).where(TimelineEvent.tenant_id == tenant_id))
+            s.execute(delete(TmsCall).where(TmsCall.tenant_id == tenant_id))
+            s.delete(tenant)
+    except IntegrityError:  # someone started using it just now
+        return
 
 
 def _client(tenant_id: int, budget_s: float = 60) -> TmsClient:
@@ -259,6 +276,8 @@ def start_for_awb(awb: str, api_key: str) -> tuple[str, list[str]]:
     try:
         ndr = _client(tenant_id).ndr(awb)
     except TmsRejected as e:
+        if e.status in (401, 403):
+            _forget_unused_key(tenant_id)
         raise (NotFound(awb) if e.status in (400, 404, 422) else e) from e
     if not ndr or not ndr.get("ndr_id") or not ndr.get("reason_code"):
         raise NotFound(awb)
@@ -305,27 +324,58 @@ def handle_customer_message(conversation_id: str, text: str) -> list[str]:
     text = text.strip()[:MAX_TEXT]
     if not text:
         return []
+    # A clear STOP never waits in line behind a slow booking.
+    if rules.read(text, clock.now_ist().date()).action == "opt_out":
+        return _stop_now(conversation_id, text)
     with _one_at_a_time(conversation_id):
         return _handle(conversation_id, text)
+
+
+def _locked(s, conversation_id: str) -> Conversation:
+    """Load it and hold its row, so a STOP and a booking can't overwrite each other."""
+    conv = s.get(
+        Conversation, conversation_id, with_for_update={"of": Conversation}, populate_existing=True
+    )
+    if conv is None:
+        raise NotFound(conversation_id)
+    return conv
+
+
+def _note_message(s, conv: Conversation, text: str, parts: address.AddressParts) -> str:
+    """Save what the customer wrote, masked. Returns the masked text."""
+    sh = conv.shipment
+    secrets = [
+        *_secrets(sh, conv.state),
+        (parts.line1, "[ADDRESS]"),
+        (parts.landmark or parts.landmark_guess, "[LANDMARK]"),
+    ]
+    masked = mask_text(address.hide(text, parts), secrets)
+    s.add(Message(conversation_id=conv.id, sender="customer", text_masked=masked))
+    timeline.add(sh.tenant_id, sh.awb, "message_received", s)
+    conv.last_customer_at = clock.now()
+    conv.language = detect(text, conv.language)
+    return masked
+
+
+def _stop_now(conversation_id: str, text: str) -> list[str]:
+    with session() as s:
+        conv = _locked(s, conversation_id)
+        sh = conv.shipment
+        _note_message(s, conv, text, address.parse(text))
+        if _opted_out(s, sh):
+            return []
+        timeline.add(sh.tenant_id, sh.awb, "understood", s, action="opt_out", by="rules")
+    return _opt_out(conversation_id)
 
 
 def _handle(conversation_id: str, text: str) -> list[str]:
     # 1. Load, note the message (masked), and stop here if we may not reply.
     with session() as s:
-        conv = s.get(Conversation, conversation_id)
+        conv = _locked(s, conversation_id)
         sh, state = conv.shipment, conv.state
         expecting = frozenset(state.get("asked") or [])
         parts = address.parse(text, expecting)
-        secrets = [
-            *_secrets(sh, state),
-            (parts.line1, "[ADDRESS]"),
-            (parts.landmark or parts.landmark_guess, "[LANDMARK]"),
-        ]
-        masked = mask_text(address.hide(text, parts), secrets)
-        s.add(Message(conversation_id=conv.id, sender="customer", text_masked=masked))
-        timeline.add(sh.tenant_id, sh.awb, "message_received", s)
-        conv.last_customer_at = clock.now()
-        conv.language = detect(text, conv.language)
+        masked = _note_message(s, conv, text, parts)
         if _opted_out(s, sh):
             return []
         if conv.status == "waiting":
@@ -379,7 +429,9 @@ def _handle(conversation_id: str, text: str) -> list[str]:
     if step.book:
         return _book(conversation_id, *step.book)
     with session() as s:
-        conv = s.get(Conversation, conversation_id)
+        conv = _locked(s, conversation_id)
+        if conv.status == "opted_out":  # a STOP came in while we were thinking
+            return []
         conv.state = step.state  # set first: the reply is masked using the new address
         if step.desk:
             _hand_to_desk(s, conv, step.desk, disputed=step.disputed)
@@ -420,22 +472,27 @@ def _hand_to_desk(s, conv: Conversation, why: str, *, disputed: bool = False) ->
 def _opt_out(conversation_id: str) -> list[str]:
     """STOP: block the customer in our own list first, then tell the TMS."""
     with session() as s:
-        conv = s.get(Conversation, conversation_id)
-        sh = conv.shipment
-        said = []
-        if get_settings().stop_send_confirmation:
-            said = _say(s, conv, [("opted_out", {})])
-        if not _opted_out(s, sh):
-            s.add(OptOut(tenant_id=sh.tenant_id, customer_hash=sh.customer_hash))
-        # Every other open conversation with this customer ends too.
-        for other in s.scalars(
+        sh = s.get(Conversation, conversation_id).shipment
+        # Every open conversation with this customer ends. Always locked in the same order.
+        chats = s.scalars(
             select(Conversation)
-            .join(Shipment)
+            .join(Shipment, Shipment.id == Conversation.shipment_id)
             .where(
                 Shipment.tenant_id == sh.tenant_id,
                 Shipment.customer_hash == sh.customer_hash,
             )
-        ):
+            .order_by(Conversation.id)
+            .with_for_update(of=Conversation)
+            .execution_options(populate_existing=True)
+        ).all()
+        conv = next(c for c in chats if c.id == conversation_id)
+        if _opted_out(s, sh):  # a second STOP at the same moment
+            return []
+        said = []
+        if get_settings().stop_send_confirmation:
+            said = _say(s, conv, [("opted_out", {})])
+        s.add(OptOut(tenant_id=sh.tenant_id, customer_hash=sh.customer_hash))
+        for other in chats:
             if other.status != "booked":
                 other.outcome = "opt_out"
             other.status, other.resolved_at = (
@@ -455,7 +512,9 @@ def _opt_out(conversation_id: str) -> list[str]:
             "ndr_id": sh.ndr_id,
             "awb": sh.awb,
         }
-    bookings.send(bookings.save(**details, action="opt_out", payload={}))
+        # Saved together with the opt-out: if we crash now, the timer still tells the TMS.
+        booking_id = bookings.save(**details, action="opt_out", payload={}, s=s)
+    bookings.send(booking_id)
     return said
 
 
@@ -474,7 +533,9 @@ def _book(conversation_id: str, action: str, payload: dict) -> list[str]:
         booking_id = bookings.save(**details, action=action, payload=payload)
     except bookings.AlreadyBooked:
         with session() as s:
-            conv = s.get(Conversation, conversation_id)
+            conv = _locked(s, conversation_id)
+            if conv.status == "opted_out":
+                return []
             _hand_to_desk(s, conv, "this shipment already has a different booking")
             return _say(s, conv, [("change_after_booking", {})])
     bookings.send(booking_id)
@@ -485,8 +546,12 @@ def finish_booking(booking_id: int, conversation_id: str | None = None) -> list[
     """Tell the customer the result. "Booked" is only said when the TMS confirmed it."""
     with session() as s:
         b = s.get(Booking, booking_id)
-        conv = s.get(Conversation, conversation_id or b.conversation_id)
-        if b.action == "opt_out" or conv.status == "opted_out":
+        conv = _locked(s, conversation_id or b.conversation_id)
+        if b.action == "opt_out":
+            return []
+        if conv.status == "opted_out":  # STOP came during the booking: stay silent
+            if b.status == "confirmed":
+                conv.outcome = b.action
             return []
         payload = (conv.state.get("pending") or {}).get("payload") or b.payload
         if b.status == "confirmed":

@@ -255,7 +255,10 @@ def send_message(request: Request, token: str, form: FormBody) -> Response:
 
     # Opted out means silence, so there is nothing to send. The service books with the TMS
     # here, which can take seconds; no database connection is held meanwhile.
-    replies = service.handle_customer_message(c.id, text) if c.status != "opted_out" else []
+    try:
+        replies = service.handle_customer_message(c.id, text) if c.status != "opted_out" else []
+    except service.Busy as e:  # the page shows its own "please send it again"
+        raise HTTPException(409, "Still working on the previous message") from e
 
     if not request.headers.get("HX-Request"):  # JavaScript is off: show the whole page again
         return RedirectResponse(f"/c/{token}", 303)
