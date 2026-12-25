@@ -5,11 +5,12 @@ from datetime import date
 import pytest
 
 from app import service
-from app.agent import rules
+from app.agent import replies, rules
 from app.db import session
 from app.domain import LANGS
 from app.ledger.models import Conversation
 from app.safety.promise_guard import breaks_promise_rule
+from app.web import queries
 
 TODAY = date(2026, 12, 29)  # a Tuesday
 
@@ -361,3 +362,79 @@ def test_we_never_guess_an_amount(chat):
     chat.start(payment_mode="PREPAID", cod_amount=0)
     chat.say("how much do I pay?")
     assert chat.now.status == "desk"
+
+
+CALL, GUARD = "call before coming", "give it to a guard or neighbour"
+
+
+@pytest.mark.parametrize(
+    ("text", "request_", "action"),
+    [
+        ("call me before coming", CALL, "request"),
+        ("before you come please call", CALL, "request"),
+        ("aane se pehle call karna", CALL, "request"),
+        ("आने से पहले फोन करना", CALL, "request"),
+        ("வர்றதுக்கு முன்னாடி கால் பண்ணுங்க", CALL, "request"),
+        ("varathuku munnadi call pannunga", CALL, "request"),
+        ("give it to my neighbour", GUARD, "request"),
+        ("can you leave it with the security guard", GUARD, "request"),
+        ("guard ko de dena", GUARD, "request"),
+        ("गार्ड को दे देना", GUARD, "request"),
+        ("பக்கத்து வீட்டுல குடுங்க", GUARD, "request"),
+        ("security kitta kudunga", GUARD, "request"),
+        ("yes but call me before coming", CALL, "confirm"),
+        ("haan par aane se pehle call karna", CALL, "confirm"),
+        ("tomorrow evening, call before you come", CALL, "reattempt"),
+        ("don't call me", "", "opt_out"),
+        ("call me", "", "human"),
+        ("guard ko de diya tha kya", "", "unclear"),
+    ],
+)
+def test_a_wish_for_the_courier_is_read_beside_the_rest(text, request_, action):
+    got = read(text)
+    assert (got.request, got.action) == (request_, action)
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_a_wish_is_booked_after_a_yes_and_waits_for_the_desk(chat, lang):
+    chat.start(lang)
+    chat.say("tomorrow evening")
+    said = chat.say("call me before coming")
+    assert chat.writes == [] and not breaks_promise_rule(said)
+    assert said.startswith(replies.render("request_noted", chat.now.language, {}))
+    said = chat.say("yes")
+    assert [a for a, _ in chat.writes] == ["reattempt"]
+    assert replies.render("request_noted", chat.now.language, {}) not in said  # told once
+    assert chat.now.status == "booked" and chat.now.desk_reason == f"customer's request: {CALL}"
+    with session() as s:
+        assert chat.cid in [c.id for c in queries.desk_queue(s, True)[0]]
+
+    service.take_over(chat.cid, "Asha")
+    service.hand_back(chat.cid)
+    with session() as s:
+        assert queries.desk_queue(s, True)[0] == []
+
+
+def test_yes_and_a_wish_in_one_message(chat):
+    chat.start()
+    chat.say("tomorrow evening")
+    said = chat.say("yes, but give it to my neighbour")
+    assert [a for a, _ in chat.writes] == ["reattempt"]
+    assert "Our team will see your request" in said and "can't promise" in said
+    assert chat.now.desk_reason == f"customer's request: {GUARD}"
+
+
+def test_a_wish_after_booking_goes_to_the_desk(chat):
+    chat.start()
+    for text in ("tomorrow evening", "yes", "call me before coming"):
+        chat.say(text)
+    assert chat.now.status == "desk" and len(chat.writes) == 1
+
+
+def test_a_normal_booking_is_not_in_the_queue(chat):
+    chat.start()
+    chat.say("tomorrow evening")
+    chat.say("yes")
+    with session() as s:
+        assert chat.now.desk_reason is None
+        assert queries.desk_queue(s, True)[0] == []

@@ -91,12 +91,16 @@ def params(ctx: Context, extra: dict) -> dict:
 def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step:
     """Decide, and when we end up at the very question we asked, ask it as a yes or no."""
     s = _step(state, intent, parts, ctx)
+    if intent.request and not (s.book or s.opt_out or s.desk):
+        s.state["request_told"] = True
+        s.say.insert(0, ("request_noted", {}))
     asked_again = (
         state["stage"] == s.state["stage"] == "confirming"
         and s.state["pending"] == state["pending"]
         and s.book is None
         and not s.opt_out
         and intent.action not in ("off_topic", "question")  # they have their own reply
+        and not intent.request
     )
     if not asked_again:
         return s
@@ -173,6 +177,8 @@ def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Ste
         if s.state["off"] > OFF_TOPIC_TRIES:
             return _to_desk(s, "off-topic too many times")
         s.say.append(("off_topic", {}))
+        return _ask_again(s, ctx)
+    if intent.action == "request":  # step() adds the reply about it
         return _ask_again(s, ctx)
     if intent.action == "question":
         if intent.about == "pay" and not ctx.amount:
@@ -282,7 +288,7 @@ def _book(s: Step, ctx: Context) -> Step:
 
 
 def _after_booking(s: Step, intent: Intent, ctx: Context) -> Step:
-    if intent.not_day or intent.not_slot:  # "can I get it later?"
+    if intent.not_day or intent.not_slot or intent.request:  # "can I get it later?"
         return _to_desk(s, "customer wants a change after booking", "change_after_booking")
     if intent.action in (
         "confirm",

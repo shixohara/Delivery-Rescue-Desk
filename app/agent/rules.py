@@ -108,6 +108,27 @@ _ALREADY_PAID = words(  # a person has to check the payment
     r"(?:பணம்|காசு|பேமெண்ட்|பேமென்ட்)\S*(?: \S+){0,2} (?:குடுத்துட்ட|கொடுத்துட்ட|கொடுத்துவிட்ட|கட்டிட்ட|கட்டிவிட்ட|பண்ணிட்ட|செலுத்திவிட்ட|செலுத்திட்ட)", r"(?:kaasu|kasu|panam|payment|pay)(?: \w+){0,2} (?:kudu(?:th)+u?t+en|pann?it+en|kat+it+en)\w*",
 )  # fmt: skip
 
+# ---------------------------------------------------------------- wishes for the courier
+_AND = r"(?:(?:but|and|also|par|lekin|magar|aur) )?(?:(?:please|pls|just|can you|could you) )?"
+_AND_HI, _AND_TA = r"(?:(?:और|लेकिन|मगर|पर) )?", r"(?:(?:ஆனா|ஆனால்) )?"  # words() goes by script
+_CALL_FIRST = words(
+    _AND + r"(?:call|phone|ring|give (?:me )?a (?:call|ring))(?: (?:me|us|my number|on my number|once|please))* (?:before|when|once|after) (?:(?:you|u|the|he|they|delivery|boy|guy|your|are|is) )*(?:com\w*|reach\w*|arriv\w*|deliver\w*|leav\w*|get here|here|near\w*)(?: (?:home|here|my home|me|it|the parcel))?",
+    _AND + r"before (?:(?:you|u|they|he) )?(?:com\w*|deliver\w*|reach\w*|arriv\w*)\s*,? (?:please )?(?:call|phone|ring)(?: me| us)?",
+    _AND + r"(?:aane|ane|aaney|delivery|pahu\w*|poh?uch\w*|nikalne)(?: (?:ke|se|karne|dene))* (?:pehle|pahle|phle|pehele)(?: (?:mujhe|ek|baar|bar|please))* (?:call|phone|fone)(?: (?:kar|karna|karo|kr|kro|karke|kijiye|kijiyega|do|dena|lena|please|me))*",
+    _AND + r"(?:call|phone) (?:karke|krke|kar ke) (?:hi )?(?:aana|aao|aaiye|aaye)",
+    _AND_HI + r"(?:आने|डिलीवरी|पहुंचने)(?: (?:के|से|करने))* पहले(?: (?:मुझे|एक|बार))* (?:फोन|कॉल)(?: (?:कर|करना|करो|करें|कीजिए|कीजिएगा|दो|देना|दीजिए|लेना))*", _AND_HI + r"(?:फोन|कॉल) करके (?:ही )?आ\S*",
+    _AND_TA + r"(?:வர்றதுக்கு|வரதுக்கு|வருவதற்கு|வரும்|வர) ?முன்\S*(?: (?:எனக்கு|ஒரு))* (?:கால்|போன்)(?: (?:பண்ணு|செய்|பண்ணி))?", _AND_TA + r"(?:கால்|போன்) பண்ணிட்டு (?:வா|வர)",
+    _AND + r"(?:vara\w*|varr?a?dh?uku|varu\w*)(?: ku)? (?:mun\w*|mundhi)(?: (?:enakku|oru))* (?:call|phone)(?: pann?\w*)?", _AND + r"(?:call|phone) pann?i(?:ttu|tu) (?:vaa?nga|varavum)",
+)  # fmt: skip
+_GUARD = r"(?:(?:security )?guard|security|watch ?man|neighbou?rs?|reception|gate ?keeper)"
+_GIVE_TO = words(
+    _AND + rf"(?:give|hand|leave|drop|deliver|hand ?over)(?: (?:it|this|that|the|my|parcel|order|package|over|off))* (?:to|with|at) (?:(?:the|my|our|a|building|next door|society) )*{_GUARD}(?: guard)?",
+    _AND + r"(?:guard|security(?: guard)?|watchman|padosi|pados|chowkidar|chaukidar|neighbou?r)(?: (?:ko|ke|paas|pe|mein|me|yahan|ghar|wale|hi))* (?:de|chhod|chod|chor|rakh) ?(?:do|dena|dijiye|dijiyega|den|jana|jao)",
+    _AND_HI + r"(?:गार्ड|वॉचमैन|सिक्योरिटी|पड़ोसी|पड़ोस|चौकीदार)(?: (?:को|के|पास|में|यहां|घर|ही))* (?:दे|छोड़|रख) ?(?:दो|देना|दीजिए|दीजिएगा|जाना|दें)",
+    _AND_TA + r"(?:பக்கத்து|எதிர்) வீட்\S*(?: \S+)? (?:குடு|கொடு)", _AND_TA + r"(?:செக்யூரிட்டி|செக்யூரிடி|வாட்ச்மேன்)\S*(?: \S+)? (?:குடு|கொடு)", _AND + r"(?:security|watchman|guard|pakkath?u vee\w*)(?: (?:kitta|kitte|la|ku|ta))* (?:kudu\w*|kodu\w*)",
+)  # fmt: skip
+_REQUESTS = (("call before coming", _CALL_FIRST), ("give it to a guard or neighbour", _GIVE_TO))
+
 # ---------------------------------------------------------------- questions we may answer
 _SCAM = r"(?:scam\w*|fraud\w*|fake|spam|genuine|legit\w*|cheating)"
 _ASKS_WHO = words(
@@ -744,6 +765,14 @@ def read(
     if _OPT_OUT.search(_NOT_OPT_OUT.sub(" ", t)):
         return Intent(action="opt_out")
 
+    for request, asks in _REQUESTS:
+        if asks.search(t):  # note it, and read the rest of the message as usual
+            rest = asks.sub(" ", t).strip()
+            more = (today, expecting, asked, asked_time)
+            other = read(rest, *more) if re.search(r"\w", rest) else Intent(action="request")
+            if other.action == "unclear":
+                other = Intent(action="request")
+            return other.model_copy(update={"request": other.request or request})
     if kept := _unless_cancel(t, today):
         text = t = kept
     parts = address.parse(text, expecting)

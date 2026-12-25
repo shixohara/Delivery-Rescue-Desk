@@ -206,6 +206,13 @@ _T: dict[str, tuple[str, str, str, str]] = {
         "आपके {brand} ऑर्डर ({item}) की रकम ₹{amount} है।",
         "உங்கள் {brand} ஆர்டருக்கான ({item}) தொகை ₹{amount}.",
     ),
+    # ----- "call me before coming", "give it to the guard": the desk sees it, no promise -----
+    "request_noted": (
+        "Our team will see your request for the courier. I can't promise it.",
+        "Courier ke liye aapki request hamari team dekhegi. Main iska vaada nahi kar sakta.",
+        "कूरियर के लिए आपका अनुरोध हमारी टीम देखेगी। मैं इसका वादा नहीं कर सकता।",
+        "கூரியருக்கான உங்கள் கோரிக்கையை எங்கள் குழு பார்க்கும். இதற்கு என்னால் உறுதி அளிக்க முடியாது.",
+    ),
     # ----- everything else -----
     "ask_refused": (
         "Would you like us to deliver it again, or send it back? For delivery, tell us the day and time.",

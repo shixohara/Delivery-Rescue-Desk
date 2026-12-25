@@ -101,6 +101,7 @@ EVENTS = {
     "booking_failed": "Booking refused",
     "read_back": "Checked the parcel in the courier system",
     "handed_to_desk": "Passed to the desk",
+    "customer_request": "Request for the courier",
     "taken_over": "Taken over by staff",
     "handed_back": "Handed back to the agent",
     "staff_message_sent": "Staff message sent",

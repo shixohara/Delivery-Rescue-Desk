@@ -424,6 +424,11 @@ def _handle(conversation_id: str, text: str) -> list[str]:
             return None
 
     ctx.pincode_ok = pincode_ok
+    if intent.request:  # remember it: the desk gets it when the delivery is booked
+        state = {**state, "request": intent.request, "request_told": False}
+        with session() as s:
+            _locked(s, conversation_id).state = state
+            timeline.add(tenant_id, awb, "customer_request", s, request=intent.request)
     step = state_machine.step(state, intent, parts, ctx)
 
     # 4. Act.
@@ -565,7 +570,13 @@ def finish_booking(booking_id: int, conversation_id: str | None = None) -> list[
                 b.action,
                 clock.now(),
             )
-            said = _say(s, conv, [(f"booked_{b.action}", payload)])
+            say = [(f"booked_{b.action}", payload)]
+            request = conv.state.get("request")  # shows in the desk's queue until handed back
+            conv.desk_reason = f"customer's request: {request}" if request else None
+            if request:
+                conv.desk_since = conv.desk_since or clock.now()
+                say += [] if conv.state.get("request_told") else [("request_noted", {})]
+            said = _say(s, conv, say)
             conv.state = {**state_machine.booked(conv.state), "pending": None}
             b.customer_told = True
             return said
@@ -627,6 +638,8 @@ def hand_back(conversation_id: str) -> None:
             conv.desk_reason = None
             if not live:
                 conv.outcome = None
+        elif conv.status == "booked":  # their request for the courier is dealt with
+            conv.desk_reason = None
         timeline.add(conv.shipment.tenant_id, conv.shipment.awb, "handed_back", s)
 
 

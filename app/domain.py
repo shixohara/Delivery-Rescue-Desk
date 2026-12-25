@@ -28,6 +28,7 @@ IntentAction = Literal[
     "deny",
     "wants_parcel",
     "thanks",
+    "request",  # only a wish for the courier, see Intent.request
     "question",  # who is this, which order, how much: a short fixed answer
     "unclear",
 ]
@@ -48,5 +49,7 @@ class Intent(BaseModel):
     not_day: bool = False  # they ruled out a day, or a time of day, and named no other
     not_slot: bool = False
     about: Literal["", "who", "order", "pay"] = ""  # what a "question" is about
+    # A wish for the courier that we can't book. The desk sees it; we promise nothing.
+    request: Literal["", "call before coming", "give it to a guard or neighbour"] = ""
     cash: bool = False  # they will pay the courier in cash, not online
     source: Literal["rules", "ai", "rules+ai"] = "rules"
