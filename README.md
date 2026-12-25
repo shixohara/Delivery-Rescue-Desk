@@ -116,7 +116,7 @@ Known gaps in the holdout set: Tamil (16 of 25), asking for a person (1 of 4), a
 | Console: live list, timeline, take over, hand back, brand settings | Built and tested |
 | Graders' test hooks | Built, with a contract test |
 | Reminders and hand-over to the desk | Built, still needs its own tests |
-| AI reader (Gemma) | Built, never run against the real model |
+| AI reader (Gemma) | Connected. Its first live answer was cut off; the fix still needs a live check |
 | Browser voice call | Built, not tested |
 | Real TMS sandbox | **Works.** On 25 Dec, new slot, address fix, prepaid, return and STOP each landed once through the graders' hooks. Paths are in [app/tms/contract.py](app/tms/contract.py) |
 | Postgres | Runs on Neon |

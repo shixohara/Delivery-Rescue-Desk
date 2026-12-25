@@ -103,8 +103,13 @@ def _ask_ai(
                         {"role": "user", "content": user},
                     ],
                     "temperature": 0,
-                    "max_tokens": 300,
-                    "response_format": {"type": "json_schema", "json_schema": _SCHEMA},
+                    "max_completion_tokens": 300,
+                    # Gemma thinks out loud by default and runs out of tokens before answering.
+                    "chat_template_kwargs": {"enable_thinking": False},
+                    "response_format": {
+                        "type": "json_schema",
+                        "json_schema": {"name": "intent", "schema": _SCHEMA},
+                    },
                 },
             )
         response.raise_for_status()
