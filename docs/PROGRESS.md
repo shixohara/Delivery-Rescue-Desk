@@ -21,6 +21,8 @@
 - Timer to 15 minutes before 1 Jan, or Neon stops about 17 Jan (checked).
 - Both agent branches are joined into `main`: reply language, ruled-out times, screen polish. Also new: "later" asks when, "in 3 hours" counts from now, "the sun" is no longer Sunday. 374 tests pass. Nothing of this is pushed.
 
+**26 Dec, branch `claude/message-gaps-160163` (not merged, not live):** everyday messages fixed. Wrong bookings or actions 80 to 0 on 932 checks we tuned on (`eval/everyday.py`). Rules only, holdout 80 to 78. Waiting on Oviya: OK for the new reply wording, then merge.
+
 **Next, in order:**
 1. The AI beats rules only on every set that had room, and its code (5c963f4) is already on GitHub. Check `CF_*` are set in Vercel. On odd, 3 of 29 AI calls gave no answer (slowest 6.2s; the gap timeout is 6s).
 2. Address rules rewritten 25 Dec: corrections, number and street in two messages, more landmark wordings, full masking. Holdout addresses did not move (15/20), so those 5 have another cause. Finding it means reading them, which uses up holdout for addresses: Oviya's call.

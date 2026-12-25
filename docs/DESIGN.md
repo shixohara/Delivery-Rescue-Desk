@@ -247,7 +247,7 @@ delivery-rescue-desk/
 - A five-digit pincode is rejected and the customer is asked again.
 - The address is read back before it is saved.
 
-**Confirmation:** read the outcome back and wait for a yes before booking. Yes words include "Yes, correct", "Haan sahi hai", "हाँ, सही है", "ஆம், சரி". Only a clear yes books, and never on the AI's guess alone. Anything unsure ("not sure", "hmm", "ok I will think") gets the same question again as a yes or no; after 2 repeats a person takes over. "Yes, return" is a yes to a return only.
+**Confirmation:** read the outcome back and wait for a yes before booking. Yes words include "Yes, correct", "Haan sahi hai", "हाँ, सही है", "ஆம், சரி". Only a clear yes books, and never on the AI's guess alone. Anything unsure ("not sure", "hmm", "ok I will think") gets the same question again as a yes or no; after 2 repeats a person takes over. "Yes, return" is a yes to a return only. Words that fit the question may stand beside the yes ("yes, 400013 is right"); the list is in `app/agent/agrees.py`.
 
 **Questions we answer** (who is this, which order, how much, is this a scam): brand, item and amount only, then the same question again. If we don't know the amount, a person answers.
 
@@ -256,6 +256,7 @@ delivery-rescue-desk/
 **Changes:**
 - Before a yes: update and read back again.
 - After a booking: send any change to the desk. Never double-book.
+- Said yes but the TMS has not confirmed yet: never say "booked". A change goes to the desk and stays there when the booking completes.
 
 **Refusal:** "I never ordered this" → ask once whether someone at home ordered it, then confirm RTO.
 
