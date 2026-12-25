@@ -42,4 +42,4 @@ class Intent(BaseModel):
     slot: Slot | None = None
     yes: bool = False  # the message also contains a clear yes
     never_ordered: bool = False
-    source: Literal["rules", "ai"] = "rules"
+    source: Literal["rules", "ai", "rules+ai"] = "rules"

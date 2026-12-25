@@ -70,3 +70,66 @@ def test_clear_messages_never_reach_the_ai(ai):
     sent = ai("")
     assert read("tomorrow evening", "tomorrow evening").action == "reattempt"
     assert sent == []
+
+
+# ------------------------------------------------------------- dates
+def test_the_model_gets_a_calendar(ai):
+    sent = ai('{"action":"unclear","day_offset":null,"slot":null,"never_ordered":false}')
+    read()
+    user = sent[0]["messages"][1]["content"]
+    assert "0 = Friday 25 December (today)" in user
+    assert "1 = Saturday 26 December (tomorrow)" in user
+    assert "7 = Friday 1 January" in user
+
+
+# ------------------------------------------------------------- half-understood messages
+HALF = [
+    "tomorrow works, but only once it gets dark",
+    "kal bhejna, duty se lautne ke baad hi milunga",
+    "घर पर ताला लगा रहेगा, परसों सूरज ढलने के बाद ही कोई मिलेगा",
+    "நாளைக்கு சூரியன் மறைந்த பிறகு தான் வீட்டில் ஆள் இருப்பாங்க",
+]
+
+
+def says(action="reattempt", day="null", slot='"evening"'):
+    return f'{{"action":"{action}","day_offset":{day},"slot":{slot},"never_ordered":false}}'
+
+
+@pytest.mark.parametrize("text", HALF)
+def test_ai_fills_in_the_missing_time(ai, text):
+    sent = ai(says())
+    intent = read(text, text)
+    assert (intent.action, intent.slot, intent.source) == ("reattempt", "evening", "rules+ai")
+    assert intent.day_offset in (1, 2) and len(sent) == 1
+
+
+def test_ai_never_changes_what_the_rules_found(ai):
+    ai(says(day=3))
+    assert read(HALF[0], HALF[0]).day_offset == 1
+
+
+@pytest.mark.parametrize(
+    "answer", [says("rto"), says("opt_out"), says("unclear"), says(slot="null"), "", "nonsense"]
+)
+def test_an_unhelpful_answer_leaves_the_rules_reading(ai, answer):
+    ai(answer)
+    intent = read(HALF[0], HALF[0])
+    assert (intent.action, intent.day_offset, intent.slot) == ("reattempt", 1, None)
+    assert intent.source == "rules"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["tomorrow", "kal bhej do please", "कल भेज दीजिए", "நாளைக்கு அனுப்புங்க", "evening please"],
+)
+def test_short_plain_messages_do_not_use_the_ai(ai, text):
+    sent = ai(says())
+    assert read(text, text).source == "rules"
+    assert sent == []
+
+
+@pytest.mark.parametrize("text", ["stop messaging me", "band karo ye sab messages"])
+def test_stop_never_waits_for_the_ai(ai, text):
+    sent = ai(says())
+    assert read(text, text).action == "opt_out"
+    assert sent == []

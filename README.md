@@ -86,8 +86,9 @@ On only when `EVAL_HOOKS_ENABLED=true`.
 ```bash
 uv run pytest -q                 # all tests
 uv run ruff check .              # code style
-uv run python -m eval.run        # score all three message sets
+uv run python -m eval.run        # score all four message sets, rules only
 uv run python -m eval.run --chaos   # same, while the fake TMS fails at random
+uv run --env-file .env python -m eval.run --ai   # same, with the real AI (needs the CF_ keys)
 ```
 
 Scores with **rules only, no AI**:
@@ -97,6 +98,7 @@ Scores with **rules only, no AI**:
 | Pilot samples | 300 of 300 | The rules were built using these, so this is not a fair test |
 | Rephrased | 202 of 202 | 61% when first seen. Then used to improve the rules, so no longer a fair test |
 | Holdout | 79 of 100 (first run: 70) | **The most honest number.** Its misses have not been looked at |
+| Odd | 8 of 37 | Hints instead of plain words ("once it gets dark"). Written to test the AI reader; not yet scored with the AI on |
 
 The scores are the same with `--chaos`, where the fake TMS randomly returns errors or loses its answer after booking. **No double bookings in any run.**
 

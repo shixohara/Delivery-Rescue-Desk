@@ -78,7 +78,7 @@ Fixes the agent can make:
 2. Opt-out check. If opted out, drop the message.
 3. Mask personal data.
 4. Rules try to match first. Clear messages finish here with no AI call.
-5. If unclear, the AI returns structured meaning only (validated against a schema).
+5. If unclear, the AI returns structured meaning only (validated against a schema). If the rules found only the day or only the time and the message says more, the AI may fill in the missing half. It never changes what the rules found.
 6. Code validates the intent: slot rules, address format, pincode (through the TMS queue).
 7. Code picks an approved template in the customer's language and reads the details back.
 8. Customer says yes. Otherwise the agent updates the details and reads them back again.

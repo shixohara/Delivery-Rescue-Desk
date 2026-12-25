@@ -308,13 +308,27 @@ def _slot_at(hour: int) -> Slot | None:
 
 def find_when(text: str, today: date) -> tuple[int | None, Slot | None]:
     """The day (as days from today, valid or not) and slot the customer asks for."""
+    current = _current(text)
+    return _find_day(current, today), _find_slot(current)
+
+
+def _current(text: str) -> str:
+    """The parts of the message that are a request, not a story about the past."""
     t = _GREETING.sub(" ", norm(text))
     without_no = _NOT_THAT_DAY.sub(" ", t)
     # "Kal ghar pe nahi tha, parso bhejo": a day in a past-tense part is not a request.
     clauses = [c for c in re.split(r"[,.;!?\u0964\n]| but | lekin | par | so | isliye | to please ", without_no) if c.strip()]  # fmt: skip
     clauses = [_PAST_START.sub(" ", c) for c in clauses]
-    current = " , ".join(c for c in clauses if not _PAST.search(c))
-    return _find_day(current, today), _find_slot(current)
+    return " , ".join(c for c in clauses if not _PAST.search(c))
+
+
+def leaves_words_over(text: str) -> bool:
+    """True when a message says clearly more than the day or time the rules can read."""
+    rest = _current(text)
+    for pattern in (_IN_DAYS, _DATE_WORD, *(p for p, _ in _DAY_WORDS), *_WEEKDAY_RE,
+                    *(p for p, _ in _SLOT_WORDS), _WANTS, _YES):  # fmt: skip
+        rest = pattern.sub(" ", rest)
+    return not _only(_FILLER, rest, spare_words=2)
 
 
 def _only(pattern: re.Pattern[str], t: str, spare_words: int = 0) -> bool:

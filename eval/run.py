@@ -25,13 +25,16 @@ SETS = {
     "samples": ROOT / "data/sample_conversations.jsonl",
     "rephrased": ROOT / "eval/rephrased.jsonl",
     "holdout": ROOT / "eval/holdout.jsonl",
+    "odd": ROOT / "eval/odd.jsonl",  # hints instead of plain words: what the AI is for
 }
 WRITES = ("reattempt", "address_update", "prepaid", "rto")
 WORKERS = 4
 CITY_LANGUAGE = {"en": "en", "hi": "hi", "ta": "ta", "hinglish": None}
 
 
-def setup(folder: str) -> None:
+def setup(folder: str, ai: bool) -> None:
+    if not ai:
+        os.environ.update(CF_ACCOUNT_ID="", CF_API_TOKEN="")
     os.environ.update(
         DATABASE_URL=f"sqlite:///{Path(folder, 'eval.db').as_posix()}",
         TMS_BASE_URL="http://tms.fake",
@@ -91,6 +94,8 @@ def judge(case, writes, status, outcome, templates, turns) -> bool:
     from app.agent.validate import check_day
     from app.tms import contract
 
+    if case.get("must_ask_slot") and not {"ask_slot", "nearest_ask_slot"} & set(templates):
+        return False  # they gave no hint about the time, so we must ask and not guess
     gold, booked = case["gold"], [w for w in writes if w[0] in WRITES]
     action = gold["action"]
     if action in WRITES:
@@ -131,12 +136,13 @@ def _last_keys(case, templates) -> str:
     return "off_topic" if templates[-1] in asks else ""
 
 
-def play_slice(name: str, chaos: bool, part: int) -> dict:
+def play_slice(name: str, chaos: bool, ai: bool, part: int) -> dict:
     """One worker process: its own database and its own fake TMS."""
     logging.disable(logging.WARNING)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        setup(folder)
+        setup(folder, ai)
         from app import config, db
+        from app.agent import interpret
         from app.ledger.models import Base
         from app.tms import client, limiter
         from tests.fake_tms import FakeTms
@@ -149,6 +155,15 @@ def play_slice(name: str, chaos: bool, part: int) -> dict:
         limiter.acquire = lambda *a, **k: None  # the speed limit has its own tests
         if chaos:
             tms.error_rate, tms.drop_rate, tms.limit_rate = 0.15, 0.15, 0.05
+        asked, ask = [], interpret._ask_ai
+
+        def counted(*args):
+            began = time.monotonic()
+            answer = ask(*args)
+            asked.append((answer is not None, time.monotonic() - began))
+            return answer
+
+        interpret._ask_ai = counted
         lines = [x for x in SETS[name].read_text("utf-8").splitlines() if x.strip()]
         results = []
         for n, line in enumerate(lines):
@@ -158,11 +173,13 @@ def play_slice(name: str, chaos: bool, part: int) -> dict:
         doubles = sum(1 for n in Counter((x, a) for x, a, _ in tms.applied).values() if n > 1)
         cost, rescued = _money()
         db.get_engine().dispose()
-    return {"results": results, "doubles": doubles, "cost": cost, "rescued": rescued}
+    return {"results": results, "doubles": doubles, "cost": cost, "rescued": rescued,
+            "asked": asked}  # fmt: skip
 
 
-def run(name: str, show: bool, chaos: bool, pool: ProcessPoolExecutor) -> dict:
-    parts = list(pool.map(play_slice, [name] * WORKERS, [chaos] * WORKERS, range(WORKERS)))
+def run(name: str, show: bool, chaos: bool, ai: bool, pool: ProcessPoolExecutor) -> dict:
+    same = ([x] * WORKERS for x in (name, chaos, ai))
+    parts = list(pool.map(play_slice, *same, range(WORKERS)))
     results = sorted((r for p in parts for r in p["results"]), key=lambda r: r[0])
     doubles, cost, rescued = (sum(p[k] for p in parts) for k in ("doubles", "cost", "rescued"))
     score: dict[str, dict[str, list[bool]]] = defaultdict(lambda: defaultdict(list))
@@ -177,6 +194,12 @@ def run(name: str, show: bool, chaos: bool, pool: ProcessPoolExecutor) -> dict:
         line = ", ".join(f"{k} {sum(v)}/{len(v)}" for k, v in sorted(score[group].items()))
         print(f"  by {group}: {line}")
     print(f"  double bookings: {doubles}")
+    asked = [a for p in parts for a in p["asked"]]
+    if ai and asked:
+        lost, slowest = sum(not ok for ok, _ in asked), max(t for _, t in asked)
+        print(f"  AI asked {len(asked)} times, no answer {lost}, slowest {slowest:.1f}s")
+    else:
+        print(f"  AI off. It would have been asked {len(asked)} times")
     per = f"{cost / rescued:.2f}" if rescued else "-"
     print(f"  AI cost: INR {cost:.2f} for {rescued} rescued shipments = INR {per} each")
     if show:
@@ -213,13 +236,16 @@ def main() -> None:
     parser.add_argument("--set", choices=list(SETS), help="only this set")
     parser.add_argument("--show", action="store_true", help="print every miss")
     parser.add_argument("--chaos", action="store_true", help="make the TMS fail at random")
+    parser.add_argument("--ai", action="store_true", help="use the real AI (needs CF_ keys)")
     parser.add_argument("--min", type=float, default=0, help="fail below this share right (0-1)")
     args = parser.parse_args()
+    if args.ai and not (os.getenv("CF_ACCOUNT_ID") and os.getenv("CF_API_TOKEN")):
+        parser.error("--ai needs CF_ACCOUNT_ID and CF_API_TOKEN. Run with: uv run --env-file .env")
     started, bad = time.monotonic(), False
     names = [args.set] if args.set else [n for n, path in SETS.items() if path.exists()]
     with ProcessPoolExecutor(WORKERS) as pool:
         for name in names:
-            result = run(name, args.show, args.chaos, pool)
+            result = run(name, args.show, args.chaos, args.ai, pool)
             bad = bad or result["doubles"] > 0 or result["right"] < args.min * result["total"]
     print(f"\nTook {time.monotonic() - started:.0f}s")
     sys.exit(1 if bad else 0)
