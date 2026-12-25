@@ -429,7 +429,11 @@ def read(text: str, today: date, expecting: frozenset[str] = frozenset()) -> Int
     yes = emoji_yes or starts or (bool(yes_word) and _only(_YES, t, 1))
     yes = yes and not said_no and not _BUT.search(t) and "?" not in t
     _, gone, refusals = _read_times(text)
-    if (False in gone and slot is None) or (True in gone and day is None):
+    ruled_out = {
+        "not_day": True in gone and day is None,
+        "not_slot": False in gone and slot is None,
+    }
+    if any(ruled_out.values()):
         yes = False  # "ok but not in the morning" is not a yes to the morning
     if yes and not parts.found_any and _only(_YES, t):
         return Intent(action="confirm", yes=True)
@@ -460,7 +464,7 @@ def read(text: str, today: date, expecting: frozenset[str] = frozenset()) -> Int
     if _OFF_TOPIC.search(t) and slot is None and not (wants and day is not None):
         return Intent(action="off_topic")
     if day is not None or slot is not None:
-        return Intent(action="reattempt", day_offset=day, slot=slot, yes=yes)
+        return Intent(action="reattempt", day_offset=day, slot=slot, yes=yes, **ruled_out)
     if _HUMAN.search(t):
         return Intent(action="human")
     if _ABUSE.search(t):
@@ -472,7 +476,7 @@ def read(text: str, today: date, expecting: frozenset[str] = frozenset()) -> Int
     if said_no and _only(_NO, t, 2):
         return Intent(action="deny")
     if gone:  # only a time they do not want: ask for one they do
-        return Intent(action="wants_parcel")
+        return Intent(action="wants_parcel", **ruled_out)
     if wants:
         return Intent(action="wants_parcel", yes=yes)
     if _THANKS.search(t):

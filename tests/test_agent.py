@@ -380,3 +380,24 @@ def test_refusing_a_time_is_not_refusing_the_parcel():
     assert action("morning la vendam") not in ("rto", "reattempt")
     assert action("parcel vendam") == "rto"
     assert not rules.read("ok but not in the morning", MONDAY).yes
+
+
+@pytest.mark.parametrize(
+    "refusal, slot",
+    [
+        ("not in the morning", "morning"),
+        ("ok but not in the morning", "morning"),
+        ("subah nahi", "morning"),
+        ("शाम को नहीं", "evening"),
+    ],
+)
+def test_a_time_they_rule_out_is_not_offered_again(tms, refusal, slot):
+    awb = next(e["awb"] for e in tms.events if e["reason_code"] == "CUSTOMER_NOT_REACHABLE")
+    cid, _ = service.start_for_awb(awb, "key")
+    service.handle_customer_message(cid, f"day after tomorrow {slot}")
+    service.handle_customer_message(cid, refusal)
+    service.handle_customer_message(cid, "yes")
+    assert tms.applied == []
+    service.handle_customer_message(cid, "afternoon")
+    service.handle_customer_message(cid, "yes")
+    assert [(a, p["slot"]) for _, a, p in tms.applied] == [("reattempt", "afternoon")]

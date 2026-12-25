@@ -42,4 +42,6 @@ class Intent(BaseModel):
     slot: Slot | None = None
     yes: bool = False  # the message also contains a clear yes
     never_ordered: bool = False
+    not_day: bool = False  # they ruled out a day, or a time of day, and named no other
+    not_slot: bool = False
     source: Literal["rules", "ai", "rules+ai"] = "rules"

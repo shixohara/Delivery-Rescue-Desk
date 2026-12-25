@@ -131,6 +131,13 @@ def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step
         and looks_like_line(parts.line1)
     ):  # "No, Flat 62/3, Lake Road": a new line straight away
         return _address(s, parts, ctx)
+    draft = s.state["draft"]
+    if (intent.not_slot and draft.get("slot")) or (intent.not_day and draft.get("date")):
+        # "Not in the morning" after we offered the morning: forget it, and ask again.
+        for name, ruled_out in (("slot", intent.not_slot), ("date", intent.not_day)):
+            if ruled_out:
+                draft.pop(name, None)
+        return _reattempt(s, intent, ctx)
     if stage == "confirming" and _is_yes(s.state["pending"], intent, ctx):
         return _book(s, ctx)
 
