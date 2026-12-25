@@ -198,7 +198,10 @@ def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Ste
             _drop_pending(s)
             s.say.append(("ask_change", {}))
             return s
-        if intent.action == "wants_parcel" and s.state["pending"]["action"] == "rto":
+        pending = s.state["pending"]["action"]
+        if intent.action == "wants_parcel" and (
+            pending == "rto" or (intent.cash and pending == "prepaid")
+        ):
             _drop_pending(s)
             return _reattempt(s, Intent(action="reattempt"), ctx)
         return _ask_again(s, ctx)
