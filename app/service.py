@@ -394,6 +394,7 @@ def _handle(conversation_id: str, text: str) -> list[str]:
         last_question=question,
         expecting=expecting,
         asked=" ".join(str(v) for v in pending["payload"].values()) if pending else "",
+        asked_time=state_machine.waits_for_time(state),
         conversation_id=conversation_id,
     )
     timeline.add(

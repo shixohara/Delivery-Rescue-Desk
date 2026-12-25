@@ -214,6 +214,13 @@ def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Ste
     return _ask_again(s, ctx)
 
 
+def waits_for_time(state: dict) -> bool:
+    """We know the day, and our last question was what time suits them."""
+    draft = state.get("draft") or {}
+    asked = state.get("asked") or state.get("pending")
+    return state["stage"] == "open" and bool(draft.get("date")) and not draft.get("slot") and not asked  # fmt: skip
+
+
 def booked(state: dict) -> dict:
     return {**state, "stage": "done", "draft": {}, "asked": []}
 

@@ -168,7 +168,14 @@ def test_after_booking_these_are_a_change(text):
 
 @pytest.mark.parametrize(
     "text",
-    ["cash", "I have cash now", "no online, cash only", "cash hi dunga", "cash dhan kudupen", "नकद"],
+    [
+        "cash",
+        "I have cash now",
+        "no online, cash only",
+        "cash hi dunga",
+        "cash dhan kudupen",
+        "नकद",
+    ],
 )
 def test_cash_is_not_a_payment_link(text):
     got = read(text)
@@ -192,3 +199,61 @@ def test_the_shortest_no(text):
 
 def test_i_dont_know_is_not_about_the_address():
     assert read("pata nahi").action != "address_update"
+
+
+@pytest.mark.parametrize(
+    ("text", "day", "slot"),
+    [
+        ("tomorrow at 9", 1, "morning"),
+        ("tomorrow at 7", 1, "evening"),
+        ("bring it at 9", None, "morning"),
+        ("tonight", 0, "evening"),
+        ("asap", 0, None),
+        ("right now please", 0, None),
+        ("jaldi se jaldi", 0, None),
+        ("சீக்கிரம் அனுப்புங்க", 0, None),
+        ("tomorrow end of day", 1, "evening"),
+        ("2moro aftrnoon", 1, "afternoon"),
+        ("tommorow mornig", 1, "morning"),
+        ("kal subha", 1, "morning"),
+        ("kal dopeher", 1, "afternoon"),
+        ("kal lunch ke baad", 1, "afternoon"),
+        ("kal raat ke khane ke baad", 1, "evening"),
+        ("kal office se aane ke baad", 1, "evening"),
+        ("ऑफिस के बाद", None, "evening"),
+        ("narso", 3, None),
+        ("somvar ko", 6, None),
+        ("weekend", 4, None),
+        ("31 evening", 2, "evening"),
+        ("any day after 6", None, "evening"),
+        ("I'm at work till 6", None, "evening"),
+        ("naalaiku office mudinju", 1, "evening"),
+        ("நாளைக்கு ராத்திரி", 1, "evening"),
+        ("nalanniku madhiyam", 2, "afternoon"),
+        ("inaiku night", 0, "evening"),
+        ("day after tomorrow", 2, None),
+    ],
+)
+def test_everyday_times(text, day, slot):
+    got = read(text)
+    assert (got.action, got.day_offset, got.slot) == ("reattempt", day, slot)
+
+
+@pytest.mark.parametrize(
+    ("text", "slot"),
+    [("5", "evening"), ("9", "morning"), ("1", "afternoon"), ("any", "morning")],
+)
+def test_a_bare_number_is_a_time_only_when_we_asked_for_one(text, slot):
+    assert read(text, asked_time=True).slot == slot
+    assert read(text).slot is None
+
+
+@pytest.mark.parametrize("text", ["what time is morning?", "yes asap", "30", "no, not now"])
+def test_these_are_not_a_new_time(text):
+    got = read(text)
+    assert got.day_offset is None and got.slot is None
+
+
+@pytest.mark.parametrize("text", ["at 12 Gandhi Street", "Flat at 5 Park Road"])
+def test_a_house_number_is_not_a_time(text):
+    assert read(text).slot is None

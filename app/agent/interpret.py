@@ -82,9 +82,10 @@ def read(
     last_question: str,
     expecting: frozenset[str] = frozenset(),
     asked: str = "",
+    asked_time: bool = False,
     conversation_id: str | None = None,
 ) -> Intent:
-    intent = rules.read(text, today, expecting, asked)
+    intent = rules.read(text, today, expecting, asked, asked_time)
     if intent.action == "unclear":
         return _ask_ai(masked, today, last_question, conversation_id) or intent
     if _half_read(intent) and rules.leaves_words_over(text):
