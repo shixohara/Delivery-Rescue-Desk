@@ -10,7 +10,13 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
 from app.agent import replies
-from app.agent.address import AddressParts, correct_number, looks_like_line
+from app.agent.address import (
+    AddressParts,
+    correct_number,
+    join_street,
+    looks_like_line,
+    replace_number,
+)
 from app.agent.validate import MAX_DAYS_AHEAD, check_day
 from app.domain import SHIPMENT_ACTIONS, Intent, Lang
 
@@ -115,6 +121,9 @@ def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step
         if fixed and (parts.number_fix or not parts.line1):
             s.state["draft"]["line1"] = fixed
             return _address(s, AddressParts(), ctx)
+    if confirming_address and parts.only_number:  # "The flat number is 12"
+        s.state["draft"]["line1"] = replace_number(line, parts.only_number) or line
+        return _address(s, AddressParts(), ctx)
     if (
         confirming_address
         and intent.action in ("deny", "unclear")
@@ -284,9 +293,15 @@ def _reattempt(s: Step, intent: Intent, ctx: Context) -> Step:
 def _address(s: Step, parts: AddressParts, ctx: Context) -> Step:
     draft = s.state["draft"]
     s.state.update(stage="open", pending=None)
+    for name in parts.wrong:  # they said it is wrong: use the new one, or ask for it
+        draft.pop(name, None)
     for name in ADDRESS_FIELDS:
         if getattr(parts, name):
             draft[name] = getattr(parts, name)
+    if parts.street:  # the number and the street can come in two messages, in any order
+        draft["street"] = parts.street
+    if draft.get("line1") and draft.get("street"):
+        draft["line1"] = join_street(draft["line1"], draft.pop("street"))
     if parts.landmark_guess and not draft.get("landmark"):
         draft["landmark"] = parts.landmark_guess
     if parts.bad_pincode:

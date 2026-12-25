@@ -6,6 +6,7 @@ import pytest
 
 from app import service
 from app.agent import address, rules
+from app.safety.mask import mask_text
 
 TODAY = date(2026, 12, 23)
 ALL = frozenset(address_part for address_part in ("line1", "landmark", "pincode"))
@@ -192,3 +193,108 @@ def test_more_ways_to_say_stop(text):
 )
 def test_these_are_not_stop(text):
     assert action(text) != "opt_out"
+
+
+@pytest.mark.parametrize(
+    "text, line1, landmark, pincode",
+    [
+        (
+            "I live at 14 Palm Grove, 3rd Cross, right behind Apollo Pharmacy, 560038",
+            "14 Palm Grove, 3rd Cross",
+            "Apollo Pharmacy",
+            "560038",
+        ),
+        (
+            "1104, Prestige Heights, Main Road, next to Forum Mall, 560038",
+            "1104, Prestige Heights, Main Road",
+            "Forum Mall",
+            "560038",
+        ),
+        (
+            "House 8, Temple Road, near Ganga Sweets, 226010. Call me on 9845012345",
+            "House 8, Temple Road",
+            "Ganga Sweets",
+            "226010",
+        ),
+        (
+            "Plot 77, Saket Colony, thane ke theek peeche, 110016",
+            "Plot 77, Saket Colony",
+            "thane",
+            "110016",
+        ),
+        (
+            "flat no. 5, Rose Villa, Hill Road, Ganesh Temple, 400050",
+            "flat no 5, Rose Villa, Hill Road",
+            "Ganesh Temple",
+            "400050",
+        ),
+        (
+            "Flat five, Rose Villa, 2 min from SBI ATM, 400050",
+            "Flat 5, Rose Villa",
+            "SBI ATM",
+            "400050",
+        ),
+        (
+            "मकान 5 गांधी नगर राम मंदिर के पास 302018",
+            "मकान 5 गांधी नगर",
+            "राम मंदिर",
+            "302018",
+        ),
+    ],
+)
+def test_ways_people_write_an_address(text, line1, landmark, pincode):
+    parts = address.parse(text, ALL)
+    assert (parts.line1, parts.landmark, parts.pincode) == (line1, landmark, pincode)
+
+
+@pytest.mark.parametrize(
+    "fix, line1, landmark, pincode",
+    [
+        ("the landmark is wrong, it's City Mall", "Flat 6, Hill Road", "City Mall", "400050"),
+        ("landmark galat hai, City Mall hai", "Flat 6, Hill Road", "City Mall", "400050"),
+        ("लैंडमार्क गलत है, स्टेट बैंक है", "Flat 6, Hill Road", "स्टेट बैंक", "400050"),
+        ("wrong flat number, it's 16", "Flat 16, Hill Road", "SBI ATM", "400050"),
+        ("only the pincode is wrong, 400051", "Flat 6, Hill Road", "SBI ATM", "400051"),
+    ],
+)
+def test_correcting_one_part_before_the_yes(chat, fix, line1, landmark, pincode):
+    assert chat("Flat 6, Hill Road, near SBI ATM, 400050", fix) == []
+    assert chat("yes") == saved(line1, landmark, pincode)
+
+
+def test_saying_a_part_is_wrong_asks_for_it_again(chat):
+    text = "Flat 6, Hill Road, near SBI ATM, 400050"
+    assert chat(text, "the landmark is wrong", "yes") == []
+    assert chat("City Mall", "yes") == saved("Flat 6, Hill Road", "City Mall")
+
+
+@pytest.mark.parametrize(
+    "first, second, line1",
+    [
+        ("House number is 45", "Gandhi Street, near SBI ATM", "House number 45, Gandhi Street"),
+        ("Gandhi Street, near SBI ATM", "house 45", "house 45, Gandhi Street"),
+    ],
+)
+def test_number_and_street_in_two_messages(chat, first, second, line1):
+    assert chat(first, second, "400050", "yes") == saved(line1)
+
+
+@pytest.mark.parametrize(
+    "text, private",
+    [
+        (
+            "Flat 204, Lotus Towers\nLink Road\nNear Infinity Mall\n400021",
+            "Lotus Link Infinity 204",
+        ),
+        ("ghar number 88 hai, Laxmi Nagar, metro gate 3 ke paas, 110016", "88 Laxmi metro"),
+        (
+            "The address is 19/2, Nehru Street, close to City Mall, Chennai 600020",
+            "19/2 Nehru City",
+        ),
+        ("no, plot no is 16 not 61", "16 61"),
+        ("Gandhi Street", "Gandhi"),
+    ],
+)
+def test_a_tidied_address_is_still_fully_masked(text, private):
+    masked = mask_text(address.hide(text, address.parse(text, ALL)))
+    assert not [word for word in private.split() if word in masked], masked

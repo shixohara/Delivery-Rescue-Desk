@@ -321,7 +321,7 @@ def _handle(conversation_id: str, text: str) -> list[str]:
             (parts.line1, "[ADDRESS]"),
             (parts.landmark or parts.landmark_guess, "[LANDMARK]"),
         ]
-        masked = mask_text(text, secrets)
+        masked = mask_text(address.hide(text, parts), secrets)
         s.add(Message(conversation_id=conv.id, sender="customer", text_masked=masked))
         timeline.add(sh.tenant_id, sh.awb, "message_received", s)
         conv.last_customer_at = clock.now()

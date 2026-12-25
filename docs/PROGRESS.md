@@ -2,13 +2,13 @@
 
 **Deadline:** Sun 27 Dec, 11:59 PM IST. Live link must stay up to 31 Jan. Commit every day.
 **Status:** live at https://delivery-rescue-desk.vercel.app (setup: `docs/HOSTING.md`). The judges' flow passes on the live link: new slot, address, prepaid and return each landed in the real TMS. The timer reads the feed and messages customers.
-**Scores (real AI on, 25 Dec; rules only in brackets):** odd 29/37 (8). Holdout 91/100 (79), misses never read. Fresh 33/34 (31). Samples 300/300 (300). Rephrased 202/202 (202, tuned on, so not an honest score). No double bookings.
+**Scores (real AI on, 25 Dec; rules only in brackets):** odd 31/37 (8). Holdout 91/100 (79), misses never read. Fresh 33/34 (31). Samples 300/300 (300). Rephrased 202/202 (202, tuned on). Address 39/40 (tuned on). Address check 17/20 (16; was 5 before the address fix, misses never read). No double bookings.
 
 **Done 25 Dec:** TMS connection fixed and tested on the sandbox. STOP confirmed once, more wordings. Courier remark and attempt number stored (migration 0002: applied to Neon `dev`, NOT to `production`). Receipt. Last-chance-first queue. Reply rate in the console. Stuck bookings reach the desk. Old addresses fully erased. `docs/discovery.md` and `ARCHITECTURE.md` written.
 
 **Next, in order:**
 1. The AI beats rules only on every set that had room, and its code (5c963f4) is already on GitHub. Check `CF_*` are set in Vercel. On odd, 3 of 29 AI calls gave no answer (slowest 6.2s; the gap timeout is 6s).
-2. Weakest on holdout with AI: address updates 15/20 (code, not the AI, reads addresses, so fix the address rules). Write new cases; do not read the misses.
+2. Address rules rewritten 25 Dec: corrections, number and street in two messages, more landmark wordings, full masking. Holdout addresses did not move (15/20), so those 5 have another cause. Finding it means reading them, which uses up holdout for addresses: Oviya's call.
 3. Voice call in Chrome. Playwright test. GitHub Actions.
 
 **Watch out:** the live site saves to Neon's `dev` branch, not `production`. It works, so it can stay until after the deadline. To switch: run `alembic upgrade head` on `production` first, then change `DATABASE_URL` in Vercel and redeploy.
