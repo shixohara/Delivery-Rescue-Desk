@@ -7,7 +7,7 @@ and only then abuse and small talk. An angry customer who names a day still gets
 import re
 from datetime import date
 
-from app.agent import address
+from app.agent import address, agrees
 from app.agent.words import norm, words
 from app.domain import Intent, Slot
 
@@ -26,7 +26,9 @@ _OPT_OUT = words(
     r"(?:do not|don'?t|dont|never|no need to) (?:ever )?(?:message|msg|text|contact|call|whatsapp|ping|sms|disturb|write to"
     r"|send (?:me )?(?:any ?more |any |more |these )?(?:messages?|msgs?|texts?|sms))(?: (?:me|us|again|any ?more|ever|here))*",
     r"(?:do not|don'?t|dont|never) (?:want|need|wish|like)(?: to)? (?:(?:get|getting|receive|receiving|see|have|be getting) )?(?:(?:any ?more|any|these|such|your|more|all|so many|the) )*"
-    r"(?:messages|msgs|texts|sms|calls|notifications|spam)",
+    r"(?:messages|msgs|texts|sms|calls|notifications|spam|updates|alerts|reminders)",
+    r"(?:no more|stop) (?:all |these |the |your |sending |any |with )*(?:updates|alerts|reminders)", r"(?<!address\x20)(?<!pata\x20)(?:koi )?(?:updates?|alerts?) (?:nahi|nahin|nhi) (?:chahiye|chaiye|chahie|bhej\w*)", r"(?:updates?|alerts?) (?:mat|na) (?:bhej|do|karo)\w*(?: (?:do|dijiye))?", r"(?:updates|alerts) (?:vendam|venam|vendaam|venaam)",
+    r"(?:अपडेट|अपडेट्स) (?:नहीं (?:चाहिए|चाहिये|भेजो|भेजना)|मत (?:भेजो|भेजिए|भेजना|दो))", r"அப்டேட்\S* (?:\S+ )?(?:வேண்டாம்|வேணாம்|அனுப்பாதீ)",
     r"(?:do not|don'?t|dont) (?:want|wish|like) to be (?:contacted|messaged|texted|called|disturbed)",
     r"(?:band|bandh|bund) (?:karo|kar do|kr do|krdo|kardo|kijiye|kariye|karein)(?: \w+){0,3}? (?:messages?|msgs?|sms|texts?|calls?)",
     r"(?:mat|na) (?:bhejo|bhejiye|bhejna|karo|kijiye)(?: \w+){1,3}? (?:messages?|msgs?|sms|texts?)",
@@ -47,6 +49,10 @@ _OPT_OUT = words(
     r"^\W*(?:ஸ்டாப்|நிறுத்து\S*)\W*$", r"என் (?:நம்பர|எண்)\S* (?:\S+ ){0,4}?(?:நீக்க|எடுத்து|அழி)",
     r"(?:message|messages|msg|msgs|sms) pann?a (?:vendam|venam|vendaam|venaam|koodadhu)",
     r"(?:message|msg|sms) (?:anuppa ?(?:dh?i?nga|the|adheenga|atheenga|dheenga|venam|vendam)|pannadh?a?e?e?nga|venam|vendam)",
+)  # fmt: skip
+_DONT_BOTHER = words(
+    r"(?:do not|don'?t|dont|never|stop|quit) (?:bother|disturb|trouble|harass|annoy|irritat\w*|pester)(?:ing)?(?: (?:me|us|with \w+|again|any ?more))+", r"(?:pareshan|pareshaan|paresan|tang|disturb) (?:mat|na|nahi) (?:karo|kro|kariye|kijiye|karna|kar|karein)(?: (?:mujhe|hume))?", r"(?:परेशान|तंग|डिस्टर्ब) (?:मत|ना|न) (?:करो|करें|कीजिए|करिए|करना|कीजिये)",
+    r"(?:தொல்லை|தொந்தரவு|டிஸ்டர்ப்) (?:பண்ணா|செய்யா|கொடுக்கா|குடுக்கா|தரா|பண்ண வேண்டாம்|செய்ய வேண்டாம்)", r"(?:thollai|tholla|thondharavu|thontharavu|disturb) (?:pann?a|kudukka|kodukka|seyya|thara)(?:dh|th|d|t)\w*",
 )  # fmt: skip
 _NOT_OPT_OUT = words(
     # "Don't call, message me", "don't message, just deliver": how to reach them, not STOP.
@@ -82,7 +88,7 @@ _DISPUTE = words(
     r"(?:delivery )?(?:boy|guy|man|person|agent|courier|driver) (?:never|didn'?t|did not|didnt|nahi|hasn'?t) (?:even )?(?:came|come|visit\w*|show\w*|aaya|aya|arriv\w*|ring|rang|call\w*)",
     r"fake (?:attempt|delivery|entry|status|remark|update|ndr|msg|message|report)\w*", r"(?:false|wrong) (?:attempt|status|remark|entry|update)", r"(?:lying|liars?|jhooth|jhuth|jhoot|jhut)\w*",
     r"(?:koi|koyi)(?: \w+){0,3} (?:nahi|nahin|nhi|nai) (?:aaya|aya|aye|aaye|aa)(?: \w+)?", r"(?:koi|koyi) (?:aaya|aya) (?:hi )?(?:nahi|nhi|nahin)", r"(?:delivery (?:boy|wala)|courier wala|banda) (?:\w+ )?(?:aaya|aya) (?:hi )?(?:nahi|nhi|nahin)",
-    r"(?:already|have) (?:\w+ )?(?:got|received|recieved|delivered|have)(?! (?:the |your |a )?(?:message|msg|call|link|otp))", r"(?:i|we) (?:have )?(?:got|received|recieved) (?:it|the parcel|my parcel|the order|my order|the package|parcel|order|package)",
+    r"(?:already|have) (?:\w+ )?(?:got|received|recieved|delivered|have)(?! (?:\w+ ){0,2}(?:message|msg|call|link|otp|cash|money|amount|change|address|number|details?|location|pin ?code|landmark|upi|gpay|paytm|time|plans?|question|doubt|work|meeting|discount|coupon|leave)s?)", r"(?:i|we) (?:have )?(?:got|received|recieved) (?:it|the parcel|my parcel|the order|my order|the package|parcel|order|package)",
     r"(?:it (?:was|is|got) |parcel |order |package )(?:already )?(?:delivered|received)", r"(?:parcel|order|saman|samaan|packet|delivery|package)(?: \w+){0,3} mil (?:gaya|gya|chuka|chuki|gayi)", r"(?:mujhe|hume|already|pehle hi|kal hi) (?:\w+ )?mil (?:gaya|gya|chuka)",
     r"कोई(?: \S+){0,3} नहीं आया", r"कोई आया (?:ही )?नहीं", r"(?:डिलीवरी (?:बॉय|वाला)|कूरियर वाला)(?: \S+){0,2} (?:नहीं आया|आया ही नहीं|आया नहीं)", r"झूठ\S*", r"(?:पार्सल|ऑर्डर|सामान|पैकेट)(?: \S+){0,3} मिल (?:गया|चुका|चुकी|गई)", r"(?:मुझे|पहले ही)(?: \S+)? मिल (?:गया|चुका)", r"फर्जी\S*",
     r"யாரும்? (?:\S+ ){0,2}?(?:வரவில்லை|வரல|வரலை|வரவே)", r"(?:டெலிவரி|கூரியர்)\S*(?: \S+){0,2} (?:வரவில்லை|வரவே இல்லை|வரல)", "பொய்",
@@ -97,8 +103,8 @@ _HUMAN = words(
     r"(?:want|need|give|get) (?:me )?(?:a |an |the |your )*(?:human|agent|manager|supervisor|executive|real person|customer care)\w*", r"(?:please |pls |someone |can you |can someone |ask (?:someone|them) to )(?:please )?(?:call|phone|ring) me(?: back)?", r"^\W*call me(?: back)?(?: please| pls| now)?\W*$", r"call ?back",
     r"(?:kisi|koi|insaan|insan|aadmi|manager|agent|senior|executive|customer care)(?: \w+){0,3} (?:se )?baat (?:kar|karo|karao|karwao|karwa|karvao|karni|karna|kara)\w*", r"(?:mujhe|mereko|muje) (?:call|phone) (?:karo|kar|kro|kijiye|karwao|lagao)\w*", r"(?:insaan|insan) (?:hai|chahiye|se)", r"are you (?:a )?(?:bot|robot|machine|human)", r"i (?:have )?already paid", r"already paid", r"(?:pay|payment) (?:kar diya|ho gaya|ho gya|done|already)\w*",
     r"(?:किसी|इंसान|व्यक्ति|मैनेजर|एजेंट|अधिकारी|कस्टमर केयर)(?: \S+){0,3} (?:से )?बात \S+", r"मुझे (?:कॉल|फोन) (?:करो|करें|कीजिए|करिए|कर)\S*", r"(?:कस्टमर केयर|मैनेजर|इंसान)\S*",
-    r"(?:மனிதர்|மேனேஜர்|மேலாளர்|ஏஜென்ட்|அதிகாரி|யாராவது|யாரிடமாவது|கஸ்டமர் கேர்|ஆள்|ஆளிடம்)\S*(?: \S+){0,3} (?:பேச|பேசணும்|பேசனும்|இணை|கூப்பிட|கொடு)", r"எனக்கு (?:கால்|போன்) (?:பண்ணுங்க|செய்யுங்கள்|பண்ணு)\S*", r"(?:மேனேஜர்|மேலாளர்|கஸ்டமர் கேர்)",
-    r"(?:manager|human|customer care|agent) ?(?:kitta|kitte|ta|oda) (?:\w+ )?pes\w*",
+    r"(?:மனித|மனுஷ|மேனேஜ|மேலாள|ஏஜென்|ஏஜெண்|அதிகாரி|யாராவது|யாரிடமாவது|யார்கிட்ட|கஸ்டமர் கேர|ஆள்|ஆளிட|ஆளோட|நபர)\S*(?: \S+){0,3} (?:பேச|பேசணும்|பேசனும்|இணை|கூப்பிட|கொடு)", r"எனக்கு (?:கால்|போன்) (?:பண்ணுங்க|செய்யுங்கள்|பண்ணு)\S*", r"(?:மேனேஜர்|மேலாளர்|கஸ்டமர் கேர்)",
+    r"(?:manager|human|customer care|agent|manush\w+|manidh\w+|aal|yaar\w*|person|staff) ?(?:kitta\w*|kitte|ta|oda|kooda|idam) (?:\w+ )?pes\w*",
 )  # fmt: skip
 
 _ALREADY_PAID = words(  # a person has to check the payment
@@ -161,6 +167,14 @@ _SOMEONE_ORDERED = words(
     r"(?:भाई|बहन|पत्नी|पति|बेटे|बेटी|मम्मी|पापा|माँ|पिताजी|घर में किसी|घर पर किसी|घरवालों)(?: \S+){0,4} (?:ऑर्डर|मंगाया|मंगवाया|मँगाया)",
     r"(?:அண்ணன்|தம்பி|அக்கா|தங்கை|மனைவி|கணவர்|மகன்|மகள்|அம்மா|அப்பா|வீட்டில் (?:யாரோ|ஒருவர்))(?: \S+){0,4} (?:ஆர்டர்|வாங்கி)",
 )  # fmt: skip
+# The answer to "could someone at home have ordered it?": "haan mere bhai ne kiya tha".
+_KIN = r"(?:(?:my|mere|meri|mera|en|ennoda|our|hamare) )?(?:wife|husband|son|daughter|mom|mother|mummy|mumm?a|mum|dad|father|papa|brother|sister|cousin|uncle|aunty|roommate|flatmate|friend|bhai|bhaiya|behen|bahen|didi|biwi|patni|pati|beta|bete|beti|amma|appa|anna|akka|thambi|thangachi|manaivi|kanavar|maa|dadi|nani|bhabhi)"
+_KIN_HI = r"(?:भाई|बहन|पत्नी|पति|बेटे|बेटा|बेटी|मम्मी|पापा|मां|पिताजी|दीदी|भाभी|दादी|चाचा|दोस्त|घरवालों|घर (?:में|पे|पर) किसी|बीवी)"
+_KIN_TA = r"(?:அண்ணன்|அண்ணா|தம்பி|அக்கா|தங்கை|தங்கச்சி|மனைவி|கணவர்|மகன்|மகள்|பையன்|பொண்ணு|அம்மா|அப்பா|யாரோ|வீட்டுக்காரர்)"
+_KIN_DID = words(
+    rf"{_KIN} (?:ne |has |had |might have |must have |may have |would have |could have |did |might |probably )+(?:hi )?(?:kiya|kia|ki|karaya|karwaya|kara|done|did|ordered|it|this|so)?(?: (?:tha|thi|hai|h|hoga|it|this|that))*", rf"(?:it was|its|it's|maybe|probably|must be|may be|might be|shayad) {_KIN}(?:'s)?", rf"^\W*(?:(?:yes|haan|ha|ji|yeah|ya|aama|oh)\W+)*{_KIN}\W*$", r"(?:yes|haan) (?:some ?(?:one|body)|kisi ne) (?:did|kiya)(?: \w+)?",
+    r"ghar (?:me|mein|pe|par) (?:se )?kisi ne (?:hi )?(?:kiya|mangaya|mangwaya)(?: \w+)?", rf"{_KIN} (?:dhan |than )?(?:pann?i\w*|pann?a\w*|pott\w*|order\w*)", rf"{_KIN_HI} ने (?:ही |शायद )?(?:किया|की|मंगाया|मंगवाया|करवाया)(?: (?:है|था|थी|होगा))?", rf"{_KIN_TA}[\u0b80-\u0bff]*(?: (?:தான்|தா))? (?:பண்ணி|பண்ணா|போட்டா|செய்தா|செஞ்சா|ஆர்டர்)",
+)  # fmt: skip
 _NEVER_ORDERED = words(
     r"(?:never|didn'?t|did not|didnt|haven'?t|have not|not|no one|nobody|no ?body)(?: \w+){0,3} order(?:ed)?(?: (?:this|it|anything|any))?", r"(?:not|isn'?t|is not) (?:my|mine|our) ?(?:order|parcel|package)?", r"(?:wrong|not the right) (?:person|number|customer)",
     r"(?:order|orders)(?: \w+){0,2} (?:nahi|nahin|nhi|nai) (?:kiya|kia|kri|ki|kara|diya|hai|mera|tha)(?: \w+)?", r"(?:maine|mene|hamne|humne|kisi ne|kisine)(?: \w+){0,4} (?:nahi|nahin|nhi) (?:kiya|kia|mangaya|mangwaya|manga|kara)(?: \w+)?", r"(?:mera|meri|hamara) (?:order|parcel) (?:nahi|nhi|hai hi nahi)\w*", r"ye (?:mera|hamara) (?:nahi|nhi)(?: hai)?",
@@ -217,6 +231,21 @@ _RTO = words(
     r"(?:रद्द|कैंसल|कैंसिल|कैन्सल)(?: \S+)?", r"नहीं (?:चाहिए|चाहिये|लेना|लूंगा|लूंगी|लेंगे)", r"(?:चाहिए|लेना) (?:ही )?नहीं", r"(?:वापस|रिटर्न) (?:ले|कर|भेज)\S*(?: \S+)?", r"(?:जरूरत|आवश्यकता) नहीं", r"रहने दो",
     r"(?:ரத்து|கேன்சல்|கேன்ஸல்)", r"(?:திருப்பி|திரும்ப) (?:\S+ )?(?:அனுப்ப|அனுப்பு|எடுத்து|அனுப்பிடு|அனுப்பி|கொண்டு)", r"ரிட்டர்ன்", r"(?:வேண்டாம்|வேணாம்|வேண்டாங்க|தேவையில்ல|தேவை இல்லை|தேவைப்படவில்லை)", r"(?:enakku|ini|ithu|idhu)? ?(?:vendam|venam|vendaam|venaam)", r"thiruppi (?:anupp|eduthu)\w*",
 )  # fmt: skip
+# A bare "don't want": beside another day or time it is about the time. Unless they name the
+# parcel, or say send it back.
+_NOT_WANTED = words(
+    r"(?:nahi|nahin|nhi|nai) (?:chahiye|chaiye|chahie|chiye|chaahiye)", r"(?:chahiye|chaiye|chahie) (?:nahi|nahin|nhi)", r"नहीं (?:चाहिए|चाहिये)", r"(?:चाहिए|चाहिये) नहीं", r"(?:வேண்டாம்|வேணாம்|வேண்டாங்க)", r"(?:vendam|venam|vendaam|venaam)", r"(?:don'?t|do not|dont) want(?: (?:it|that))?(?! \w)", r"not (?:needed|required)", r"no need",
+)  # fmt: skip
+_NO_CHANGE = words(  # "I don't want to change my address" refuses nothing
+    r"(?:don'?t|do not|dont|no) (?:want|need|wish|have)(?: \w+)? (?:to )?(?:change|update|modify|edit)(?: \w+){0,3}", r"(?:address|pata|time|slot) (?:update|change|badalna)(?: \w+)? (?:nahi|nahin|nhi) (?:chahiye|karna|hai)",
+)  # fmt: skip
+_HAVE_ADDRESS = words(
+    r"(?:you|u|they)(?: guys| people)?(?: already| should| must)? (?:have|got|know|has)(?: (?:got|already|the|my|our|full|correct|same))* address", r"(?:address|pata) (?:to |toh )?(?:already |pehle (?:hi|se) )?(?:hai|diya|de diya)(?: \w+){0,2} (?:aapke paas|apke paas|pehle hi|pehle se)", r"(?:aapke|apke) paas(?: \w+){0,2} (?:address|pata)(?: \w+)? hai",
+)  # fmt: skip
+_SURE_RTO = words(
+    r"cancel\w*", r"return\w*", r"(?:wapas|vapas|wapis|vapis)", r"back", r"refuse\w*", r"reject\w*", r"(?:the |this |my |your |that )?(?:parcel|order|product|item|package|saman|samaan)", r"any ?more", r"at all", r"no longer", r"ab", r"interested", r"bought", r"mana", r"kabhi",
+    r"रद्द", r"कैंस[िल]\S*", r"वापस", r"रिटर्न", r"(?:पार्सल|ऑर्डर|सामान)", r"अब", r"मना", r"ரத்து", r"கேன்ச", r"திருப்பி", r"திரும்ப", r"ரிட்டர்ன்", r"(?:பார்சல்|ஆர்டர்|பொருள்)", r"இனி", r"thiruppi", r"thirumba", r"ini",
+)  # fmt: skip
 # "Not now, later" (Tamil uses the same word for "don't want").
 _NOT_NOW = words(
     r"(?:இப்போது|இப்போ|இப்ப) (?:வேண்டாம்|வேணாம்)",
@@ -230,7 +259,7 @@ _NO_COD = words(
     r"(?:सीओडी|कैश|cod) नहीं (?:चाहिए|चाहिये|करना)", r"(?:cod|கேஷ்|சிஓடி) (?:வேண்டாம்|வேணாம்)",
 )  # fmt: skip
 _NO_CASH = words(
-    r"(?:no|don'?t|dont|not|without|didn'?t)(?: (?:have|got|get|any|the|enough))* (?:cash|money)", r"(?:cash|kaa?su|paise)(?: \w+){0,2} (?:nahi|nahin|nhi|illa\w*|not)", r"(?:कैश|नकद)(?: \S+)? नहीं", r"(?:கேஷ்|காசு)\S*(?: \S+)? இல்ல",
+    r"(?:no|don'?t|dont|not|without|didn'?t)(?: (?:have|got|get|any|the|enough))* (?:cash|money)", r"(?:cash|kaa?su|paise)(?: \w+){0,2} (?:nahi|nahin|nhi|illa\w*|not)", r"(?:कैश|नकद|पैसे|पैसा)(?: \S+)? नहीं(?! (?:दूंगा|दूंगी|देंगे|देना))", r"(?:கேஷ்|காசு|பணம்)\S*(?: \S+)? இல்ல",
 )  # fmt: skip
 _CASH = words(
     r"^\W*(?:(?:in|by|with|only|ok|yes) )?(?:cash|cod|नकद|कैश|கேஷ்|cash on delivery)(?: (?:only|please|pls|on delivery|payment|hi|se|dhan|than|मात्र|ही))?\W*$", r"only cash", r"cash only",
@@ -375,19 +404,106 @@ _AWAY = words(  # not there on the day we offered, and no other day named
 )  # fmt: skip
 _DONT_KNOW = words(r"(?:mujhe )?pata (?:nahi|nahin|nhi)(?: hai| h)?\W*$")  # not about the address
 _SOON = words(  # the first day we can: today
-    r"asap", r"(?:as )?soon as (?:possible|you can)", r"at the earliest", r"earliest", r"immediately", r"^\W*(?:please |pls |just |right )?now(?: please| pls| itself)?\W*$", r"right now", r"jaldi se jaldi", r"jitn[ia] jaldi(?: \w+){0,3}",
+    r"asap", r"(?:as )?soon as (?:possible|you can)", r"at the earliest", r"earliest", r"^\W*(?:please |pls |just |right )?now(?: please| pls| itself)?\W*$", r"jaldi se jaldi", r"jitn[ia] jaldi(?: \w+){0,3}",
     r"^\W*(?:please |pls )?jaldi (?:se )?(?:bhej\w*|deliver\w*|aao|aa jao|le aao|la do|karo|kar do|kardo)(?: (?:do|dijiye|na|karo|please))?\W*$", r"जितनी जल्दी(?: हो सके)?", r"जल्दी से जल्दी", r"जल्दी (?:भेज|आ|ला|डिलीवर)\S*",
     r"சீக்கிர\S* (?:அனுப்பு|வா|குடு|கொடு|கொண்டு|டெலிவரி)", r"se+k+ira?m\w* (?:anupp?u\w*|vaa?nga|kudunga|kondu\w*)",
 )  # fmt: skip
 _BYE = words(r"(?:see|talk|catch|speak)(?: to)?(?: (?:you|u|ya))? later")
 _DAY_WORDS: list[tuple[re.Pattern[str], int]] = [
     (words(r"next month", r"agle mahine", r"अगले महीने", r"அடுத்த மாதம்"), 30),
-    (words(r"next week(?!\s*end)", r"agle h[au]f+te", r"after (?:a|one|1) week", r"ek h[au]f+te (?:baad|ke baad)", r"अगले हफ्ते", r"अगले सप्ताह", r"எக்ஸ்ட் வீக்", r"அடுத்த வாரம்"), 7),
-    (words(r"nala+n+[ai]*i?k+u\w*", r"(?<!any\x20)(?<!every\x20)day aft\w*(?! ?\d) ?(?:tomorrow|tommorow|tomorow|tmrw|tmr|tom|tmrow|2morrow)?", r"dayafter\w*", r"overmorrow", r"par+so+n?", r"prso+n?", r"परसों?", r"நாளை ?மறுநாள்", r"நாளைக்கு மறுநாள்", r"நாளை மறு நாள்", r"நாளன்னைக்கு", r"நாளன்னிக்கு", r"naalai ?marunaa?l\w*", r"nalanaiku"), 2),
-    (words(r"to?m+or+ow", r"2mor+ow?", r"tom+or+ow?", r"tommorow", r"tomorow", r"tmrw?", r"tmrow", r"tmmrw", r"tomo", r"2mor+ow", r"2mrw", r"kal", r"kl", r"next day", r"कल", r"நாளை", r"நாளைக்", r"na+la[iy](?:ku|kku)?"), 1),
+    (
+        words(
+            r"next week(?!\s*end)",
+            r"agle h[au]f+te",
+            r"after (?:a|one|1) week",
+            r"ek h[au]f+te (?:baad|ke baad)",
+            r"अगले हफ्ते",
+            r"अगले सप्ताह",
+            r"எக்ஸ்ட் வீக்",
+            r"அடுத்த வாரம்",
+        ),
+        7,
+    ),
+    (
+        words(
+            r"nala+n+[ai]*i?k+u\w*",
+            r"(?<!any\x20)(?<!every\x20)day aft\w*(?! ?\d)(?! (?:the|my|our|his|her|your|that|a) ) ?(?:tomorrow|tommorow|tomorow|tmrw|tmr|tom|tmrow|2morrow)?",
+            r"dayafter\w*",
+            r"overmorrow",
+            r"par+so+n?",
+            r"prso+n?",
+            r"परसों?",
+            r"நாளை ?மறுநாள்",
+            r"நாளைக்கு மறுநாள்",
+            r"நாளை மறு நாள்",
+            r"நாளன்னைக்கு",
+            r"நாளன்னிக்கு",
+            r"naalai ?marunaa?l\w*",
+            r"nalanaiku",
+        ),
+        2,
+    ),
+    (
+        words(
+            r"to?m+or+ow",
+            r"2mor+ow?",
+            r"tom+or+ow?",
+            r"tommorow",
+            r"tomorow",
+            r"tmrw?",
+            r"tmrow",
+            r"tmmrw",
+            r"tomo",
+            r"2mor+ow",
+            r"2mrw",
+            r"kal",
+            r"kl",
+            r"next day",
+            r"कल",
+            r"நாளை",
+            r"நாளைக்",
+            r"na+la[iy](?:ku|kku)?",
+        ),
+        1,
+    ),
     (words(r"nar+so+n?", r"नरसों"), 3),
-    (words(r"today", r"todays?", r"2day", r"tonight", r"tdy", r"aaj", r"aj", r"आज", r"இன்று", r"இன்னைக்", r"இன்னிக்", r"இன்றே", r"in+[ai]i?k+[iu]", r"innaiku", r"innikku", r"right now", r"immediately", r"abhi", r"अभी"), 0),
-]  # fmt: skip
+    (
+        words(
+            r"today",
+            r"todays?",
+            r"2day",
+            r"tonight",
+            r"tdy",
+            r"aaj",
+            r"aj",
+            r"आज",
+            r"இன்று",
+            r"இன்னைக்",
+            r"இன்னிக்",
+            r"இன்றே",
+            r"in+[ai]i?k+[iu]",
+            r"innaiku",
+            r"innikku",
+        ),
+        0,
+    ),
+]
+# "Right now" is a wish for today only when they ask for something: not in "I'm busy right now".
+_NOW = words(
+    r"right now", r"immediately", r"abhi", r"अभी", r"at the moment", r"ippo(?:ve)?", r"இப்போ|இப்ப"
+)
+_ASKS_NOW = words(
+    r"deliver\w*", r"send", r"bring", r"come", r"resend", r"re-?schedule", r"(?:can|could|will|please|pls) (?:you|do)", r"(?:want|need) (?:it|this|my|the)", r"(?:i'?m|i am|we are|am) (?:at |in )?(?:home|here|free|available)",
+    r"bhej\w*", r"bhijwa\w*", r"aa ?(?:jao|jana|jaiye|jaao)", r"aana", r"aao", r"aaiye", r"la ?(?:do|dijiye|dena)", r"le ?aao", r"chahiye", r"chaiye", r"ghar (?:pe|par|me|mein) (?:hi )?(?:hu|hoon|hun|hai|hain)", r"free (?:hu|hoon|hun)",
+    r"भेज\S*", r"आ (?:जाओ|जाइए|जाना)", r"आओ", r"आइए", r"ला (?:दो|दीजिए)", r"चाहिए", r"घर (?:पर|पे) (?:ही )?(?:हूं|हैं)", r"डिलीवर\S*", r"அனுப்பு", r"வாங்க", r"கொண்டு வா", r"வேணும்", r"வேண்டும்", r"வீட்\S+ (?:தான் )?இருக்", r"anupp?u\w*", r"vaa?nga", r"kondu\w*", r"venum", r"veetla (?:dhan )?iruk\w+",
+)  # fmt: skip
+_CANT_NOW = words(
+    r"(?:not|no|don'?t|dont|can'?t|cannot|won'?t|isn'?t|haven'?t)", r"busy", r"(?:in|at) (?:a |the |my )?(?:meeting|class|office|work|school|college|hospital)", r"driving", r"sleeping", r"travell?ing", r"outside", r"out", r"away",
+    r"nahi+n?", r"nhi", r"mat", r"bahar", r"(?:office|meeting|kaam|class) (?:me|mein|pe|par)", r"नहीं", r"मत", r"बाहर", r"व्यस्त", r"बिजी", r"(?:ऑफिस|मीटिंग|काम) (?:में|पर)", r"இல்ல", r"வேண்டாம்", r"வேணாம்", r"முடியாது", r"பிஸி", r"வெளிய", r"illa\w*", r"vendam", r"venam", r"mudiya\w*", r"veliya",
+)  # fmt: skip
+_BUSY = words(
+    r"(?:i'?m|i am|am|we are) (?:very |so |a bit |little |quite |still )?(?:busy|occupied|driving|in (?:a |the )?(?:meeting|class))", r"^\W*(?:very )?busy\W*$", r"busy (?:hu|hoon|hun)", r"(?:meeting|class) (?:me|mein) (?:hu|hoon|hun)", r"(?:व्यस्त|बिजी|मीटिंग में) (?:हूं|हूँ)", r"பிஸியா", r"(?:busy ?(?:ya|yaa|ah)?|meeting ?la) (?:iruk\w+)",
+)  # fmt: skip  # fmt: skip
 _WEEKDAYS = [
     (r"mon(?:day)?", r"som[vw]aa?r", "सोमवार", "திங்கள்", "திங்கட்கிழமை"), (r"tue(?:s|sday)?", r"mangal[vw]aa?r", "मंगलवार", "செவ்வாய்"), (r"wed(?:nesday)?", r"budh[vw]aa?r", "बुधवार", "புதன்"), (r"thu(?:rs?|rsday)?", r"guru[vw]aa?r", r"veer[vw]aa?r", "गुरुवार", "வியாழ"),
     (r"fri(?:day)?", r"shukr?a?[vw]aa?r", "शुक्रवार", "வெள்ளி"), (r"sat(?:urday)?", r"shani[vw]aa?r", "शनिवार", "சனி"), (r"sun(?:day)?", r"ravi[vw]aa?r", r"it[vw]aa?r", "रविवार", "इतवार", "ஞாயிறு", "ஞாயிற்று"),
@@ -553,6 +669,8 @@ def _rule_out(c: str) -> tuple[str, set[bool], list[str]]:
 
 
 def _find_day(t: str, today: date) -> int | None:
+    if (after := _day_after(t, today)) is not None:
+        return after
     if m := _IN_DAYS.search(t):
         raw = next(g for g in m.groups() if g)
         return int(raw) if raw.isdigit() else {norm(k): v for k, v in _NUM.items()}[raw]
@@ -569,15 +687,26 @@ def _find_day(t: str, today: date) -> int | None:
     for pattern, offset in _DAY_WORDS:
         if pattern.search(t):
             return offset
+    if any(_means_today(c) for c in re.split(r"[,.;!]", t)):
+        return 0
     if m := _DATE_SLOT.search(t):  # "31 evening"
         month = today.month if int(m[1]) >= today.day else today.month % 12 + 1
         return _offset(int(m[1]), month, today)
+    if (offset := _feast(t, today)) is not None and offset >= 0:
+        return offset
     if _WEEKEND.search(t) and not _WEEKDAY_RE[6].search(t):
         return (5 - today.weekday()) % 7  # the Saturday: we don't deliver on Sundays
     for number, pattern in enumerate(_WEEKDAY_RE):
         if pattern.search(t):
             return (number - today.weekday()) % 7 or 7
     return None
+
+
+def _means_today(c: str) -> bool:
+    """ "Send it right now" or only "right now"; not "I don't have cash right now"."""
+    if not _NOW.search(c) or _CANT_NOW.search(c):
+        return False
+    return bool(_ASKS_NOW.search(c)) or _only(_NOW, c)
 
 
 def _offset(day: int, month: int, today: date) -> int | None:
@@ -659,9 +788,55 @@ def _current(text: str) -> str:
     return _THE_SUN.sub(" ", _read_times(text)[0])
 
 
+_DAY_NAME = rf"(?:{'|'.join(n for names in _WEEKDAYS for n in names)})"
+_FEAST = r"(?:(?:new year'?s?|christmas|xmas|x-mas)(?: (?:eve|day))?|क्रिसमस|नए साल|न्यू ईयर|கிறிஸ்துமஸ்|புத்தாண்டு)"
+_TH = r"(?:st|nd|rd|th|tarikh|tareekh|तारीख|தேதி)"
+_A_DATE = rf"(?:\d{{1,2}}\s*{_TH}?\s*(?:of\s+)?{_MONTH}|{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?|\d{{1,2}}\s*{_TH})"
+_A_DAY = rf"(?:{_FEAST}|{_A_DATE}|(?:(?:this|next|coming)\s+)?{_DAY_NAME})"
+_AFTER_DAY = re.compile(
+    rf"(?<![\w\u0900-\u0dff])(?:(?:the\s+|a\s+)?(?:next\s+)?day\s+after|after)\s+(?:the\s+)?(?P<a>{_A_DAY})(?![\w\u0900-\u0dff])"
+    rf"|(?<![\w\u0900-\u0dff])(?P<b>{_A_DAY})[\u0b80-\u0bff]*\s*(?:(?:ke|k)\s+(?:baad|bad|agle\s+din|next\s+day)|के\s+(?:बाद|अगले\s+दिन)|(?:க்கு\s*)?(?:அப்புறம்|பிறகு|அடுத்த\s+நாள்)|(?:ku\s+)?(?:app?[ua]r[au]m|piragu|adutha\s+naal))(?![\w\u0900-\u0dff])"
+)
+_FEAST_DAYS = (  # (day, month), the longer names first
+    (re.compile(r"(?:christmas|xmas|x-mas) eve"), 24, 12), (re.compile(r"new year'?s? eve"), 31, 12),
+    (re.compile(r"christmas|xmas|x-mas|क्रिसमस|கிறிஸ்துமஸ்"), 25, 12), (re.compile(r"new year|नए साल|न्यू ईयर|புத்தாண்டு"), 1, 1),
+)  # fmt: skip
+# "Out of town till Friday, come Saturday": Friday is when they are back, not the day they ask for.
+_AWAY_TILL = re.compile(
+    rf"(?<![\w\u0900-\u0dff])(?:(?:out|away|busy|travell?ing|holiday|vacation|leave|not\s+(?:here|home|available|free|there|in\s+town)|won'?t\s+be\s+(?:here|home|available|there|free)|office|work|town|station|city|unavailable|exams?)"
+    rf"(?:\s+(?!and|but|so|come|deliver|send|bring)[a-z']+){{0,4}}?\s+(?:till|until|til|upto|up\s+to|through)\s+(?:the\s+)?{_A_DAY}"
+    rf"|(?:back|return(?:ing)?|reach(?:ing)?(?:\s+home)?|coming\s+back|got\s+back)(?:\s+(?:home|only))?(?:\s+(?:on|by))?\s+{_A_DAY}"
+    rf"|{_A_DAY}\s*(?:tak|तक|வரை[\u0b80-\u0bff]*|varaikk?um|varai)(?=.*(?:(?<!\w)(?:bahar|busy|nahi+n?|nhi|gaon|veliya|oorla|illa\w*)(?!\w)|बाहर|व्यस्त|नहीं|गांव|வெளிய|ஊர|இல்ல|பிஸி)))(?![\w\u0900-\u0dff])"
+)
+
+
+def _feast(t: str, today: date) -> int | None:
+    """ "On Christmas". Not "before new year"."""
+    for feast, day, month in _FEAST_DAYS:
+        m = feast.search(t)
+        if m and not re.search(r"(?:before|by|happy|merry)\s+(?:the\s+)?$", t[: m.start()]):
+            return _offset(day, month, today)
+    return None
+
+
+def _day_after(t: str, today: date) -> int | None:
+    m = _AFTER_DAY.search(t)
+    if not m:
+        return None
+    named = m["a"] or m["b"]
+    day = _feast(named, today)
+    if day is None:
+        day = _find_day(named, today)
+    return None if day is None else day + 1
+
+
 def _read_times(text: str) -> tuple[str, set[bool], list[str]]:
     """The parts that are a request, not a story about the past or a time they rule out."""
-    t = _HARMLESS.sub(" ", _GREETING.sub(" ", norm(text)))
+    t = _GREETING.sub(" ", norm(text))
+    back = _AWAY_TILL.sub(" , ", t)
+    if back != t and _names_a_day(back):  # alone, "I'm back on Friday" does mean Friday
+        t = back
+    t = _HARMLESS.sub(" ", t)
     t = re.sub(r"(?<!\w)(ghar|office) par(?!\w)", r"\1 pe", t)  # not "par" = but
     # "Kal ghar pe nahi tha, parso bhejo": a day in a past-tense part is not a request.
     clauses = [c for c in re.split(r"[,.;!?\u0964\n]| but | lekin | par | so | isliye | to please ", t) if c.strip()]  # fmt: skip
@@ -673,6 +848,12 @@ def _read_times(text: str) -> tuple[str, set[bool], list[str]]:
     if gone and whole:
         read = [*whole, *(("", kinds, refusals) for _, kinds, refusals in read if kinds)]
     return " , ".join(c for c, _, _ in read), gone, [r for _, _, rs in read for r in rs]
+
+
+def _names_a_day(t: str) -> bool:
+    return _has_day(t) or any(
+        p.search(t) for p in (_DATE_TH, _DATE_NUM, _WEEKEND, *(f[0] for f in _FEAST_DAYS))
+    )
 
 
 def _has_day(t: str) -> bool:
@@ -702,12 +883,12 @@ def _only(pattern: re.Pattern[str], t: str, spare_words: int = 0) -> bool:
     )
 
 
-def _clear_yes(text: str, t: str, asked: str) -> tuple[bool, tuple[str, ...]]:
+def _clear_yes(text: str, t: str, asked: str, exact: bool = False) -> tuple[bool, tuple[str, ...]]:
     """Only this may book. When in doubt it says no, and we ask the customer again.
 
     Returns (clear for any question, the actions it is clear for). "Yes, return it" is a yes
     to a return and to nothing else. `asked` = the details in our question: "yes, flat 12" only
-    repeats them.
+    repeats them. `exact` = not one word more than we know.
     """
     if "?" in t or _NO_EMOJI.search(text) or _NO.search(t) or _BUT.search(t):
         return False, ()
@@ -717,17 +898,59 @@ def _clear_yes(text: str, t: str, asked: str) -> tuple[bool, tuple[str, ...]]:
     rest = " ".join(w for w in _SPLIT.split(rest) if w not in known)
     if not (_YES_EMOJI.search(text) or _YES.search(rest)):
         return False, ()
-    if _agrees(rest, rest):
+    if _agrees(rest, rest, exact):
         return True, ()
     return False, tuple(
-        a for acts, p in _YES_TO.items() if _agrees(p.sub(" ", rest), rest) for a in acts
+        a for acts, p in _YES_TO.items() if _agrees(p.sub(" ", rest), rest, exact) for a in acts
     )
 
 
-def _agrees(rest: str, said: str) -> bool:
+def _yes_to(pending: str, text: str, t: str, asked: str) -> bool:
+    """A clear yes to the question we are waiting on, with what people say along with it."""
+    t = _GREETING.sub(" ", t).strip()  # "good morning" is not "morning is good"
+    if agrees.blocked(t, pending):
+        return False
+    left = agrees.plain(t, pending, _without_times(t))
+    if pending != "reattempt" and _without_times(left) != left:
+        return False  # "yes, tomorrow evening" does not answer "is this address correct?"
+    if pending != "prepaid" and _PREPAID.search(left):
+        return False
+    known = set(_SPLIT.split(norm(asked))) - {""}
+    unknown = " ".join(w for w in _SPLIT.split(t) if w not in known)
+    if pending == "address_update" and agrees.tells_a_part(unknown):
+        return False
+    exact = agrees.names_a_part(unknown)
+    for message in (left, t):  # as it is too: "perfect" is both the yes and what goes with it
+        clear, clear_for = _clear_yes(text, message, asked, exact)
+        if clear or pending in clear_for:
+            return True
+    # "Yes that's correct, it's the blue building": yes and correct, then a few words that name
+    # no part of the address, no doubt and no other wish.
+    if "?" in t or _NO_EMOJI.search(text) or _NO.search(left) or _BUT.search(left):
+        return False
+    left = " ".join(w for w in _SPLIT.split(left) if w not in known)
+    plain_yes = _PLAIN_YES.match(_FILLER.sub(" ", left).strip())
+    said_twice = plain_yes and _CORRECT.search(left)
+    return bool(
+        said_twice
+        and not _DOUBT.search(left)
+        and not agrees.names_a_part(left)
+        and not any(p.search(left) for p in (_RTO, _DISPUTE, _DISCOUNT, _HUMAN, _ABUSE))
+        and _left_over(left) <= 6
+    )
+
+
+def _without_times(t: str) -> str:
+    for pattern in (_IN_DAYS, _DATE_WORD, *(p for p, _ in _DAY_WORDS), *_WEEKDAY_RE, _CLOCK,
+                    *(p for p, _ in _SLOT_WORDS)):  # fmt: skip
+        t = pattern.sub(" ", t)
+    return t
+
+
+def _agrees(rest: str, said: str, exact: bool = False) -> bool:
     extra = _left_over(rest)
-    if not extra:
-        return True
+    if not extra or exact:
+        return not extra
     # "Yes that is right, near the blue door": a plain yes first, and a second sign of agreeing.
     first = _PLAIN_YES.match(_FILLER.sub(" ", rest).strip())
     second = _CORRECT.search(said) or _WANTS.search(said)
@@ -764,8 +987,10 @@ def read(
     expecting: frozenset[str] = frozenset(),
     asked: str = "",
     asked_time: bool = False,
+    pending: str = "",
 ) -> Intent:
     """Turn one message into an intent. `expecting` = address parts we just asked for.
+    `pending` = what we read back and wait for a yes to, such as "prepaid".
     `asked` = the details in the question we are waiting on. `asked_time` = we have the day and
     just asked what time suits them."""
     t = norm(text)
@@ -777,6 +1002,10 @@ def read(
 
     if _OPT_OUT.search(_NOT_OPT_OUT.sub(" ", t)):
         return Intent(action="opt_out")
+    if _DONT_BOTHER.search(t):  # a STOP, unless it comes with an insult or a day to deliver
+        rest = _DONT_BOTHER.sub(" ", t)
+        if not (_ABUSE.search(rest) or _WANTS.search(rest) or any(find_when(rest, today))):
+            return Intent(action="opt_out")
 
     for request, asks in _REQUESTS:
         wish = asks.search(t)
@@ -784,7 +1013,7 @@ def read(
             t[: wish.start()]
         ):  # note it, and read the rest of the message as usual
             rest = asks.sub(" ", t).strip()
-            more = (today, expecting, asked, asked_time)
+            more = (today, expecting, asked, asked_time, pending)
             other = read(rest, *more) if re.search(r"\w", rest) else Intent(action="request")
             if other.action == "unclear":
                 other = Intent(action="request")
@@ -800,6 +1029,11 @@ def read(
         and not (_CLOCK.search(t) or _DATE_WORD.search(t))
     ):  # "22/4 Temple Street", "3rd Street": those numbers are the address, not a date
         day, slot = find_when(re.sub(r"\S*\d\S*", " ", text), today)
+    agreed = bool(pending) and _yes_to(pending, text, t, asked)
+    if agreed and pending == "reattempt" and (day is not None or slot is not None):
+        return Intent(action="reattempt", day_offset=day, slot=slot, yes=True)
+    if agreed:
+        return Intent(action="confirm", yes=True)
     in_hours = find_hours(_current(text))
     if in_hours is not None and slot and day is None:
         day, in_hours = 0, None  # "back in 3 hours, come in the evening": today
@@ -823,6 +1057,8 @@ def read(
     clear, clear_for = (
         _clear_yes(text, t, asked) if yes else (False, ())
     )  # "yes" sorts the message; only a clear one may book
+    if pending:  # _yes_to() knows the question, so it has the last word
+        clear, clear_for = agreed, ()
     if not day and slot is None and not clear and not said_no and _SOON.search(t):
         day, yes = 0, False
     if yes and not parts.found_any and _only(_YES, t):
@@ -833,14 +1069,15 @@ def read(
     not_refused = bool(_NOT_REFUSED.search(t))
     said = _NOT_REFUSED.sub(" ", t)
     keep = not_refused or bool(_DONT_CANCEL.search(t))
-    plain = _NO_CALL.sub(" ", _DONT_CANCEL.sub(" ", said))
+    plain = _NO_CALL.sub(" ", _NO_CHANGE.sub(" ", _DONT_CANCEL.sub(" ", said)))
     if _LATER.search(t):
         plain = _NOT_NOW.sub(" ", plain)
     for phrase in refusals:  # "kaalaila vendam" refuses the morning, not the parcel
         plain = plain.replace(phrase, " ")
     wants = keep or bool(_WANTS.search(_RTO.sub(" ", t)))
 
-    if _SOMEONE_ORDERED.search(t) and not _RTO.search(plain):
+    knows_who = pending == "rto" and _KIN_DID.search(t) and not said_no
+    if (_SOMEONE_ORDERED.search(t) or knows_who) and not _RTO.search(plain):
         if day is None and slot is None:
             return Intent(action="wants_parcel")
         return Intent(action="reattempt", day_offset=day, slot=slot)
@@ -851,6 +1088,9 @@ def read(
     if _NEVER_ORDERED.search(said):
         return Intent(action="rto", never_ordered=True, yes=clear)
     no_cod = bool(_NO_COD.search(t))  # "I don't want COD" is about paying, not the parcel
+    other_time = (day is not None or slot is not None) and not _SURE_RTO.search(plain)
+    if other_time:  # "nahi chahiye kal, parso": no to the time, not to the parcel
+        plain = _NOT_WANTED.sub(" ", plain)
     if _RTO.search(_NO_COD.sub(" ", plain)) and not (day is not None and wants):
         return Intent(action="rto", yes=clear)
     paid = bool(_ALREADY_PAID.search(t))
@@ -867,8 +1107,12 @@ def read(
     for about, asks in _QUESTIONS:
         if asks.search(t):
             return Intent(action="question", about=about)
+    if _NO_CASH.search(t) and "?" not in t:  # offer online payment or another day
+        return Intent(action="wants_parcel", no_cash=True)
     if _CASH.search(t) and not _NO_CASH.search(t):
         return Intent(action="wants_parcel", cash=True)
+    if _HAVE_ADDRESS.search(t):
+        return Intent(action="wants_parcel")
     if _HUMAN.search(t):
         return Intent(action="human")
     if _ABUSE.search(t):
@@ -879,6 +1123,8 @@ def read(
         return Intent(action="address_update")
     if _AWAY.search(t) and "?" not in t:
         return Intent(action="wants_parcel", not_day=True)
+    if _BUSY.search(t) and "?" not in t:  # ask which day suits them
+        return Intent(action="wants_parcel")
     if _LATER.search(_BYE.sub(" ", t)):  # also takes back a time we had offered
         return Intent(action="wants_parcel", not_day=True, not_slot=True)
     if keep:  # before the "no" in "cancel mat karo" can be read as a no

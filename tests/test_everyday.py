@@ -8,9 +8,10 @@ from app import clock, service
 from app.agent import interpret, replies, rules
 from app.db import session
 from app.domain import LANGS, Intent
-from app.ledger.models import Conversation
+from app.ledger.models import Conversation, Message
 from app.safety.promise_guard import breaks_promise_rule
 from app.web import queries
+from app.worker import jobs
 
 TODAY = date(2026, 12, 29)  # a Tuesday
 
@@ -57,9 +58,40 @@ def test_a_real_stop_is_still_a_stop(text):
     assert read(text).action == "opt_out"
 
 
-@pytest.mark.parametrize("text", ["pareshan mat karo", "परेशान मत करो", "thollai pannadhinga"])
-def test_dont_bother_me_closes_politely_like_the_pilot_data(text):
-    assert read(text).action == "abuse"
+@pytest.mark.parametrize(
+    "text",
+    [
+        "pareshan mat karo",
+        "मुझे परेशान मत करो",
+        "thollai pannadhinga",
+        "தொல்லை பண்ணாதீங்க",
+        "don't bother me",
+        "please don't disturb us again",
+        "I don't want updates",
+        "stop it, I don't want these updates",
+        "I don't want any more updates from you",
+        "updates mat bhejo",
+        "अपडेट नहीं चाहिए",
+        "அப்டேட் வேண்டாம்",
+    ],
+)
+def test_dont_bother_me_and_no_updates_are_a_stop(text):
+    assert read(text).action == "opt_out"
+
+
+@pytest.mark.parametrize(
+    "text, action",
+    [
+        ("तुम लोग बेकार हो, मुझे परेशान मत करो", "abuse"),  # the pilot rows: an insult too
+        ("you idiots, don't bother me", "abuse"),
+        ("stop wasting my time", "abuse"),
+        ("don't bother me, just deliver tomorrow", "reattempt"),
+        ("any updates", "unclear"),
+        ("I don't want to update my address", "address_update"),
+    ],
+)
+def test_near_neighbours_of_dont_bother_me(text, action):
+    assert read(text).action == action
 
 
 @pytest.mark.parametrize(
@@ -332,6 +364,15 @@ def chat(tms, env):
             return " ".join(service.handle_customer_message(self.cid, text))
 
         @property
+        def said(self):
+            """The replies since the customer last wrote."""
+            with session() as s:
+                rows = s.query(Message).filter_by(conversation_id=self.cid).order_by(Message.id)
+                rows = [(m.sender, m.template) for m in rows]
+            last = max(n for n, (sender, _) in enumerate(rows) if sender == "customer")
+            return [template for _, template in rows[last + 1 :]]
+
+        @property
         def now(self):
             with session() as s:
                 return s.get(Conversation, self.cid)
@@ -453,3 +494,153 @@ def test_a_normal_booking_is_not_in_the_queue(chat):
     with session() as s:
         assert chat.now.desk_reason is None
         assert queries.desk_queue(s, True)[0] == []
+
+
+def on(day, text, **more):
+    i = rules.read(text, date(2026, 12, day), **more)
+    return i.action, i.day_offset, i.slot
+
+
+@pytest.mark.parametrize(
+    "text", ["send it right now", "right now please", "abhi bhej do", "I am home right now"]
+)
+def test_right_now_is_today_when_they_ask_for_it(text):
+    assert on(22, text) == ("reattempt", 0, None)
+
+
+@pytest.mark.parametrize("text", ["I'm busy right now", "abhi busy hu", "I am driving right now"])
+def test_busy_right_now_is_not_today(text):
+    assert on(22, text) == ("wants_parcel", None, None)
+
+
+@pytest.mark.parametrize(
+    "text", ["I don't have cash right now", "abhi paise nahi hai", "no cash", "अभी पैसे नहीं हैं"]
+)
+def test_no_cash_offers_online_or_another_day(chat, text):
+    assert read(text).no_cash
+    chat.start()
+    chat.say(text)
+    assert chat.said == ["ask_cod"] and chat.writes == []
+
+
+@pytest.mark.parametrize(
+    "text, day, slot",
+    [
+        ("I'm out of town till Friday, come Saturday morning", 4, "morning"),
+        ("friday tak bahar hu, saturday subah aana", 4, "morning"),
+        ("I'm back on Thursday, bring it on Saturday", 4, None),
+        ("don't come till friday", 3, None),
+        ("I'm back on Friday", 3, None),
+        ("the day after Christmas", 4, None),
+        ("day after Friday", 4, None),
+        ("friday ke baad", 4, None),
+        ("शुक्रवार के बाद", 4, None),
+        ("வெள்ளிக்கு அப்புறம்", 4, None),
+        ("after 26th", 5, None),
+        ("on Christmas", 3, None),
+        ("day after tomorrow", 2, None),
+        ("day after", 2, None),
+        ("friday after 5", 3, "evening"),
+        ("வேண்டாம், மாலை", None, "evening"),
+        ("nahi chahiye kal, parso shaam ko", 2, "evening"),
+        ("don't want it, evening", None, "evening"),
+    ],
+)
+def test_the_day_they_ask_for_not_the_other_one_they_name(text, day, slot):  # 22 Dec: a Tuesday
+    assert on(22, text) == ("reattempt", day, slot)
+    assert on(22, text, pending="reattempt") == ("reattempt", day, slot)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nahi chahiye",
+        "வேண்டாம்",
+        "nahi chahiye, kal cancel karo",
+        "मुझे नहीं चाहिए, कल वापस ले जाओ",
+        "I don't want this parcel, tomorrow also don't come",
+    ],
+)
+def test_refusing_the_parcel_is_still_a_return(text):
+    assert on(22, text)[0] == "rto"
+
+
+@pytest.mark.parametrize(
+    "text, action",
+    [
+        ("I already have cash ready", "wants_parcel"),
+        ("you already have my address", "wants_parcel"),
+        ("you have got my number", "unclear"),
+        ("I already have it", "dispute"),
+        ("I already have the parcel", "dispute"),
+        ("already received", "dispute"),
+        ("மனிதரிடம் பேச வேண்டும்", "human"),
+        ("மேனேஜரிடம் பேசணும்", "human"),
+        ("manushan kitta pesanum", "human"),
+    ],
+)
+def test_disputes_and_people(text, action):
+    assert read(text).action == action
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "haan mere bhai ne kiya tha",
+        "ha wife ne kiya hai",
+        "हाँ, मेरी पत्नी ने किया था",
+        "हाँ बेटे ने किया",
+        "ஆமா என் கணவர் பண்ணினார்",
+        "yes my son",
+        "my wife did",
+    ],
+)
+def test_someone_at_home_ordered_it_so_ask_for_a_day(chat, text):
+    chat.start()
+    chat.say("I never ordered this")
+    chat.say(text)
+    assert chat.said == ["ask_day_slot"] and chat.writes == []
+
+
+# ----- the TMS is down when they say yes
+BEFORE_IT_IS_BOOKED = {
+    "already_done",
+    "change_after_booking",
+    "no_promise_booked",
+    "booked_reattempt",
+}
+
+
+def _yes_while_down(chat, tms):
+    chat.start()
+    chat.say("tomorrow morning")
+    tms.error_rate = 1.0
+    chat.say("yes")
+    assert chat.said == ["saving"] and chat.now.status == "booking"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["yes", "thanks", "ok", "who is this?", "make it evening", "I want a refund", "call me first"],
+)
+def test_never_says_booked_before_the_tms_confirms(chat, tms, text):
+    _yes_while_down(chat, tms)
+    chat.say(text)
+    assert not BEFORE_IT_IS_BOOKED & set(chat.said) and chat.said
+
+
+def test_a_change_while_booking_stays_with_the_desk(chat, tms):
+    _yes_while_down(chat, tms)
+    chat.say("make it evening")
+    assert chat.now.status == "desk"
+    tms.error_rate = 0.0
+    jobs.tick()
+    jobs.tick()  # the second round must not tell them twice
+    assert [a for a, _ in chat.writes] == ["reattempt"] and chat.said == [
+        "to_desk",
+        "booked_reattempt",
+    ]
+    assert chat.now.status == "desk" and chat.now.outcome == "reattempt"
+    assert chat.now.desk_reason == "customer wants a change after booking"
+    with session() as s:
+        assert chat.cid in [c.id for c in queries.desk_queue(s, True)[0]]

@@ -240,6 +240,7 @@ def _context(s, conv: Conversation) -> state_machine.Context:
         now=clock.now_ist(),
         amount=sh.cod_amount if sh.payment_mode == "COD" and conv.outcome != "prepaid" else 0,
         allowed=allowed,
+        booked=conv.status != "booking",
     )
 
 
@@ -396,6 +397,7 @@ def _handle(conversation_id: str, text: str) -> list[str]:
         expecting=expecting,
         asked=" ".join(str(v) for v in pending["payload"].values()) if pending else "",
         asked_time=state_machine.waits_for_time(state),
+        pending=pending["action"] if pending else "",
         conversation_id=conversation_id,
     )
     timeline.add(
@@ -545,7 +547,15 @@ def _book(conversation_id: str, action: str, payload: dict) -> list[str]:
             if conv.status == "opted_out":
                 return []
             _hand_to_desk(s, conv, "this shipment already has a different booking")
-            return _say(s, conv, [("change_after_booking", {})])
+            other = s.scalar(
+                select(Booking.id).where(
+                    Booking.tenant_id == conv.shipment.tenant_id,
+                    Booking.ndr_id == conv.shipment.ndr_id,
+                    Booking.status == "confirmed",
+                    Booking.action != "opt_out",
+                )
+            )  # say "already booked" only when the TMS confirmed it
+            return _say(s, conv, [("change_after_booking" if other else "to_desk", {})])
     bookings.send(booking_id)
     return finish_booking(booking_id, conversation_id)
 
@@ -563,14 +573,20 @@ def finish_booking(booking_id: int, conversation_id: str | None = None) -> list[
             return []
         payload = (conv.state.get("pending") or {}).get("payload") or b.payload
         if b.status == "confirmed":
-            if b.customer_told and conv.status == "booked":
+            if b.customer_told and conv.status in ("booked", "desk"):
                 return []
+            say = [(f"booked_{b.action}", payload)]
+            if conv.status == "desk":
+                # They asked for a change or a person while we were still booking. Tell them the
+                # booking went through, and leave the chat in the desk's queue.
+                conv.outcome = b.action
+                b.customer_told = True
+                return _say(s, conv, say)
             conv.status, conv.outcome, conv.resolved_at = (
                 "booked",
                 b.action,
                 clock.now(),
             )
-            say = [(f"booked_{b.action}", payload)]
             request = conv.state.get("request")  # shows in the desk's queue until handed back
             conv.desk_reason = f"customer's request: {request}" if request else None
             if request:
@@ -581,7 +597,8 @@ def finish_booking(booking_id: int, conversation_id: str | None = None) -> list[
             b.customer_told = True
             return said
         if b.status == "failed":
-            _hand_to_desk(s, conv, "the TMS refused the booking")
+            asked = f"{conv.desk_reason}; " if conv.status == "desk" and conv.desk_reason else ""
+            _hand_to_desk(s, conv, f"{asked}the TMS refused the booking")
             return _say(s, conv, [("to_desk", {})])
         if conv.status != "booking":
             conv.status = "booking"
@@ -625,7 +642,7 @@ def hand_back(conversation_id: str) -> None:
         conv.taken_over_by = conv.desk_since = None
         if conv.status == "desk":
             live = s.scalar(
-                select(Booking.id).where(
+                select(Booking.status).where(
                     Booking.tenant_id == conv.shipment.tenant_id,
                     Booking.ndr_id == conv.shipment.ndr_id,
                     Booking.status != "failed",
@@ -633,7 +650,8 @@ def hand_back(conversation_id: str) -> None:
                 )
             )
             fresh = state_machine.new_state(conv.shipment.reason_code)
-            conv.status = "booked" if live else "active"
+            waiting = "booked" if live == "confirmed" else "booking"
+            conv.status = waiting if live else "active"
             conv.state = {**fresh, "stage": "done"} if live else fresh
             conv.desk_reason = None
             if not live:

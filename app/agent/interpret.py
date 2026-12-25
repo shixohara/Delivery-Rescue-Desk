@@ -83,9 +83,10 @@ def read(
     expecting: frozenset[str] = frozenset(),
     asked: str = "",
     asked_time: bool = False,
+    pending: str = "",
     conversation_id: str | None = None,
 ) -> Intent:
-    intent = rules.read(text, today, expecting, asked, asked_time)
+    intent = rules.read(text, today, expecting, asked, asked_time, pending)
     if intent.action == "unclear":
         answer = _ask_ai(masked, today, last_question, conversation_id)
         if answer and answer.action == "opt_out" and rules.not_a_stop(text):

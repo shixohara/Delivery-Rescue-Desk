@@ -35,6 +35,7 @@ class Context:
     lang: Lang
     now: datetime  # India time
     amount: int = 0  # cash to pay on delivery; 0 when there is none or we don't know
+    booked: bool = True  # after a yes: has the TMS confirmed it yet?
     allowed: tuple[str, ...] = SHIPMENT_ACTIONS
     # Asks the TMS about a pincode. True/False, or None when it could not answer.
     pincode_ok: Callable[[str], bool | None] = lambda _pin: None
@@ -141,6 +142,8 @@ def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Ste
         s.close = True
         s.say.append(("close_politely", {}))
         return s
+    if stage == "confirming" and _is_yes(s.state["pending"], intent, ctx):
+        return _book(s, ctx)
     line = s.state["draft"].get("line1")
     confirming_address = stage == "confirming" and s.state["pending"]["action"] == "address_update"
     if line and (confirming_address or parts.number_fix):
@@ -165,8 +168,6 @@ def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Ste
             if ruled_out:
                 draft.pop(name, None)
         return _reattempt(s, intent, ctx)
-    if stage == "confirming" and _is_yes(s.state["pending"], intent, ctx):
-        return _book(s, ctx)
 
     if intent.action == "discount":
         _drop_pending(s)
@@ -205,6 +206,12 @@ def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Ste
         return _read_back(s, "rto", {}, key)
 
     # Left: confirm, deny, wants_parcel, thanks.
+    paying_online = stage == "confirming" and s.state["pending"]["action"] == "prepaid"
+    if intent.no_cash and not paying_online and "prepaid" in ctx.allowed and ctx.amount:
+        _drop_pending(s)
+        s.state["draft"].pop("date", None)
+        s.say.append(("ask_cod", {}))
+        return s
     if stage == "confirming":
         if intent.action == "deny":
             _drop_pending(s)
@@ -288,8 +295,11 @@ def _book(s: Step, ctx: Context) -> Step:
 
 
 def _after_booking(s: Step, intent: Intent, ctx: Context) -> Step:
+    # Until the TMS confirms, never say it is booked.
+    all_set = "already_done" if ctx.booked else "saving"
+    change = "change_after_booking" if ctx.booked else "to_desk"
     if intent.not_day or intent.not_slot or intent.request:  # "can I get it later?"
-        return _to_desk(s, "customer wants a change after booking", "change_after_booking")
+        return _to_desk(s, "customer wants a change after booking", change)
     if intent.action in (
         "confirm",
         "thanks",
@@ -298,14 +308,16 @@ def _after_booking(s: Step, intent: Intent, ctx: Context) -> Step:
         "off_topic",
         "abuse",
     ):
-        s.say.append(("already_done", {}))
+        s.say.append((all_set, {}))
         return s
     if intent.action == "question":
         if intent.about == "pay" and not ctx.amount:
             return _to_desk(s, "customer asks what to pay")
-        s.say += [(f"about_{intent.about}", {}), ("already_done", {})]
+        s.say += [(f"about_{intent.about}", {}), (all_set, {})]
         return s
     if intent.action == "discount":
+        if not ctx.booked:
+            return _to_desk(s, "customer asks about the price")
         s.say.append(("no_promise_booked", {}))
         return s
     if intent.action == "dispute":
@@ -313,7 +325,7 @@ def _after_booking(s: Step, intent: Intent, ctx: Context) -> Step:
         return _to_desk(s, "customer disputes the failed delivery", "disputed")
     if intent.action == "human":
         return _to_desk(s, "customer asked for a person")
-    return _to_desk(s, "customer wants a change after booking", "change_after_booking")
+    return _to_desk(s, "customer wants a change after booking", change)
 
 
 def _read_back(s: Step, action: str, payload: dict, template: str, **extra) -> Step:

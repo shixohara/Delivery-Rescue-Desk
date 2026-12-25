@@ -51,5 +51,6 @@ class Intent(BaseModel):
     about: Literal["", "who", "order", "pay"] = ""  # what a "question" is about
     # A wish for the courier that we can't book. The desk sees it; we promise nothing.
     request: Literal["", "call before coming", "give it to a guard or neighbour"] = ""
+    no_cash: bool = False  # they have no cash ready: offer online payment or another day
     cash: bool = False  # they will pay the courier in cash, not online
     source: Literal["rules", "ai", "rules+ai"] = "rules"
