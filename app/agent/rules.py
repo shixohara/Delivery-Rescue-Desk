@@ -216,7 +216,7 @@ _DATE_TH = re.compile(r"(?<!\d)(\d{1,2})\s*(?:st|nd|rd|th|tarikh|tareekh|ता�
 _SLOT_WORDS: list[tuple[re.Pattern[str], Slot]] = [
     (words(r"(?:after|post) lunch", r"before (?:evening|sunset)", r"after ?noon\w*", r"aftern?oo?n", r"aftrnoon", r"noon", r"dopah?[ae]r", r"dopehar", r"dophar", r"dupahar", r"duphar", r"lunch ?time", r"दोपहर", r"दुपहर", r"மதிய", r"மத்தியான", r"பிற்பகல்", r"madh?iyam"), "afternoon"),
     (words(r"mornings?", r"mrng", r"mornin", r"mng", r"early", r"before (?:noon|lunch)", r"forenoon", r"subah?", r"subeh", r"savere", r"sawere", r"सुबह", r"सवेरे", r"காலை", r"காலையில", r"kaa?lai\w*"), "morning"),
-    (words(r"evenings?", r"evng", r"evening?", r"eve", r"evn?ing", r"nights?", r"late", r"after (?:work|office)", r"sha+m", r"sham", r"raat", r"office ke baad", r"शाम", r"रात", r"மாலை", r"சாயங்கால", r"சாயந்திர", r"இரவு", r"ஈவ்னிங்", r"maa?lai\w*"), "evening"),
+    (words(r"evenings?", r"evng", r"evening?", r"eve", r"evn?ing", r"nights?", r"late", r"after (?:work|office)", r"sha+m", r"sham", r"raat", r"office ke baad", r"शाम", r"रात", r"sa+ya+ngaa?lam", r"மாலை", r"சாயங்கால", r"சாயந்திர", r"இரவு", r"ஈவ்னிங்", r"maa?lai\w*"), "evening"),
 ]  # fmt: skip
 _ANYTIME = words(r"any ?time", r"whenever", r"whole day", r"all day", r"any slot", r"kabhi bhi", r"kisi bhi (?:time|samay|waqt)", r"kabhi b", r"पूरे दिन", r"कभी भी", r"किसी भी समय", r"எப்போ வேணா", r"எப்போது வேண்டுமானாலும்", r"எந்த நேர")  # fmt: skip
 _CLOCK = re.compile(
@@ -234,15 +234,69 @@ _PAST_START = words(r"(?:\S+ ){0,9}(?:tha|thi|था|थी|थे)")
 _BUT = words(
     r"but", r"lekin", r"par", r"magar", r"instead", r"लेकिन", r"मगर", r"पर", r"ஆனால்", r"ஆனா", r"change", r"badal\w*", r"बदल\S*", r"மாற்ற"
 )  # fmt: skip
-_DAY_ANY = (
-    r"(?:day after tomorrow|tomorrow|tmrw|today|kal|kl|aaj|parso|कल|आज|परसो|நாளை மறுநாள்|நாளை|இன்று"
-    r"|morning|afternoon|evening|subah|dopahar|shaam|सुबह|दोपहर|शाम|காலை|மதியம்|மாலை)"
-)
-_NOT_THAT_DAY = re.compile(
-    rf"(?<!\w)(?:not|no)\s+(?:for\s+|in\s+the\s+)?{norm(_DAY_ANY)}(?!\w)"
-    rf"|(?<!\w){norm(_DAY_ANY)}\s*(?:ko\s+|को\s+|में\s+|mein\s+)?(?:nahi|nahin|nhi|mat|नहीं|वேண்டாம்|வேண்டாம்|வேணாம்|இல்லை|முடியாது)"
-    r"(?!\s*(?:tha|thi|था|थी))(?:\s+(?:chahiye|aana|bhejna|चाहिए))?(?!\w)"
-)
+# "Not in the morning", "subah nahi", "காலையில் வேண்டாம்": a time they name but do not want.
+_HARMLESS = words(  # a "no" that rules nothing out
+    r"why (?:not|don'?t (?:you|we)|can'?t (?:you|we))", r"(?:can'?t|won'?t|don'?t|couldn'?t) you", r"(?:no|not an?|not any) (?:problem|issue|issues|worries)", r"(?:don'?t|do not) (?:worry|forget|mind|be late|delay)(?: to)?",
+    r"(?:not|don'?t|do not)(?: \w+){0,3} (?:before|until|till)", r"(?:se pehle|tak) (?:nahi|nhi|mat)(?: aana| bhejna)?", r"से पहले (?:नहीं|मत)(?: आना| भेजना)?",
+    r"(?:kyu|kyun|kyon) (?:nahi|nhi)", r"(?:nahi|nahin|nhi) (?:to|toh)", r"(?:koi )?(?:baat|problem|dikkat|issue) (?:nahi|nahin|nhi)(?: hai)?", r"क्यों नहीं", r"नहीं तो", r"(?:कोई )?(?:बात|दिक्कत|परेशानी) नहीं(?: है)?", r"problem illai?", r"பிரச்\S* இல்ல",
+)  # fmt: skip
+_NOT_NEXT = words(  # about the time that follows
+    r"(?:don'?t|dont|do not|never)(?: (?:please|ever))? (?:come|deliver|send|bring|want|do)(?: (?:it|delivery))?", r"not", r"no", r"except", r"avoid", r"other than", r"(?:mat|nahi|nahin|nhi) (?:aana|bhejna)", r"(?:मत|नहीं) (?:आना|भेजना)",
+)  # fmt: skip
+_NOT_THEN = words(  # about the time before it, or else the one that follows
+    r"(?:no ?body|no ?one)(?: (?:is|will|be|are|at|there|home|available))*", r"(?:not|won'?t|isn'?t|never)(?: (?:be|at|going|to|a|very))* (?:home|available|possible|free|there|good|ok|okay|fine|convenient)(?: for me)?",
+    r"(?:can'?t|cannot|won'?t)(?: (?:be|able|to|do|make|take|receive|collect|come|work|it))*", r"(?:doesn'?t|don'?t|does not) (?:suit|work)(?: for)?(?: me| us)?", r"(?:am|i'?m|be) (?:out(?! for)|away|busy|travell?ing)(?: of (?:town|station))?",
+    r"(?:bahar|busy) (?:hu|hoon|hun|rahunga|rahungi|rehta hu|rehti hu)", r"(?:बाहर|व्यस्त) (?:हूं|रहूंगा|रहूंगी|रहता हूं|रहती हूं)",
+    r"(?:nahi|nahin|nhi|mat)(?: (?:aana|bhejna|hota|hoti|hote|hoga|hai|hain|hu|hoon|rehta|rahunga|rahungi|rahega|chahiye|chalega|ho|payega|ghar|pe))*", r"(?:नहीं|मत)(?: (?:आना|भेजना|होता|होती|होते|होगा|है|हैं|हूं|रहता|रहूंगा|रहूंगी|रहेगा|चाहिए|चलेगा|हो|पाएगा))*",
+    r"(?:vara |anuppa |irukka )?(?:vendam|vendaam|venam|venaam|illai?|mudiyadh?u|mudiyathu|maatt?\w+|varaa?dh?ee?nga)", r"(?:வர |அனுப்ப |இருக்க )?(?:வேண்டாம்|வேணாம்|இல்ல|முடியாது|மாட்ட|வராதீ|அனுப்பாதீ)", r"ke alawa", r"के अलावा", r"தவிர",
+)  # fmt: skip
+_NOT_HERE = words(r"koi", r"ghar", r"mat", r"कोई", r"घर", r"मत", r"யாரும்?", r"வீட்", r"yaarum", r"veetla", r"no ?body", r"no ?one", r"\w+'t", r"not", r"am", r"i'?m", r"be")  # fmt: skip
+_OTHER_THING = words(r"cash", r"paise", r"upi", r"online", r"card", r"cod", r"calls?", r"phone", r"messages?", r"pata", r"कैश", r"पैसे", r"ऑनलाइन", r"कॉल", r"फोन", r"पता", r"காசு", r"பணம்", r"போன்", r"kaasu", r"panam")  # fmt: skip
+_ASKS = words(r"come", r"deliver", r"send", r"bring", r"fine", r"ok(?:ay)?", r"better", r"aana", r"aao", r"aa jao", r"bhej\w*", r"theek", r"thik", r"chalega", r"आना", r"आओ", r"आइए", r"भेज\S*", r"ठीक", r"வாங்க", r"வரவும்", r"அனுப்பு", r"vaanga", r"anupp?unga")  # fmt: skip
+_ASKS_AFTER = words(r"is (?:fine|ok|okay|better|good)", r"aana", r"aao", r"aa jao", r"bhej\w*", r"theek", r"आना", r"आओ", r"आइए", r"भेज\S*", r"ठीक", r"வாங்க", r"வரவும்", r"vaanga")  # fmt: skip
+_LINKS = re.compile(r"\s*(?:(?:ko|me|mein|ke|ki|the|in|on|at|for|la|को|में|के|की)(?:\s+|$))*")
+
+
+def _rule_out(c: str) -> tuple[str, set[bool], list[str]]:
+    """One part of a message without the times it rules out, what kind went (day = True,
+    time of day = False), and the refusals that were only about a time ("subah nahi chahiye")."""
+    days = (_IN_DAYS, _DATE_WORD, _DATE_TH, *(p for p, _ in _DAY_WORDS), *_WEEKDAY_RE)
+    slots = (*(p for p, _ in _SLOT_WORDS), _CLOCK, _CLOCK_BARE)
+    found: list[tuple[int, int, bool]] = []
+    for patterns, is_day in ((days, True), (slots, False)):
+        for m in (m for p in patterns for m in p.finditer(c)):
+            if all(m.end() <= s or m.start() >= e for s, e, _ in found):
+                found.append((*m.span(), is_day))
+    found.sort()
+    gone, cut, refusals = set(), [], []
+    for pattern in (_NOT_THEN, _NOT_NEXT):
+        for m in pattern.finditer(c):
+            if any(m.start() < e and m.end() > s for s, e in cut):
+                continue
+            before = next((x for x in reversed(found) if x[1] <= m.start()), None)
+            after = next((x for x in found if x[0] >= m.end()), None)
+            if after:
+                asked = _ASKS_AFTER.match(c, _LINKS.match(c, after[1]).end())
+                if asked or not _LINKS.fullmatch(c[m.end() : after[0]]):
+                    after = None
+            hit = None
+            if pattern is _NOT_NEXT:
+                # "No tomorrow evening" is an answer; "no morning" alone is not.
+                hit = after if after and (m[0] != "no" or not c[after[1] :].strip()) else None
+            elif not _OTHER_THING.search(c[before[1] if before else 0 : m.end()]):
+                if before and not _ASKS.search(c[before[1] : m.start()]):
+                    hit = before
+                    if after and before[2] and not after[2]:
+                        hit = after  # "tomorrow I won't be home in the morning"
+                elif _NOT_HERE.search(c[: m.end()]):  # not a bare "nahi": "nahi, subah"
+                    hit = after
+            if hit:
+                gone.add(hit[2])
+                cut += [hit[:2], m.span()]
+                if _LINKS.fullmatch(c[min(hit[1], m.end()) : max(hit[0], m.start())]):
+                    refusals.append(c[min(hit[0], m.start()) : max(hit[1], m.end())])
+    left = "".join(" " if any(s <= i < e for s, e in cut) else ch for i, ch in enumerate(c))
+    return left, gone, refusals
 
 
 def _find_day(t: str, today: date) -> int | None:
@@ -313,18 +367,26 @@ def find_when(text: str, today: date) -> tuple[int | None, Slot | None]:
 
 
 def _current(text: str) -> str:
-    """The parts of the message that are a request, not a story about the past."""
-    t = _GREETING.sub(" ", norm(text))
-    without_no = _NOT_THAT_DAY.sub(" ", t)
+    return _read_times(text)[0]
+
+
+def _read_times(text: str) -> tuple[str, set[bool], list[str]]:
+    """The parts that are a request, not a story about the past or a time they rule out."""
+    t = _HARMLESS.sub(" ", _GREETING.sub(" ", norm(text)))
+    t = re.sub(r"(?<!\w)(ghar|office) par(?!\w)", r"\1 pe", t)  # not "par" = but
     # "Kal ghar pe nahi tha, parso bhejo": a day in a past-tense part is not a request.
-    clauses = [c for c in re.split(r"[,.;!?\u0964\n]| but | lekin | par | so | isliye | to please ", without_no) if c.strip()]  # fmt: skip
+    clauses = [c for c in re.split(r"[,.;!?\u0964\n]| but | lekin | par | so | isliye | to please ", t) if c.strip()]  # fmt: skip
     clauses = [_PAST_START.sub(" ", c) for c in clauses]
-    return " , ".join(c for c in clauses if not _PAST.search(c))
+    read = [_rule_out(c) for c in clauses if not _PAST.search(c)]
+    gone = {kind for _, kinds, _ in read for kind in kinds}
+    return " , ".join(c for c, _, _ in read), gone, [r for _, _, rs in read for r in rs]
 
 
 def leaves_words_over(text: str) -> bool:
     """True when a message says clearly more than the day or time the rules can read."""
-    rest = _current(text)
+    rest, gone, _ = _read_times(text)
+    if gone:
+        return False  # ask them: a guess could be the very time they ruled out
     for pattern in (_IN_DAYS, _DATE_WORD, *(p for p, _ in _DAY_WORDS), *_WEEKDAY_RE,
                     *(p for p, _ in _SLOT_WORDS), _WANTS, _YES):  # fmt: skip
         rest = pattern.sub(" ", rest)
@@ -366,6 +428,9 @@ def read(text: str, today: date, expecting: frozenset[str] = frozenset()) -> Int
     starts = bool(yes_word) and not re.search(r"\w", _FILLER.sub(" ", t[: yes_word.start()]))
     yes = emoji_yes or starts or (bool(yes_word) and _only(_YES, t, 1))
     yes = yes and not said_no and not _BUT.search(t) and "?" not in t
+    _, gone, refusals = _read_times(text)
+    if (False in gone and slot is None) or (True in gone and day is None):
+        yes = False  # "ok but not in the morning" is not a yes to the morning
     if yes and not parts.found_any and _only(_YES, t):
         return Intent(action="confirm", yes=True)
     if parts.is_strong or (expecting and parts.found_any and day is None and slot is None):
@@ -373,6 +438,8 @@ def read(text: str, today: date, expecting: frozenset[str] = frozenset()) -> Int
 
     keep = bool(_DONT_CANCEL.search(t))
     plain = _NO_CALL.sub(" ", _DONT_CANCEL.sub(" ", t))
+    for phrase in refusals:  # "kaalaila vendam" refuses the morning, not the parcel
+        plain = plain.replace(phrase, " ")
     wants = keep or bool(_WANTS.search(_RTO.sub(" ", t)))
 
     if _SOMEONE_ORDERED.search(t) and not _RTO.search(plain):
@@ -404,6 +471,8 @@ def read(text: str, today: date, expecting: frozenset[str] = frozenset()) -> Int
         return Intent(action="address_update")
     if said_no and _only(_NO, t, 2):
         return Intent(action="deny")
+    if gone:  # only a time they do not want: ask for one they do
+        return Intent(action="wants_parcel")
     if wants:
         return Intent(action="wants_parcel", yes=yes)
     if _THANKS.search(t):

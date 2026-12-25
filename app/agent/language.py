@@ -166,6 +166,24 @@ _ENGLISH = words(
 _ROMAN_TAMIL = words("naalai|nalaiku|naalaikku|vendam|venam|illai|venum|anuppunga|vaanga|irukku")
 
 
+# Also English words or names: one alone never switches the language.
+_SOFT_HINGLISH = words(
+    "main|mai|mein|do|log|band|se|mat|han|haa|ka|ki|ke|ko|hu|ji|aa|kar|tum|tha|thi|bol|bhai|bhaiya"
+)
+_NAMES = words("ghar|mera|meri|diya|liya|raha|wala|aap|sahi")  # "Apna Ghar Society"
+_SOFT_ENGLISH = words(  # used in an address by everyone: "near the temple"
+    "near|and|the|in|at|to|no|for|address|day|delivery|order|morning|evening|it|i|me|after"
+)
+_MAIN_ROAD = words(
+    r"main (?:road|rd|street|st|gate|door|entrance|market|bazaa?r|chowk|cross|building)"
+)
+_PLACE = words(
+    r"road|rd|street|st|lane|gali|nagar|colony|society|apartments?|flat|floor|house|building"
+    r"|towers?|heights|residency|enclave|vihar|sector|phase|block|plot|mandir|temple|hospital"
+    r"|school|bank|atm|park|complex|chowk|market|marg|layout|cross|pharmacy|mall|hall|\d{6}"
+)
+
+
 def first_language(preferred: str | None, city: str) -> Lang:
     if preferred in LANGS:
         return preferred
@@ -181,11 +199,25 @@ def detect(text: str, current: Lang) -> Lang:
     t = norm(text)
     if _ROMAN_TAMIL.search(t):
         return "ta"
-    hinglish, english = len(_HINGLISH.findall(t)), len(_ENGLISH.findall(t))
-    # "do", "main" and "to" exist in both; the side with more words wins.
+    t = _MAIN_ROAD.sub(" ", t)  # not "main" = I
+    hinglish = len(_HINGLISH.findall(t)) if _really_hinglish(t) else 0
+    found = _ENGLISH.findall(t)
+    english = len(found)
+    # "do" and "to" exist in both; the side with more words wins.
     if hinglish > english or (hinglish and hinglish == english and current == "hinglish"):
         return "hinglish"
-    if english > hinglish and (english >= 2 or current != "hinglish"):
-        # One stray English word ("Yes", "please") does not switch a Hindi/Tamil customer.
-        return "en" if english >= 2 or current == "en" else current
-    return current
+    only_address = _PLACE.search(t) and all(_SOFT_ENGLISH.fullmatch(w) for w in found)
+    # One stray English word ("Yes", "please") does not switch a Hindi/Tamil customer.
+    return "en" if english > hinglish and english >= 2 and not only_address else current
+
+
+def _really_hinglish(t: str) -> bool:
+    """One clear Hinglish word, or two doubtful ones in the same part of the message."""
+    for part in re.split(r"[,.;!?\n]", t):
+        found = set(_HINGLISH.findall(part))
+        doubtful = {w for w in found if _SOFT_HINGLISH.fullmatch(w)}
+        if _PLACE.search(part):
+            doubtful |= {w for w in found if _NAMES.fullmatch(w)}
+        if found - doubtful or len(doubtful) >= 2:
+            return True
+    return False

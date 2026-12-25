@@ -6,6 +6,7 @@ import pytest
 
 from app import service
 from app.agent import address, rules
+from app.agent.language import detect
 from app.safety.mask import mask_text
 
 TODAY = date(2026, 12, 23)
@@ -298,3 +299,84 @@ def test_number_and_street_in_two_messages(chat, first, second, line1):
 def test_a_tidied_address_is_still_fully_masked(text, private):
     masked = mask_text(address.hide(text, address.parse(text, ALL)))
     assert not [word for word in private.split() if word in masked], masked
+
+
+@pytest.mark.parametrize("current", ["en", "hinglish", "hi", "ta"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Flat 1104, Prestige Heights, Main Road, right behind Apollo Pharmacy, 400050",
+        "12, Apna Ghar Society, near the temple, 400050",
+        "main gate",
+        "do",
+    ],
+)
+def test_an_address_or_one_doubtful_word_does_not_change_the_language(text, current):
+    assert detect(text, current) == current
+
+
+@pytest.mark.parametrize(
+    "text, current, wanted",
+    [
+        ("main ghar par hu", "en", "hinglish"),
+        ("kal aana", "en", "hinglish"),
+        ("kar do", "en", "hinglish"),
+        ("please come tomorrow", "hinglish", "en"),
+        ("thanks bhai", "en", "en"),
+        ("naalaikku vaanga", "en", "ta"),
+    ],
+)
+def test_real_messages_still_switch_the_language(text, current, wanted):
+    assert detect(text, current) == wanted
+
+
+MONDAY = date(2026, 12, 21)
+
+
+@pytest.mark.parametrize(
+    "text, day, slot",
+    [
+        ("not in the morning, evening please", None, "evening"),
+        ("evening not morning", None, "evening"),
+        ("not in the morning", None, None),
+        ("tomorrow but not in the morning", 1, None),
+        ("don't come in the morning come in the evening", None, "evening"),
+        ("nobody is home in the morning so come in the evening", None, "evening"),
+        ("tomorrow I'm out, come Monday", 7, None),
+        ("tomorrow I won't be home in the morning", 1, None),
+        ("morning doesn't work for me, afternoon is fine", None, "afternoon"),
+        ("ghar ke andar koi nahi hota subah, shaam ko aana", None, "evening"),
+        ("subah koi nahi hota shaam ko aana", None, "evening"),
+        ("shaam ko aana, subah nahi", None, "evening"),
+        ("mat aana subah", None, None),
+        ("subah ghar par koi nahi hota", None, None),
+        ("kal subah nahi, shaam ko aana", 1, "evening"),
+        ("kal main bahar hu, aaj shaam ko bhejo", 0, "evening"),
+        ("सुबह नहीं", None, None),
+        ("शाम को आना, सुबह मत आना", None, "evening"),
+        ("घर पर कोई नहीं होता सुबह, शाम को आइए", None, "evening"),
+        ("morning la vendam", None, None),
+        ("காலையில் வேண்டாம், மாலையில் வாங்க", None, "evening"),
+        ("வீட்ல யாரும் இல்ல காலையில, மாலை வாங்க", None, "evening"),
+        ("நாளைக்கு முடியாது, இன்று மாலை வாங்க", 0, "evening"),
+        # a "no" about something else
+        ("why don't you come in the morning", None, "morning"),
+        ("no, morning", None, "morning"),
+        ("nahi, subah aana", None, "morning"),
+        ("nahi subah aana", None, "morning"),
+        ("नहीं, सुबह आना", None, "morning"),
+        ("இல்ல, காலையில வாங்க", None, "morning"),
+        ("tomorrow morning no problem", 1, "morning"),
+        ("kal subah aana call mat karna", 1, "morning"),
+        ("don't come before evening", None, "evening"),
+        ("no UPI tomorrow evening cash", 1, "evening"),
+    ],
+)
+def test_a_time_they_rule_out_is_not_the_time_they_want(text, day, slot):
+    assert rules.find_when(text, MONDAY) == (day, slot)
+
+
+def test_refusing_a_time_is_not_refusing_the_parcel():
+    assert action("morning la vendam") not in ("rto", "reattempt")
+    assert action("parcel vendam") == "rto"
+    assert not rules.read("ok but not in the morning", MONDAY).yes
