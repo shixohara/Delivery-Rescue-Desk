@@ -87,7 +87,10 @@ def read(
 ) -> Intent:
     intent = rules.read(text, today, expecting, asked, asked_time)
     if intent.action == "unclear":
-        return _ask_ai(masked, today, last_question, conversation_id) or intent
+        answer = _ask_ai(masked, today, last_question, conversation_id)
+        if answer and answer.action == "opt_out" and rules.not_a_stop(text):
+            return intent  # "don't call, message me": a STOP is final, so the rules win here
+        return answer or intent
     if _half_read(intent) and rules.leaves_words_over(text):
         answer = _ask_ai(masked, today, last_question, conversation_id, GAP_TIMEOUT_S)
         return _fill_gap(intent, answer)

@@ -753,6 +753,11 @@ def _count(rest: str) -> int:
     return sum(bool(re.search(r"[\w|]", w)) for w in _SPLIT.split(rest))
 
 
+def not_a_stop(text: str) -> bool:
+    """It sounds like a STOP but only says how to reach them, or names a bus stop."""
+    return bool(_NOT_OPT_OUT.search(norm(text)))
+
+
 def read(
     text: str,
     today: date,

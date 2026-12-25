@@ -5,9 +5,9 @@ from datetime import UTC, date, datetime
 import pytest
 
 from app import clock, service
-from app.agent import replies, rules
+from app.agent import interpret, replies, rules
 from app.db import session
-from app.domain import LANGS
+from app.domain import LANGS, Intent
 from app.ledger.models import Conversation
 from app.safety.promise_guard import breaks_promise_rule
 from app.web import queries
@@ -360,6 +360,16 @@ def test_a_short_answer_then_the_same_question(chat, lang):
     assert chat.now.state["pending"] == pending and chat.writes == []
     chat.say("yes")
     assert [a for a, _ in chat.writes] == ["reattempt"]
+
+
+def test_the_ai_cannot_turn_message_me_into_a_stop(chat, env):
+    answer = Intent(action="opt_out", source="ai")
+    env.setattr(interpret, "_ask_ai", lambda *a: answer)
+    chat.start()
+    chat.say("don't call me, message me")
+    assert chat.now.status == "active" and chat.writes == []
+    chat.say("please let me be")  # its reading of anything else still counts
+    assert chat.now.status == "opted_out"
 
 
 def test_we_never_guess_an_amount(chat):
