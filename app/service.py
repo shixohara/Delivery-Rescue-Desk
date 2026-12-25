@@ -393,6 +393,7 @@ def _handle(conversation_id: str, text: str) -> list[str]:
         ctx.now.date(),
         last_question=question,
         expecting=expecting,
+        asked=" ".join(str(v) for v in pending["payload"].values()) if pending else "",
         conversation_id=conversation_id,
     )
     timeline.add(

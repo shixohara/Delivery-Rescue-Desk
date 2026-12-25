@@ -148,9 +148,67 @@ _YES = words(
     r"y+e+s+", r"yess*", r"yep", r"yup", r"yeah?", r"ya+", r"y", r"sure", r"ok(?:ay|ie|ey)?", r"k", r"kk", r"correct", r"right", r"confirm(?:ed)?", r"done", r"perfect", r"fine", r"go ahead", r"book it", r"proceed", r"absolutely", r"exactly", r"great", r"good", r"works(?: for me)?", r"agreed",
     r"ha+n*", r"haa+n*", r"hanji", r"haanji", r"ji", r"ji haa?n?", r"sahi(?: hai)?", r"theek(?: hai)?", r"thee?k(?: h| hai)?", r"tik(?: hai)?", r"bilkul", r"kar ?do", r"krdo", r"kr do", r"ho jayega", r"chalega", r"pakka", r"zaroor", r"accha", r"acha", r"badhiya",
     r"हां", r"हा", r"जी", r"सही(?: है)?", r"ठीक(?: है)?", r"बिल्कुल", r"बिलकुल", r"कर (?:दो|दीजिए|दें)", r"ओके", r"पक्का", r"जरूर", r"चलेगा", r"अच्छा",
-    r"ஆம்", r"ஆமா", r"சரி", r"ஓகே", r"ஓக்கே", r"நிச்சயமா", r"கண்டிப்பா", r"பண்ணுங்க", r"செய்யுங்கள்", r"உறுதி", r"a+ma+m?", r"sari(?:nga)?",
+    r"ஆம்", r"ஆமா", r"சரி", r"ஓகே", r"ஓக்கே", r"நிச்சயமா", r"கண்டிப்பா", r"பண்ணுங்க", r"செய்யுங்கள்", r"உறுதி", r"a+ma+m?", r"a+ma+nga", r"sari(?:nga)?", r"alright", r"all right", r"ok+a*y+", r"ok+", r"கரெக்ட்",
 )  # fmt: skip
 _YES_EMOJI = re.compile("[\U0001f44d\u2705\U0001f44c\u2714\U0001f197]")
+# A yes books something, so it has to be clear: a yes word and nothing we don't expect beside it.
+# "hmm" is not one. These words may stand next to a yes without making it less of a yes.
+_HMM = words(r"hm+", r"mm+", r"oh", r"ah")
+_BESIDE_YES = words(
+    r"(?:kar|kr) ?do", r"that'?s (?:it|all|the one|my \w+)", r"this is my \w+", r"i'?m (?:sure|ok(?:ay)?|fine|good)",
+    r"(?:thanks|thank ?(?:you|u)|thn?x|ty)(?: (?:so|very) much| a lot)?", r"dhanyava?a?d", r"shukriya", r"धन्यवाद", r"शुक्रिया", r"நன்றி", r"nandri", r"welcome", r"of course", r"definitely", r"sounds", r"looks", r"confirmed?", r"(?:i|we)(?:'ll| will| am|'m)(?: be)? (?:home|there|available|at home|free)", r"i (?:said|confirm|agree)", r"that'?s", r"it'?s", r"its", r"for (?:me|us)", r"with (?:me|us)", r"works?", r"and", r"then", r"my", r"same(?: (?:day|time|slot))?", r"at", r"on", r"in the", r"of", r"will do", r"you can", r"ma'?am", r"bro\w*", r"dear", r"team",
+    r"(?:please |pls |plz )?(?:send|deliver|bring|book|schedule|do|come)(?: (?:it|this|that|the|my|parcel|order|package))*", r"booking", r"delivery", r"order", r"parcel", 
+    r"(?:book|deliver|delivery|confirm) (?:kar|kr) ?(?:do|dijiye|den|dein|lo)", r"kar ?(?:dijiye|den|dein|lo)", r"(?:bhej|la|le aa|aa) ?(?:do|dijiye|dena|o|jao|jaiye|jana)", r"bhejo", r"bhejiye", r"aa ?jao", r"yahi", r"wahi", r"ko", r"ke", r"liye", r"pe", r"hi", r"ye", r"yeh", r"woh?", r"mujhe", r"sab", r"h(?:ai|ain|e)", r"ghar pe (?:rahunga|rahungi|hu|hoon|hun)",
+    r"(?:बुक|डिलीवर|डिलीवरी|कन्फर्म) (?:कर|करो|करें)(?: (?:दो|दीजिए|दें))?", r"(?:भेज|ला|ले आ|आ) ?(?:दो|दीजिए|दीजिये|दें|देना|ओ|जाओ|जाइए)", r"भेजो", r"भेजिए", r"आइए", r"जी", r"को", r"में", r"के", r"लिए", r"यह", r"वही", r"ये", r"सब", r"मुझे", r"मैडम", r"घर पर (?:रहूंगा|रहूंगी|हूं)",
+    r"அனுப்பு\S*", r"அனுப்பலாம்", r"கொண்டு வா\S*", r"வாங்க", r"வரலாம்", r"பதிவு", r"பண்ண\S*", r"செய்ய\S*", r"செய்து", r"அது", r"இது", r"அந்த", r"சார்", r"அண்ணா", r"மேடம்", r"anupp?unga\w*", r"pannunga\w*", r"panni\w*", r"vaanga", r"dhan", r"than", r"sir", r"anna", r"adhu", r"ok",
+    r"(?:the )?(?:right|correct) one", r"changes?d? it", r"delivered?", r"you(?:'re|r| are)", r"i'?m sure", r"for sure", r"thing", r"alright", r"all right", r"ok+a*y*", r"okey", r"dokey", r"100", r"%", r"can take it", r"will collect it", r"(?:someone|somebody|my \w+) will be (?:home|there)", r"was", r"were", r"has been", r"now correct", r"both", r"there", r"here", r"put", r"use(?: (?:it|this|that))?", r"note(?: it| this)?(?: down)?", r"matches", r"written correctly", r"i think so", r"by me", r"from my side", r"understood", r"got it",
+    r"bhejwa do", r"bhijwa do", r"le aana", r"kar ?dena", r"rahega", r"rahunga", r"rahungi", r"time", r"likh(?:a|o|e|i)", r"likh (?:lo|do|lijiye)", r"note kar(?:o| lo| lijiye)", r"daal do", r"yahan", r"yaha", r"bhej\w*", r"hoga", r"hogi", r"hain", r"tha", r"mere?", r"hamara", r"apka", r"aapne", r"diya", r"poori", r"bol(?:a|i) (?:hai|tha)", r"bilkul", r"ek ?dam", r"samajh gaya", r"jaisa", r"waisa", r"waise", r"hi hai", r"isi", r"isko", r"ise", r"is", r"us", r"par", r"pr",
+    r"ले आ(?:इए|ना)", r"रहेगा", r"रहूंगा", r"रहूंगी", r"हो जाएगा", r"मेरा", r"मेरे", r"मेरी", r"हमारा", r"इसी", r"इस", r"नोट", r"लिख(?:ा|ो| लो| लीजिए| दीजिए)", r"डाल दो", r"पूरा", r"घर", r"यहीं", r"यहां", r"थैंक यू", r"थैंक्स", r"आपने", r"भी", r"दीजिए", r"दो", r"राइट", r"करेक्ट", r"यस",
+    r"அதான்", r"புக்", r"போதும்", r"வசதி", r"இருக்கும்", r"அனுப்பவும்", r"என்", r"என்னோட", r"எங்க", r"எழுதி", r"நோட்", r"இங்க", r"தேங்க்ஸ்", r"யெஸ்", r"ரைட்", r"குறித்து", r"வெச்சு", r"முழு", r"பரவாயில்ல", r"ஆகட்டும்", r"மட்டும்",
+    r"athu", r"adhan", r"athan", r"anupidunga", r"anuppidunga", r"kondu", r"en", r"ennoda", r"podhum", r"vechukonga", 
+    r"kindly", r"final(?:ised|ized|ise|ize)?", r"proceed", r"super", r"nice", r"cool", r"deal", r"true", r"exact(?:ly)?", r"totally", r"noted", r"everything", r"every ?thing", r"details?", r"info(?:rmation)?", r"let'?s", r"lets", r"lock", r"would be", r"will be", r"be", r"am sure", r"am ok(?:ay)?", r"so", r"very", r"just", r"also", r"only", r"are", r"as", r"you (?:may|can|could)", r"100 ?%?", r"the needful", r"one", r"for it", r"am", r"i (?:do|want|need)(?: (?:it|that|this|the parcel|my parcel|the order|my order))?", r"i'?ll take it", r"will take it", r"take it", r"i will pay(?: online)?", r"we", r"a",
+    r"karo", r"kare?n", r"karna", r"kijiye(?:ga)?", r"kariye", r"karwa do", r"kara do", r"karwa dijiye", r"laga do", r"bana do", r"rakho", r"rakh do", r"ekdum", r"bas", r"wahi", r"vahi", r"yehi", r"ab", r"aap", r"aapka", r"apna", r"ka", r"ki", r"se", r"hum", r"main", r"ha", r"didi", r"uncle", r"aunty", r"beta", r"dada", r"final hai", r"poora", r"pura", r"likha hai", r"lena hai", r"le (?:lunga|lungi|lenge)", r"chahiye", r"mil jaunga", r"mil jaungi",
+    r"करो", r"करें", r"कीजिए", r"करिए", r"करना", r"करवा (?:दो|दीजिए)", r"एकदम", r"बस", r"फाइनल", r"कन्फर्म", r"बुक", r"है", r"हैं", r"हो", r"आप", r"मैं", r"अब", r"और", r"तो", r"का", r"की", r"से", r"सब कुछ", r"चाहिए", r"दीदी", r"अंकल", r"ले (?:लूंगा|लूंगी|लेंगे)", r"भेज दीजिएगा", r"आ जाइएगा",
+    r"எல்லா", r"அப்படியே", r"தான்", r"கரெக்ட்", r"இதே", r"அதுவே", r"ரொம்ப", r"நல்ல", r"நன்று", r"குடுங்க", r"கொடுங்க", r"போடு", r"போட", r"விடுங்க", r"ஃபைனல்", r"கன்ஃபார்ம்", r"வேணும்", r"வேண்டும்", r"வந்து", r"நான்", r"எனக்கு", r"அண்ணே", r"தம்பி", r"அக்கா", r"நீங்க", r"இருக்க", r"உள்ள", 
+    r"nga", r"da", r"ma", r"pa", r"thambi", r"akka", r"ellam", r"adhe", r"athe", r"ithu", r"idhu", r"super", r"romba", r"nalla", r"podunga", r"kudunga", r"venum", r"vandhudunga", r"varalam", r"irukku", r"iruku", r"correct(?:u|ah|aa)?",
+    r"jaldi(?: se)?", r"soon", r"quick(?:ly)?", r"fast", r"asap", r"जल्दी(?: से)?", r"சீக்கிர", r"seekk?iram\w*", r"cor+e?ct", r"crct\w*", r"cor+ect\w*", r"r[iy]te?", r"tq", r"tks", r"th[na]?x", r"tnx", r"mam", r"dude", r"mate", r"man", r"spot on", r"you got it", r"fixed", r"finally", r"right", r"too", r"actually", r"well", r"um+", r"please?", r"plea?se?", r"plzz*", r"hua", r"gaya", r"ho gaya", r"हो गया", r"thats?",
+)  # fmt: skip
+# "Now" is a wish for today ("right now please"), unless it says the details are now right.
+_WANTS_NOW = words(
+    r"right now(?! (?:it|that|all))", r"(?<!correct\x20)(?<!fine\x20)(?<!good\x20)(?<!perfect\x20)now(?! (?:it|that|thats|this|all|correct|right|ok|okay|fine|good|perfect|done))",
+    r"abhi(?! (?:sahi|theek|thik|ok|correct))", r"अभी(?! (?:सही|ठीक))", r"(?!(?:இப்போ|இப்ப)\S* (?:சரி|ஓகே|கரெக்ட்|correct|ok))(?:இப்போ|இப்ப)", r"ippo(?! (?:correct|sari|seri|ok))",
+)  # fmt: skip
+# Words that go with a yes to one question only: "yes, return" must never book a delivery.
+_YES_TO: dict[tuple[str, ...], re.Pattern[str]] = {
+    ("rto",): words(
+        r"(?:return|send|take|cancel)(?:ed|ing)?(?: (?:it|this|that|the|my|order|parcel|package))*(?: back)?", r"back", r"return (?:kar|kr|karo|karna)\w*", r"(?:wapas|vapas|vapis|wapis)", r"(?:le|lo) ?(?:jao|jaiye|jaao|lo)", r"cancel", r"refuse", r"pick ?up", r"collect", r"reverse", r"no need",
+        r"रिटर्न", r"वापस", r"वापिस", r"कैंसिल", r"ले ?(?:जाओ|जाइए|लो)", r"ரிட்டர்ன்", r"திரும்ப", r"திருப்பி", r"எடுத்து", r"கேன்சல்", r"thiruppi", r"thirumba", r"eduthu\w*", r"edukk?onga",
+    ),
+    ("address_update",): words(
+        r"new (?:address|one|details?)", r"update(?:d)?", r"save(?:d)?", r"saving", r"pin ?code", r"pin", r"landmark", r"house", r"number", r"no", r"nay[ae] (?:address|pata|wala)", r"pata", r"naya", r"update", r"नया(?: पता)?", r"नए", r"सेव", r"अपडेट", r"पते", r"पता", r"पिनकोड", r"लैंडमार्क", r"एड्रेस", r"புது", r"புதிய", r"அட்ரஸ்", r"முகவரி", r"பின்கோடு", r"சேவ்", r"சேமி", r"அப்டேட்", r"வீடு", r"வீட்டு", r"pudhu", r"puthu", r"veedu", r"save", r"written", r"வைங்க", r"address", r"(?:my |the |full |correct |right )+address", r"note(?: it)?(?: down)?", r"घर का", r"वाला", r"wala", r"wali",
+    ),
+    ("prepaid",): words(r"the link", r"link", r"लिंक", r"லிங்க்", r"online", r"pay(?:ment)?", r"upi"),
+    ("prepaid", "address_update"): words(
+        r"மாத்த", r"மாத்தி", r"மாத்து", r"maath?[iu]\w*", r"switch(?: it)?", r"convert(?: it)?", r"to online",
+    ),
+}  # fmt: skip
+# Words nobody uses for "ok" or "good": they always mean yes.
+_PLAIN_YES = words(
+    r"y+e+s+", r"yep", r"yup", r"yeah?", r"ha+n*", r"ha+n ?ji", r"ji ha+n?", r"bilkul", r"हां", r"हा", r"जी हां", r"बिल्कुल", r"ஆம்", r"ஆமா", r"a+ma+m?", r"a+ma+nga",
+)  # fmt: skip
+_CORRECT = words(
+    r"correct", r"right", r"perfect", r"confirm(?:ed)?", r"sahi", r"theek", r"thik", r"pakka", r"सही", r"ठीक", r"पक्का", r"சரி", r"கரெக்ட்", r"உறுதி", r"sari", r"seri",
+)  # fmt: skip
+# A doubt, a question, a condition or a new wish: never a clear yes, whatever is beside it.
+_DOUBT = words(
+    r"if", r"unless", r"until", r"till", r"when", r"who", r"what", r"why", r"how", r"which", r"where", r"later", r"think\w*", r"see", r"check\w*", r"ask\w*", r"tell", r"call\w*", r"phone", r"ring", r"before", r"after", r"not", r"\w+n't", r"cant", r"wont", r"dont", r"never", r"other", r"another", r"different", r"else", r"office", r"work", r"neighbou?r\w*", r"guard", r"security", r"gate", r"shop", r"cancel\w*", r"return\w*", r"moved", r"shifted", r"changed?", r"out", r"away", r"busy", r"maybe", r"first", r"address", r"discount", r"free", r"refund",
+    r"agar", r"kaun\w*", r"kya", r"kab", r"kaise", r"kahan?", r"kitn\w*", r"kyu\w*", r"bol\w*", r"bata\w*", r"baad", r"bad", r"pehle", r"soch\w*", r"dekh\w*", r"puch\w*", r"padosi", r"dukaan", r"bahar", r"shayad", r"wapas", r"dusr\w*",
+    r"अगर", r"कौन\S*", r"क्या", r"कब", r"कैसे", r"कहां", r"कितन\S*", r"क्यों", r"बोल\S*", r"बता\S*", r"बाद", r"पहले", r"सोच\S*", r"देख\S*", r"पूछ\S*", r"कॉल", r"फोन", r"ऑफिस", r"पड़ोसी", r"गार्ड", r"बाहर", r"शायद", r"वापस", r"दूसर\S*",
+    r"யார்", r"என்ன", r"எப்ப", r"எப்படி", r"எங்கே", r"எவ்வளவு", r"ஏன்", r"சொல்", r"அப்புறம்", r"பிறகு", r"முன்னா", r"யோசி", r"பாக்க", r"பார்க்க", r"கேட்", r"கால்", r"போன்", r"ஆபீஸ்", r"பக்கத்து", r"வெளிய", r"திருப்பி", r"திரும்ப", r"வேற",
+    r"yaar\w*", r"enna", r"epp?o\w*", r"epp?adi", r"enga", r"evlo", r"yen", r"sol\w*", r"appu?ram", r"apparam", r"munnadi", r"yosi\w*", r"paak\w*", r"paar\w*", r"kekk?\w*", r"veliya", r"vera", r"pakkath\w*",
+)  # fmt: skip
+_SPLIT = re.compile(r"[\s,.;:!\u0964_-]+")
+_NO_EMOJI = re.compile("[\U0001f44e\u274c\U0001f914\u2753\U0001f621\U0001f620]")
 _NO = words(
     r"no+", r"nope", r"nah+", r"not? (?:correct|right|ok|okay|this|that)", r"wrong", r"incorrect", r"nahi+n?", r"nhi", r"nai", r"na", r"galat", r"change", r"badal\w*", r"wait", r"ruko", r"mat(?: \w+)?",
     r"नहीं", r"ना", r"गलत", r"बदल\S*", r"मत", r"रुको", r"இல்ல", r"தப்பு", r"தவறு", r"மாற்ற", r"illai?",
@@ -438,12 +496,66 @@ def _only(pattern: re.Pattern[str], t: str, spare_words: int = 0) -> bool:
     )
 
 
-def read(text: str, today: date, expecting: frozenset[str] = frozenset()) -> Intent:
-    """Turn one message into an intent. `expecting` = address parts we just asked for."""
+def _clear_yes(text: str, t: str, asked: str) -> tuple[bool, tuple[str, ...]]:
+    """Only this may book. When in doubt it says no, and we ask the customer again.
+
+    Returns (clear for any question, the actions it is clear for). "Yes, return it" is a yes
+    to a return and to nothing else. `asked` = the details in our question: "yes, flat 12" only
+    repeats them.
+    """
+    if "?" in t or _NO_EMOJI.search(text) or _NO.search(t) or _BUT.search(t):
+        return False, ()
+    rest = _WANTS_NOW.sub(" | ", _GREETING.sub(" ", t))  # a mark that nothing below removes
+    rest = _HMM.sub(" ", rest)
+    known = set(_SPLIT.split(norm(asked))) - {""}
+    rest = " ".join(w for w in _SPLIT.split(rest) if w not in known)
+    if not (_YES_EMOJI.search(text) or _YES.search(rest)):
+        return False, ()
+    if _agrees(rest, rest):
+        return True, ()
+    return False, tuple(
+        a for acts, p in _YES_TO.items() if _agrees(p.sub(" ", rest), rest) for a in acts
+    )
+
+
+def _agrees(rest: str, said: str) -> bool:
+    extra = _left_over(rest)
+    if not extra:
+        return True
+    # "Yes that is right, near the blue door": a plain yes first, and a second sign of agreeing.
+    first = _PLAIN_YES.match(_FILLER.sub(" ", rest).strip())
+    second = _CORRECT.search(said) or _WANTS.search(said)
+    return bool(first and second and extra <= 2 and "|" not in rest and not _DOUBT.search(rest))
+
+
+def _left_over(rest: str) -> int:
+    """How many words there are beside the yes and the details they repeat with it.
+
+    Whether the day or time is the one we asked about is checked later, against the question.
+    """
+    details = (_IN_DAYS, _DATE_WORD, *(p for p, _ in _DAY_WORDS), *_WEEKDAY_RE, _CLOCK,
+               *(p for p, _ in _SLOT_WORDS), _PREPAID)  # fmt: skip
+    for pattern in details:
+        rest = pattern.sub(" ", rest)
+    # Both orders, because one list can cut a phrase of the other in half ("kar do", "i'm sure").
+    first = _FILLER.sub(" ", _BESIDE_YES.sub(" ", _YES.sub(" ", rest)))
+    second = _FILLER.sub(" ", _YES.sub(" ", _BESIDE_YES.sub(" ", rest)))
+    return min(_count(first), _count(second))
+
+
+def _count(rest: str) -> int:
+    return sum(bool(re.search(r"[\w|]", w)) for w in _SPLIT.split(rest))
+
+
+def read(
+    text: str, today: date, expecting: frozenset[str] = frozenset(), asked: str = ""
+) -> Intent:
+    """Turn one message into an intent. `expecting` = address parts we just asked for.
+    `asked` = the details in the question we are waiting on."""
     t = norm(text)
     emoji_yes = bool(_YES_EMOJI.search(text))
     if not re.search(r"\w", t):
-        return Intent(action="confirm" if emoji_yes else "thanks" if "\U0001f64f" in text else "unclear", yes=emoji_yes)  # fmt: skip
+        return Intent(action="confirm" if emoji_yes else "thanks" if "\U0001f64f" in text else "unclear", yes=_clear_yes(text, t, asked)[0])  # fmt: skip
 
     if _OPT_OUT.search(_NOT_OPT_OUT.sub(" ", t)):
         return Intent(action="opt_out")
@@ -475,8 +587,11 @@ def read(text: str, today: date, expecting: frozenset[str] = frozenset()) -> Int
     }
     if any(ruled_out.values()):
         yes = False  # "ok but not in the morning" is not a yes to the morning
+    clear, clear_for = (
+        _clear_yes(text, t, asked) if yes else (False, ())
+    )  # "yes" sorts the message; only a clear one may book
     if yes and not parts.found_any and _only(_YES, t):
-        return Intent(action="confirm", yes=True)
+        return Intent(action="confirm", yes=clear, yes_for=clear_for)
     if parts.is_strong or (expecting and parts.found_any and day is None and slot is None):
         return Intent(action="address_update")
 
@@ -495,24 +610,24 @@ def read(text: str, today: date, expecting: frozenset[str] = frozenset()) -> Int
     if _DISCOUNT.search(t):
         return Intent(action="discount")
     if _NEVER_ORDERED.search(t):
-        return Intent(action="rto", never_ordered=True, yes=yes)
+        return Intent(action="rto", never_ordered=True, yes=clear)
     no_cod = bool(_NO_COD.search(t))  # "I don't want COD" is about paying, not the parcel
     if _RTO.search(_NO_COD.sub(" ", plain)) and not (day is not None and wants):
-        return Intent(action="rto", yes=yes)
+        return Intent(action="rto", yes=clear)
     if no_cod or _PREPAID.search(_CANT_PAY_ONLINE.sub(" ", t)):
-        return Intent(action="prepaid", yes=yes)
+        return Intent(action="prepaid", yes=clear, yes_for=clear_for)
     if _OFF_TOPIC.search(t) and slot is None and not (wants and day is not None):
         return Intent(action="off_topic")
     if in_hours is not None:
         return Intent(action="reattempt", in_hours=in_hours)
     if day is not None or slot is not None:
-        return Intent(action="reattempt", day_offset=day, slot=slot, yes=yes, **ruled_out)
+        return Intent(action="reattempt", day_offset=day, slot=slot, yes=clear, **ruled_out)
     if _HUMAN.search(t):
         return Intent(action="human")
     if _ABUSE.search(t):
         return Intent(action="abuse")
     if yes and _only(_YES, t, 3) and not wants:
-        return Intent(action="confirm", yes=True)
+        return Intent(action="confirm", yes=clear, yes_for=clear_for)
     if parts.talks_about_address:
         return Intent(action="address_update")
     if _LATER.search(_BYE.sub(" ", t)):  # also takes back a time we had offered
@@ -522,9 +637,9 @@ def read(text: str, today: date, expecting: frozenset[str] = frozenset()) -> Int
     if gone:  # only a time they do not want: ask for one they do
         return Intent(action="wants_parcel", **ruled_out)
     if wants:
-        return Intent(action="wants_parcel", yes=yes)
+        return Intent(action="wants_parcel", yes=clear, yes_for=clear_for)
     if _THANKS.search(t):
         return Intent(action="thanks")
     if parts.landmark_guess:
         return Intent(action="address_update")
-    return Intent(action="unclear", yes=yes)
+    return Intent(action="unclear", yes=clear)

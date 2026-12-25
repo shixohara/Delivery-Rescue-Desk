@@ -81,9 +81,10 @@ def read(
     *,
     last_question: str,
     expecting: frozenset[str] = frozenset(),
+    asked: str = "",
     conversation_id: str | None = None,
 ) -> Intent:
-    intent = rules.read(text, today, expecting)
+    intent = rules.read(text, today, expecting, asked)
     if intent.action == "unclear":
         return _ask_ai(masked, today, last_question, conversation_id) or intent
     if _half_read(intent) and rules.leaves_words_over(text):
@@ -171,6 +172,7 @@ def _parse(result: dict) -> Intent:
         raw = json.loads(re.search(r"\{.*\}", raw, re.DOTALL)[0])
     # Keep only the fields we asked for. Anything else the model adds is dropped.
     wanted = {k: raw.get(k) for k in ("action", "day_offset", "slot")}
+    # "yes" stays False: the AI may guess "confirm", but only the customer's own clear yes books.
     return Intent(**wanted, never_ordered=raw.get("never_ordered") is True, source="ai")
 
 

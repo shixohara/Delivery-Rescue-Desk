@@ -88,6 +88,28 @@ def params(ctx: Context, extra: dict) -> dict:
 
 
 def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step:
+    """Decide, and when we end up at the very question we asked, ask it as a yes or no."""
+    s = _step(state, intent, parts, ctx)
+    asked_again = (
+        state["stage"] == s.state["stage"] == "confirming"
+        and s.state["pending"] == state["pending"]
+        and s.book is None
+        and not s.opt_out
+        and intent.action != "off_topic"  # has its own reply and its own limit
+    )
+    if not asked_again:
+        return s
+    s.state["unclear"] = state["unclear"] + 1
+    if s.state["unclear"] > UNCLEAR_TRIES:
+        s.say = []
+        return _to_desk(s, "no clear yes or no from the customer")
+    # Keep the reason if they asked again for a day we can't do ("No Sundays").
+    why = [x for x in s.say if x[0].startswith("bad_")] or [("not_a_clear_yes", {})]
+    s.say = [*why, (s.state["pending"]["template"], s.state["pending"]["payload"])]
+    return s
+
+
+def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step:
     s = Step(copy.deepcopy(state))
     stage = s.state["stage"]
 
@@ -210,15 +232,17 @@ def _drop_pending(s: Step) -> None:
 
 
 def _is_yes(pending: dict, intent: Intent, ctx: Context) -> bool:
+    """Only a clear yes that the rules read. The AI's guess is never enough to book."""
+    clear = intent.yes or pending["action"] in intent.yes_for
     if intent.action == "confirm":
-        return True
-    if intent.action == "wants_parcel" and intent.yes:  # "Yes, send it"
+        return clear
+    if intent.action == "wants_parcel" and clear:  # "Yes, send it"
         return pending["action"] != "rto"
     if intent.action != pending["action"]:
         return False
     if intent.action == "rto":  # "I said cancel it": they insist, so we don't argue
-        return True
-    if not intent.yes:
+        return intent.source == "rules"
+    if not clear:
         return False
     if intent.action == "prepaid":
         return True

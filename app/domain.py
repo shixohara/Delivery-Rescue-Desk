@@ -41,6 +41,7 @@ class Intent(BaseModel):
     day_offset: int | None = Field(default=None, ge=-31, le=366)
     slot: Slot | None = None
     yes: bool = False  # the message also contains a clear yes
+    yes_for: tuple[str, ...] = ()  # a clear yes, but only to these: "yes, return it"
     never_ordered: bool = False
     in_hours: float | None = Field(default=None, ge=0, le=400)  # "in 3 hours": from now
     not_day: bool = False  # they ruled out a day, or a time of day, and named no other

@@ -224,6 +224,12 @@ _T: dict[str, tuple[str, str, str, str]] = {
         "माफ़ कीजिए, मैं समझ नहीं पाया।",
         "மன்னிக்கவும், எனக்குப் புரியவில்லை.",
     ),
+    "not_a_clear_yes": (
+        "I am not sure if that was a yes, so nothing is done yet. Please reply Yes or No.",
+        "Mujhe pakka nahi pata ki yeh haan hai, isliye abhi kuch nahi kiya gaya. Haan ya Nahi likhiye.",
+        "मुझे पक्का नहीं पता कि यह हाँ है, इसलिए अभी कुछ नहीं किया गया। हाँ या नहीं लिखिए।",
+        "இது ஆம் என்று தெளிவாகத் தெரியவில்லை, அதனால் இன்னும் எதுவும் செய்யவில்லை. ஆம் அல்லது இல்லை என்று பதிலளியுங்கள்.",
+    ),
     "close_politely": (
         "We are sorry for the trouble. We will end this chat here. If you need help with your delivery, please contact {desk}.",
         "Takleef ke liye maaf kijiye. Hum yeh chat yahin band kar rahe hain. Delivery mein madad chahiye ho to {desk} se sampark karein.",

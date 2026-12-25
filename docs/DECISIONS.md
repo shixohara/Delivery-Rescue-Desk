@@ -46,3 +46,4 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 25 Dec 2026 | Same delivery id under a second TMS key gets its own idempotency key | Otherwise the second key's booking was never saved for it. |
 | 25 Dec 2026 | New premium look: font, colours, important things first | Oviya asked by voice. The brief sets no colour; blue was Claude's choice. |
 | 25 Dec 2026 | "Later" with no time: ask which day and time. "In 3 hours": count from now in India time | Oviya asked by voice. One spare hour is added so the courier is not early; late at night it asks about the next day. |
+| 25 Dec 2026 | When the bot is not sure of a yes, it asks again as a yes/no question | Oviya asked by voice. Only a clear yes books (slot, address, prepaid, return); the AI's guess never counts as one. After 2 repeats a person takes over. "hmm" is asked again; "k" and "acha" still count as a yes (open question). |

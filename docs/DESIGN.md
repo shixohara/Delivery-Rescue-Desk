@@ -247,7 +247,7 @@ delivery-rescue-desk/
 - A five-digit pincode is rejected and the customer is asked again.
 - The address is read back before it is saved.
 
-**Confirmation:** read the outcome back and wait for a yes before booking. Yes words include "Yes, correct", "Haan sahi hai", "हाँ, सही है", "ஆம், சரி".
+**Confirmation:** read the outcome back and wait for a yes before booking. Yes words include "Yes, correct", "Haan sahi hai", "हाँ, सही है", "ஆம், சரி". Only a clear yes books, and never on the AI's guess alone. Anything unsure ("not sure", "hmm", "ok I will think") gets the same question again as a yes or no; after 2 repeats a person takes over. "Yes, return" is a yes to a return only.
 
 **Changes:**
 - Before a yes: update and read back again.
