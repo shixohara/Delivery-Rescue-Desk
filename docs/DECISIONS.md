@@ -57,3 +57,6 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 26 Dec 2026 | "Right now" means today only when they ask for delivery. "No cash right now" offers online payment or another day | "I'm busy right now" was read as today. |
 | 26 Dec 2026 | "Don't want it, evening" refuses the time, not the parcel; "out till Friday, come Saturday" is Saturday; "the day after Christmas" is the 26th | These booked the wrong day or a return. |
 | 26 Dec 2026 | Until the TMS confirms, no reply says it is booked, and a change asked for meanwhile keeps the chat in the desk queue | The change was lost when the booking finished. |
+| 26 Dec 2026 | After "shall we return it?", "I changed my mind", "I want it", "I'll keep it" drop the return and ask for a day. Both in one message: ask again | "Changed my mind" counted as refusing, so "I changed my mind, I want it" booked the return. |
+| 26 Dec 2026 | "Don't send me anything again" is a STOP; "don't send it again" is about the parcel | STOP in any wording (CLAUDE.md). |
+| 26 Dec 2026 | "Not before 4" means after 4. "No cash" with more to say goes to the AI, which may suggest a day or online payment | The rule stopped too early and lost the day. Still read back, still needs a yes. |
