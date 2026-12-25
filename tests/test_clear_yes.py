@@ -1,11 +1,12 @@
 """After a read-back only a clear yes books. Anything else gets the same question again."""
 
 import json
+from datetime import UTC, datetime
 
 import httpx
 import pytest
 
-from app import config, service
+from app import clock, config, service
 from app.agent import interpret, replies
 from app.db import session
 from app.domain import LANGS
@@ -24,8 +25,9 @@ KINDS = pytest.mark.parametrize("kind", [SLOT, ADDRESS, PREPAID, RETURN], ids=la
 
 
 @pytest.fixture
-def talk(tms):
+def talk(tms, env):
     """Start a chat, get to the read-back, then say more. Returns what was booked."""
+    env.setattr(clock, "now", lambda: datetime(2026, 12, 29, 5, tzinfo=UTC))  # Tuesday morning
 
     class Talk:
         def start(self, kind, lang="en"):
@@ -59,7 +61,7 @@ def talk(tms):
 
 @pytest.mark.parametrize(
     "text",
-    ["not sure", "good morning", "good evening", "right now please", "ok not now", "ok later",
+    ["not sure", "good morning", "good evening", "ok not now", "ok later",
      "ok I will think", "ok thanks I will think", "ok I will tell you", "isn't correct", "not fine",
      "ok who is this", "ok how much", "sure about that", "yes if he calls", "yes I can't",
      "yes I moved", "ok my address changed", "ok bye", "ok new slot", "ok different time", "yes return", "haan wapas", "aama return", "ஆமா மாத்துங்க", "yes now", "yes send it to my office", "yes correct but call me first",

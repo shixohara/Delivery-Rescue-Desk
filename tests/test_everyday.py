@@ -1,10 +1,10 @@
 """Everyday messages: what the rules read, and the near misses that must stay as they were."""
 
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 
-from app import service
+from app import clock, service
 from app.agent import replies, rules
 from app.db import session
 from app.domain import LANGS
@@ -309,8 +309,9 @@ def test_these_are_not_those_questions(text, action):
 
 
 @pytest.fixture
-def chat(tms):
+def chat(tms, env):
     """Start a chat with a customer the courier could not reach."""
+    env.setattr(clock, "now", lambda: datetime(2026, 12, 29, 5, tzinfo=UTC))
 
     class Chat:
         writes = property(lambda self: [(a, b) for _, a, b in tms.applied])
