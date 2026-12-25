@@ -7,7 +7,7 @@
 **Done 25 Dec:** TMS connection fixed and tested on the sandbox. STOP confirmed once, more wordings. Courier remark and attempt number stored (migration 0002: applied to Neon `dev`, NOT to `production`). Receipt. Last-chance-first queue. Reply rate in the console. Stuck bookings reach the desk. Old addresses fully erased. `docs/discovery.md` and `ARCHITECTURE.md` written.
 
 **Next, in order:**
-1. The AI beats rules only on every set that had room, so it can be pushed once Oviya says yes. Check `CF_*` are set in Vercel. On odd, 3 of 29 AI calls gave no answer (slowest 6.2s; the gap timeout is 6s).
+1. The AI beats rules only on every set that had room, and its code (5c963f4) is already on GitHub. Check `CF_*` are set in Vercel. On odd, 3 of 29 AI calls gave no answer (slowest 6.2s; the gap timeout is 6s).
 2. Weakest on holdout with AI: address updates 15/20 (code, not the AI, reads addresses, so fix the address rules). Write new cases; do not read the misses.
 3. Voice call in Chrome. Playwright test. GitHub Actions.
 
@@ -16,6 +16,6 @@
 **Testing:** a STOP on our own TMS key silences every sandbox-made parcel on that key (they share one phone). This happened 25 Dec 14:05 UTC. Graders' keys are not affected. Run one tester at a time.
 
 **Waiting on Oviya:**
-1. OK to push the AI change to the live site.
+1. OK to push the later commits (console take-over fix, these scores).
 2. Hindi and Tamil speakers to read the replies.
 3. 16 old commits carry a `Co-Authored-By` line, but the log says none should. Rewrite or leave?
