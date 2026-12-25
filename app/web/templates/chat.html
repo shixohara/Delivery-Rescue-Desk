@@ -17,7 +17,7 @@
       </div>
       <p class="label-item">{{ c.shipment.item_name }}{% if c.shipment.payment_mode == "COD" and c.shipment.cod_amount %} <strong>COD ₹{{ "{:,}".format(c.shipment.cod_amount) }}</strong>{% endif %}</p>
       <p class="label-awb">AWB {{ c.shipment.awb }}</p>
-      <p class="label-note">{{ ui.assistant }}{% if desk_contact %}. {{ ui.help }}: {{ desk_contact }}{% endif %}</p>
+      <p class="label-note">{{ ui.assistant }}{% if desk_contact %}. {{ ui.help }}: <span>{{ desk_contact }}</span>{% endif %}</p>
     </header>
 
     <div class="scroller" id="scroller" tabindex="0" role="region" aria-label="{{ ui.parcel }}">

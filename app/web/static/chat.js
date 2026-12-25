@@ -8,6 +8,7 @@
   let waiting = false;
   let slowTimer;
   let draft = "";
+  let sent = "";
 
   const box = () => document.getElementById("text");
   const toBottom = () => (scroller.scrollTop = scroller.scrollHeight);
@@ -31,7 +32,11 @@
     bubble.className = "bubble from-customer";
     const p = document.createElement("p");
     p.textContent = text; // textContent, never innerHTML: this is user text
-    bubble.append(p);
+    const now = new Date();
+    const time = document.createElement("time");
+    time.dateTime = now.toISOString();
+    time.textContent = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" });
+    bubble.append(p, time);
     log.append(bubble);
   }
 
@@ -65,7 +70,8 @@
     }
     if (waiting || !box().value.trim()) return e.preventDefault();
     problem.hidden = true;
-    showOwnMessage(box().value.trim());
+    sent = box().value.trim();
+    showOwnMessage(sent);
     box().value = draft;
     draft = "";
     setWaiting(true);
@@ -76,6 +82,7 @@
     if (e.detail.requestConfig.verb !== "post") return; // the form may be gone after an opt-out
     setWaiting(false);
     if (!e.detail.successful) {
+      if (box() && !box().value) box().value = sent; // so a long address is not typed twice
       problem.textContent = problem.dataset.text;
       problem.hidden = false;
       toBottom();

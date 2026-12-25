@@ -12,7 +12,7 @@
     {% include "_metrics.html" %}
     <details class="filter-box" id="filter-box" open><summary>Search and filter</summary>
     <form class="filters" method="get" action="/console" id="filters">
-      <div class="search"><label for="f-awb">AWB</label><input id="f-awb" name="awb" type="search" value="{{ f.awb }}" placeholder="Search by AWB"></div>
+      <div class="search"><label for="f-awb">AWB</label><input id="f-awb" name="awb" type="search" value="{{ f.awb }}" placeholder="Search"></div>
       <div><label for="f-status">Status</label><select id="f-status" name="status"><option value="">Any</option>{{ options(STATUSES.items(), f.status) }}</select></div>
       <div><label for="f-reason">Reason</label><select id="f-reason" name="reason"><option value="">Any</option>{{ options(REASONS.items(), f.reason) }}</select></div>
       <div><label for="f-brand">Brand</label><select id="f-brand" name="brand"><option value="">Any</option>{{ pairs(choices.brands, f.brand) }}</select></div>

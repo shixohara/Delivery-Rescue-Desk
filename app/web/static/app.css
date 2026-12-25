@@ -44,7 +44,9 @@ a { color: var(--blue); }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
 .button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 2.5rem;
   padding: 0.45rem 0.95rem;
   border: 1px solid var(--field-line);
@@ -123,6 +125,23 @@ label { font-weight: 600; }
 .with-button .button { min-width: 4.5rem; }
 .note { padding: 0.6rem 0.8rem; border-radius: 6px; background: var(--blue-pale); }
 .slip .error { padding: 0.6rem 0.8rem; border-radius: 6px; background: var(--bad-pale); }
+
+.steps { display: grid; gap: 0.85rem; margin-bottom: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { position: relative; padding-left: 2.5rem; counter-increment: step; }
+.steps li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 1.625rem; height: 1.625rem; border-radius: 50%;
+  background: var(--blue-pale); color: var(--blue);
+  font-size: 0.875rem; font-weight: 650; line-height: 1.625rem; text-align: center;
+}
+.slip .steps + p { margin-top: 1.5rem; }
+
+/* Fingers need 44px, so everything you can press grows on phones and touch screens. */
+@media (max-width: 48rem), (pointer: coarse) {
+  .button, .button.small, .button.on-dark,
+  input:not([type="checkbox"], [type="radio"]), select, textarea { min-height: 2.75rem; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

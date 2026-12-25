@@ -27,6 +27,7 @@
 .label-main { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .label h1 { font-size: 1.2rem; }
 .label-item { overflow-wrap: anywhere; }
+.label-note span { display: inline-block; } /* a phone number never splits over two lines */
 .label-item strong { white-space: nowrap; margin-left: 0.4rem; }
 .label-awb, .label-note { font-size: 0.8125rem; color: #dbe5f0; font-variant-numeric: tabular-nums; }
 .chat-status { font-size: 0.875rem; font-weight: 650; text-align: right; }
@@ -55,7 +56,7 @@
 @keyframes dot { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
 #problem { margin-top: 0.6rem; }
 
-#composer:not(:empty) { padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+#composer:has(*) { padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
 .quick { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
 .quick:not(:has(*)) { display: none; }
 .quick .button { min-height: 2.75rem; padding-inline: 0.7rem; border-color: var(--blue); color: var(--blue); font-size: 0.9375rem; }
@@ -66,10 +67,13 @@
 #text { flex: 1; min-width: 0; min-height: 2.75rem; max-height: 9rem; resize: none; field-sizing: content; }
 #send { min-height: 2.75rem; }
 .voice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-top: 0.6rem; }
+.voice .button { min-height: 2.75rem; }
 .voice small { flex: 1 1 12rem; color: var(--ink-soft); font-size: 0.75rem; line-height: 1.4; }
 .voice [aria-pressed="true"] { border-color: var(--bad); background: var(--bad); color: #fff; }
 
 @media (min-width: 46rem) {
   .chat { height: calc(100vh - 3rem); margin: 1.5rem auto; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow-2); }
 }
+/* Long Tamil words need the width: narrower bubbles cut them in the middle. */
+@media (max-width: 30rem) { .bubble { max-width: 92%; } }
 @media (max-height: 30rem) { .label-awb, .label-note { display: none; } }
