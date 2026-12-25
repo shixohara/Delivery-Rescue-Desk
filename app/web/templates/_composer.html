@@ -6,16 +6,30 @@
   {% elif c.taken_over_by %}
   <p><strong>{{ c.taken_over_by }}</strong> is handling this. The agent is paused.</p>
   <form hx-post="/console/c/{{ c.id }}/messages" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button">
+    <div class="saved-replies" role="group" aria-label="Saved replies">
+      {% for reply in SAVED_REPLIES.get(c.language, SAVED_REPLIES.en) %}<button class="button small" type="button" data-fill="{{ reply }}" lang="{{ reply|text_lang }}" title="{{ reply }}">{{ reply }}</button>{% endfor %}
+    </div>
     <label for="staff-text">Message to the customer</label>
     <textarea id="staff-text" name="text" rows="3" maxlength="1000" required{% if error %} aria-invalid="true" aria-describedby="composer-error"{% endif %}>{{ draft }}</textarea>
     <p class="hint">Do not promise refunds, discounts or free delivery. Those messages are blocked.</p>
     <button class="button primary">Send message</button>
   </form>
-  <button class="button" hx-post="/console/c/{{ c.id }}/hand-back" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="this">Hand back to the agent</button>
+  <div class="finish">
+    {% if c.status in ("waiting", "active", "desk") %}
+    <form hx-post="/console/c/{{ c.id }}/resolve" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button">
+      <label>Finished? Say how it ended
+        <select name="reason" required><option value="">Choose a reason</option>{% for value, label in CLOSE_REASONS.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      </label>
+      <button class="button">Mark as resolved</button>
+    </form>
+    {% endif %}
+    {% if not c.desk_closed_at %}<button class="button" hx-post="/console/c/{{ c.id }}/hand-back" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="this">Hand back to the agent</button>{% endif %}
+  </div>
+  <p class="hint">Marking as resolved sends nothing and books nothing.{% if not c.desk_closed_at %} After you hand back, the agent answers when the customer next writes.{% endif %}</p>
   {% else %}
   <form hx-post="/console/c/{{ c.id }}/take-over" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button">
     <p class="hint">This pauses the agent so you can write to the customer yourself. The customer may be typing right now, and their reply can arrive after you send.</p>
-    <label><input type="checkbox" name="confirm" value="yes"> I have read the chat and understand the customer may be typing</label>
+    <label class="tick"><input type="checkbox" name="confirm" value="yes"> I have read the chat and understand the customer may be typing</label>
     <button class="button primary">Take over</button>
   </form>
   {% endif %}

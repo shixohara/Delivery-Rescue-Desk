@@ -37,3 +37,6 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 25 Dec 2026 | AI also fills in a missing day or time when rules read half a message | Oviya approved the plan. Rules win, STOP never waits for the AI. Keep it only if the real AI score goes up. |
 | 25 Dec 2026 | Plan login and security first: password tries, lock time, auto log-out, show password | Oviya chose it from the checklist. No redesign yet. |
 | 25 Dec 2026 | Improve the full app with the 10x-Team skill and four review agents | Oviya approved by voice: login and security, premium look, desk tools and reports, then tests. Staff accounts, roles and dark mode wait until after the deadline. Local commits only; ask before live database, push or deploy. |
+| 25 Dec 2026 | Logins and wrong tries live in the database; limits are on a Settings page | Part of the plan Oviya approved. 5 tries, 15 min lock, 30 min idle by default. A new desk password logs everyone out. |
+| 25 Dec 2026 | After the desk marks a chat as resolved, the agent never books for it again | Claude's choice. Staff may have fixed the parcel by hand, so a second booking could be a double. |
+| 25 Dec 2026 | Red "waiting" mark after 2 hours | Claude's choice; no pickup time was given by the client. |

@@ -9,13 +9,13 @@ import logging
 import time
 from datetime import timedelta
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import or_, select, tuple_, update
 
 from app import clock, service
 from app.config import get_settings
 from app.db import session
 from app.ledger import bookings
-from app.ledger.models import Booking, Conversation, Shipment, Tenant
+from app.ledger.models import Booking, Conversation, Shipment, Tenant, TimelineEvent
 from app.tms import contract
 from app.tms.client import TmsClient, TmsError
 
@@ -175,9 +175,23 @@ def _erase_old_personal_data() -> int:
             .values(text_masked="[ERASED]")
         )
         # A half-given address can also sit in an unfinished chat or an unconfirmed booking.
-        due = select(Shipment.id).where(
-            Shipment.created_at < cutoff, Shipment.customer_name.is_not(None)
+        personal = or_(
+            Shipment.customer_name.is_not(None),
+            Shipment.address_line.is_not(None),
+            Shipment.courier_remark != "",
         )
+        due = select(Shipment.id).where(Shipment.created_at < cutoff, personal)
+        parcels = select(Shipment.tenant_id, Shipment.awb).where(
+            Shipment.created_at < cutoff, personal
+        )
+        for note in s.scalars(
+            select(TimelineEvent).where(
+                TimelineEvent.type == "staff_note",
+                TimelineEvent.created_at < cutoff,
+                tuple_(TimelineEvent.tenant_id, TimelineEvent.awb).in_(parcels),
+            )
+        ):
+            note.detail = {"note": "[ERASED]"}
         for chat in s.scalars(select(Conversation).where(Conversation.shipment_id.in_(due))):
             chat.state = {**chat.state, "draft": {}, "pending": None}
             for b in s.scalars(
@@ -191,6 +205,6 @@ def _erase_old_personal_data() -> int:
         s.flush()
         return s.execute(
             update(Shipment)
-            .where(Shipment.created_at < cutoff, Shipment.customer_name.is_not(None))
-            .values(customer_name=None, address_line=None)
+            .where(Shipment.created_at < cutoff, personal)
+            .values(customer_name=None, address_line=None, courier_remark="")
         ).rowcount

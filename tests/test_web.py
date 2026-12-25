@@ -272,7 +272,7 @@ def test_metrics(web):
         s.add(Usage(conversation_id="c1", model="m", cost_inr=0.5))
         s.add(Usage(conversation_id="c5", model="m", cost_inr=0.25))
         s.add(Usage(conversation_id="c8", model="m", cost_inr=9))
-        m = queries.metrics(s, test_runs=False)
+        m = queries.metrics(s, queries.Filters())
     assert (m.contacted, m.resolved, m.rescued) == (6, 4, 2)
     assert m.rescued_pct == pytest.approx(100 / 3)
     assert (m.median_s, m.p90_s) == (25 * 60, 40 * 60)

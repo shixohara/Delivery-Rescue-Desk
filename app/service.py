@@ -332,6 +332,7 @@ def _handle(conversation_id: str, text: str) -> list[str]:
             conv.status = "active"
         ctx = _context(s, conv)
         taken_over, tenant_id, awb = conv.taken_over_by, sh.tenant_id, sh.awb
+        closed_by_desk = conv.desk_closed_at is not None
 
     # 2. Understand it (rules, then AI on the masked text).
     pending = state.get("pending")
@@ -350,6 +351,17 @@ def _handle(conversation_id: str, text: str) -> list[str]:
     )  # fmt: skip
     if taken_over and intent.action != "opt_out":  # a person is handling this chat
         return []
+
+    # The desk closed this chat by hand and may have fixed the parcel outside our ledger, so
+    # the agent never acts on it again. A person looks at anything but a plain "thanks".
+    if closed_by_desk and intent.action != "opt_out":
+        if intent.action == "thanks":
+            return []
+        with session() as s:
+            conv = s.get(Conversation, conversation_id)
+            if conv.status == "closed":
+                _back_to_desk(s, conv, "customer wrote after the desk closed it")
+            return _say(s, conv, [("with_desk", {})])
 
     # 3. Decide.
     def pincode_ok(pin: str) -> bool | None:
@@ -383,8 +395,15 @@ def _handle(conversation_id: str, text: str) -> list[str]:
         return _say(s, conv, step.say)
 
 
+def _back_to_desk(s, conv: Conversation, why: str) -> None:
+    """A chat the desk closed needs a person again. Its result stays as it was."""
+    conv.status, conv.desk_reason, conv.desk_since = "desk", why, clock.now()
+    timeline.add(conv.shipment.tenant_id, conv.shipment.awb, "handed_to_desk", s, why=why)
+
+
 def _hand_to_desk(s, conv: Conversation, why: str, *, disputed: bool = False) -> None:
     conv.status, conv.desk_reason = "desk", why
+    conv.desk_since = conv.desk_since or clock.now()
     conv.disputed = conv.disputed or disputed
     if not s.scalar(
         select(Booking.id).where(
@@ -491,6 +510,7 @@ def finish_booking(booking_id: int, conversation_id: str | None = None) -> list[
             return _say(s, conv, [("saving", {})])
         if b.attempts >= GIVE_UP_ATTEMPTS and not conv.desk_reason:
             conv.desk_reason = "the TMS has not confirmed this booking"
+            conv.desk_since = clock.now()
         return []
 
 
@@ -502,7 +522,10 @@ def take_over(conversation_id: str, staff: str) -> None:
             raise NotFound(conversation_id)
         if conv.status == "opted_out":
             raise Blocked("This customer opted out. Nobody may message them.")
+        if conv.desk_closed_at and conv.status == "closed":
+            _back_to_desk(s, conv, "the desk opened it again")
         conv.taken_over_by = staff[:80]
+        conv.desk_since = conv.desk_since or clock.now()
         timeline.add(conv.shipment.tenant_id, conv.shipment.awb, "taken_over", s, staff=staff)
 
 
@@ -512,7 +535,15 @@ def hand_back(conversation_id: str) -> None:
         conv = s.get(Conversation, conversation_id)
         if conv is None:
             raise NotFound(conversation_id)
-        conv.taken_over_by = None
+        if conv.status != "opted_out":
+            if conv.desk_closed_at:
+                raise Blocked("The desk closed this one before, so the agent can't book for it.")
+            silent = conv.last_customer_at is None or (
+                conv.reminded_at and conv.last_customer_at < conv.reminded_at
+            )
+            if conv.outcome == "no_reply" and silent:
+                raise Blocked("The customer has not replied, so the agent has nothing to answer.")
+        conv.taken_over_by = conv.desk_since = None
         if conv.status == "desk":
             live = s.scalar(
                 select(Booking.id).where(
@@ -529,6 +560,69 @@ def hand_back(conversation_id: str) -> None:
             if not live:
                 conv.outcome = None
         timeline.add(conv.shipment.tenant_id, conv.shipment.awb, "handed_back", s)
+
+
+CLOSE_REASONS = {
+    "phone": "Sorted by phone",
+    "tms": "Fixed directly in the courier system",
+    "unreachable": "Could not reach the customer",
+    "dispute": "Dispute settled",
+    "duplicate": "Duplicate",
+}
+
+
+def resolve(conversation_id: str, reason: str, staff: str) -> None:
+    """The desk is done. Sends nothing, books nothing, and never counts as rescued."""
+    if reason not in CLOSE_REASONS:
+        raise Blocked("Choose a reason first.")
+    try:
+        with _one_at_a_time(conversation_id, wait_s=3), session() as s:
+            conv = s.get(Conversation, conversation_id)
+            sh = conv.shipment
+            if not conv.taken_over_by:
+                raise Blocked("Take over the conversation first.")
+            if conv.status not in ("waiting", "active", "desk"):
+                raise Blocked("Only an open conversation can be marked as resolved.")
+            unfinished = s.scalar(
+                select(Booking.id).where(
+                    Booking.tenant_id == sh.tenant_id,
+                    Booking.ndr_id == sh.ndr_id,
+                    Booking.action != "opt_out",
+                    Booking.status.in_(("pending", "sent", "unclear")),
+                )
+            )
+            if unfinished:
+                raise Blocked("A booking is still being confirmed. Wait for it to finish.")
+            conv.status, conv.state = (
+                "closed",
+                {
+                    **conv.state,
+                    "stage": "desk",
+                    "pending": None,
+                    "draft": {},
+                },
+            )
+            conv.taken_over_by = conv.desk_reason = conv.desk_since = None
+            conv.desk_closed_at, conv.desk_closed_by = clock.now(), staff[:80]
+            conv.desk_closed_reason = reason
+            why = CLOSE_REASONS[reason]
+            timeline.add(sh.tenant_id, sh.awb, "desk_resolved", s, why=why, staff=staff)
+    except Busy:
+        raise Blocked("The agent is answering right now. Try again in a moment.") from None
+
+
+def add_note(conversation_id: str, text: str, staff: str) -> None:
+    """Only the desk sees this. It lives in the timeline, with personal data masked."""
+    text = text.strip()
+    if not text or len(text) > 300:
+        raise Blocked("Write a note of 1 to 300 characters.")
+    with session() as s:
+        conv = s.get(Conversation, conversation_id)
+        if conv is None:
+            raise NotFound(conversation_id)
+        sh = conv.shipment
+        note = mask_text(text, _secrets(sh, conv.state))
+        timeline.add(sh.tenant_id, sh.awb, "staff_note", s, note=note, staff=staff)
 
 
 def send_staff_message(conversation_id: str, text: str, staff: str) -> None:

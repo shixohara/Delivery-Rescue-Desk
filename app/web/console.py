@@ -1,13 +1,16 @@
 """The desk's console: list, one conversation, takeover, brand settings."""
 
+import csv
+import io
 from dataclasses import asdict
+from datetime import datetime
 from typing import Annotated
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 
-from app import db, service
+from app import clock, db, service
 from app.domain import LANGS, SHIPMENT_ACTIONS
 from app.ledger.models import Conversation
 from app.web import queries, sessions
@@ -23,6 +26,7 @@ from app.web.auth import (
     templates,
 )
 from app.web.queries import Filters
+from app.web.saved_replies import SAVED_REPLIES
 
 router = APIRouter(prefix="/console")
 
@@ -82,9 +86,46 @@ def duration(seconds: float | None) -> str:
     return f"{seconds / 86400:.1f} days"
 
 
-templates.env.filters.update(details=details, duration=duration)
+DAYS = {"1": "Today", "7": "Last 7 days", "30": "Last 30 days"}
+EVENTS = {
+    "tms_call": "Asked the courier system",
+    "ndr_received": "Failed delivery reported",
+    "message_sent": "Message sent",
+    "message_received": "Customer wrote",
+    "understood": "Message understood",
+    "customer_said_yes": "Customer said yes",
+    "booking_saved": "Booking saved, not sent yet",
+    "booking_sent": "Booking sent",
+    "booking_confirmed": "Booking confirmed",
+    "booking_unclear": "No clear answer yet",
+    "booking_failed": "Booking refused",
+    "read_back": "Checked the parcel in the courier system",
+    "handed_to_desk": "Passed to the desk",
+    "taken_over": "Taken over by staff",
+    "handed_back": "Handed back to the agent",
+    "staff_message_sent": "Staff message sent",
+    "staff_message_blocked": "Staff message blocked",
+    "staff_note": "Desk note",
+    "desk_resolved": "Resolved by the desk",
+}
+LONG_WAIT_S = 2 * 60 * 60
+
+
+def waited(since: datetime | None) -> float:
+    return (clock.now() - since).total_seconds() if since else 0
+
+
+templates.env.filters.update(details=details, duration=duration, waited=waited)
 templates.env.globals.update(
-    STATUSES=STATUSES, REASONS=REASONS, OUTCOMES=OUTCOMES, LANGUAGES=LANGUAGES
+    STATUSES=STATUSES,
+    REASONS=REASONS,
+    OUTCOMES=OUTCOMES,
+    LANGUAGES=LANGUAGES,
+    DAYS=DAYS,
+    EVENTS=EVENTS,
+    LONG_WAIT_S=LONG_WAIT_S,
+    CLOSE_REASONS=service.CLOSE_REASONS,
+    SAVED_REPLIES=SAVED_REPLIES,
 )
 
 
@@ -98,6 +139,7 @@ def read_filters(
     language: str = "",
     city: str = "",
     awb: str = "",
+    days: str = "",
     runs: str = "",
     page: str = "1",
 ) -> Filters:
@@ -108,6 +150,7 @@ def read_filters(
         language=language,
         city=city,
         awb=awb.strip(),
+        days=days if days in DAYS else "",
         test_runs=runs == "test",
         page=min(max(int(page), 1), 10_000) if page.isdecimal() else 1,
     )
@@ -124,6 +167,7 @@ def _query_string(f: Filters, **changes) -> str:
         "language": f.language,
         "city": f.city,
         "awb": f.awb,
+        "days": f.days,
         "runs": "test" if f.test_runs else "",
         "page": f.page if f.page > 1 else "",
     } | changes
@@ -140,7 +184,8 @@ def _list_view(s, f: Filters) -> dict:
         "pages": max(1, -(-total // queries.PAGE_SIZE)),
         "queue": queue,
         "queue_total": queue_total,
-        "m": queries.metrics(s, f.test_runs),
+        "m": queries.metrics(s, f),
+        "about": [{**REASONS, **LANGUAGES, **DAYS}.get(value, value) for value in f.about],
         "version": queries.list_version(s),
         "link": lambda **changes: "/console?" + _query_string(f, **changes),
         "live_query": _query_string(f),
@@ -171,6 +216,52 @@ def list_live(
             return Response(status_code=204, headers=SECURITY_HEADERS)
         view = _list_view(s, f)
     return render(request, "_list_live.html", staff=staff, oob=True, **view)
+
+
+MAX_EXPORT = 5000
+
+
+def _cell(value) -> str:
+    """Stop a spreadsheet from running text that looks like a formula."""
+    text = "" if value is None else str(value)
+    return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
+
+
+@router.get("/export.csv")
+def export(f: ListFilters, staff: LoggedIn) -> Response:
+    """The filtered list for a spreadsheet. No names, phones, addresses, messages or notes."""
+    with db.session() as s:
+        rows = queries.export_rows(s, f, MAX_EXPORT)
+    out = io.StringIO()
+    sheet = csv.writer(out)
+    sheet.writerow(
+        ["AWB", "Status", "Result", "Reason", "Brand", "City", "Language", "Failed attempts"]
+        + ["Started (India time)", "Resolved (India time)", "Closed by desk"]
+    )
+    for c in rows:
+        times = [
+            t.astimezone(clock.IST).strftime("%Y-%m-%d %H:%M") if t else ""
+            for t in (c.started_at, c.resolved_at)
+        ]
+        cells = [
+            c.shipment.awb,
+            STATUSES.get(c.status, c.status),
+            OUTCOMES.get(c.outcome, c.outcome),
+            REASONS.get(c.shipment.reason_code, c.shipment.reason_code),
+            c.shipment.brand,
+            c.shipment.city,
+            LANGUAGES.get(c.language, c.language),
+            c.shipment.attempt_no,
+            *times,
+            service.CLOSE_REASONS.get(c.desk_closed_reason),
+        ]
+        sheet.writerow([_cell(x) for x in cells])
+    name = f"rescue-desk-{clock.today_ist().isoformat()}.csv"
+    return Response(
+        "\ufeff" + out.getvalue(),  # the mark makes Excel read Hindi and Tamil correctly
+        media_type="text/csv; charset=utf-8",
+        headers={**SECURITY_HEADERS, "Content-Disposition": f'attachment; filename="{name}"'},
+    )
 
 
 # --- One conversation -----------------------------------------------------------
@@ -279,6 +370,35 @@ def take_over(request: Request, conversation_id: str, staff: StaffPost, form: Fo
 def hand_back(request: Request, conversation_id: str, staff: StaffPost) -> Response:
     return _staff_action(
         request, staff, conversation_id, lambda: service.hand_back(conversation_id)
+    )
+
+
+@router.post("/c/{conversation_id}/resolve")
+def resolve(request: Request, conversation_id: str, staff: StaffPost, form: FormBody) -> Response:
+    reason = first(form, "reason")
+    return _staff_action(
+        request,
+        staff,
+        conversation_id,
+        lambda: service.resolve(conversation_id, reason, staff.name),
+    )
+
+
+@router.post("/c/{conversation_id}/notes")
+def add_note(request: Request, conversation_id: str, staff: StaffPost, form: FormBody) -> Response:
+    """Sends back only the timeline and the note box, so a half-written message stays put."""
+    text, error = first(form, "note"), ""
+    with db.session() as s:
+        _load(s, conversation_id)
+    try:
+        service.add_note(conversation_id, text, staff.name)
+        text = ""
+    except service.Blocked as blocked:
+        error = blocked.reason
+    with db.session() as s:
+        view = _conversation_view(s, conversation_id)
+    return render(
+        request, "_notes.html", staff=staff, oob=True, note=text, note_error=error, **view
     )
 
 

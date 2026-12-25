@@ -4,7 +4,6 @@
 {% set oob = false %}
 <p class="back"><a href="/console">All conversations</a></p>
 {% include "_conversation_head.html" %}
-{% include "_receipt.html" %}
 <div class="conversation-layout">
   <section class="panel talk" aria-labelledby="talk-title">
     <h2 id="talk-title">Conversation</h2>
@@ -13,8 +12,9 @@
     {% include "_composer.html" %}
   </section>
   <div class="side">
+    {% include "_receipt.html" %}
     <section class="panel" aria-labelledby="bookings-title"><h2 id="bookings-title">Bookings</h2>{% include "_bookings.html" %}</section>
-    <section class="panel" aria-labelledby="timeline-title"><h2 id="timeline-title">Timeline</h2>{% include "_timeline.html" %}</section>
+    <section class="panel" aria-labelledby="timeline-title"><h2 id="timeline-title">Timeline and notes</h2>{% include "_note_form.html" %}{% include "_timeline.html" %}</section>
   </div>
 </div>
 {% include "_conversation_poll.html" %}

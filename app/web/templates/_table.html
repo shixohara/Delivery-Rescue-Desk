@@ -1,6 +1,9 @@
 {% from "_status.html" import chip with context %}
-<section id="results" aria-label="All conversations"{% if oob %} hx-swap-oob="true"{% endif %}>
-  <p class="total">{{ total }} {{ "conversation" if total == 1 else "conversations" }}{% if f.test_runs %} from test runs{% endif %}</p>
+<section id="results" class="results" aria-label="All conversations"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="results-top">
+    <p class="total">{{ total }} {{ "conversation" if total == 1 else "conversations" }}{% if f.test_runs %} from test runs{% endif %}</p>
+    {% if rows %}<a class="button small" href="/console/export.csv?{{ live_query }}">Download CSV</a>{% endif %}
+  </div>
   {% if rows %}
   <table class="rows">
     <thead><tr><th scope="col">AWB</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Reason</th><th scope="col">Brand</th><th scope="col">City</th><th scope="col">Language</th><th scope="col">Phone</th><th scope="col">Updated</th></tr></thead>
@@ -13,9 +16,9 @@
         <td>{{ REASONS.get(c.shipment.reason_code, c.shipment.reason_code) }}</td>
         <td>{{ c.shipment.brand }}</td>
         <td>{{ c.shipment.city }}</td>
-        <td>{{ LANGUAGES.get(c.language, c.language) }}</td>
-        <td class="num">{{ c.shipment.phone_masked }}</td>
-        <td class="num">{{ c.updated_at|ist }}</td>
+        <td class="soft wide-only">{{ LANGUAGES.get(c.language, c.language) }}</td>
+        <td class="num soft wide-only">{{ c.shipment.phone_masked }}</td>
+        <td class="num soft">{{ c.updated_at|ist }}</td>
       </tr>
       {% endfor %}
     </tbody>

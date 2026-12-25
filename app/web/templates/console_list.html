@@ -10,6 +10,7 @@
   {% include "_queue.html" %}
   <div class="list-main">
     {% include "_metrics.html" %}
+    <details class="filter-box" id="filter-box" open><summary>Search and filter</summary>
     <form class="filters" method="get" action="/console" id="filters">
       <div class="search"><label for="f-awb">AWB</label><input id="f-awb" name="awb" type="search" value="{{ f.awb }}" placeholder="Search by AWB"></div>
       <div><label for="f-status">Status</label><select id="f-status" name="status"><option value="">Any</option>{{ options(STATUSES.items(), f.status) }}</select></div>
@@ -17,10 +18,12 @@
       <div><label for="f-brand">Brand</label><select id="f-brand" name="brand"><option value="">Any</option>{{ pairs(choices.brands, f.brand) }}</select></div>
       <div><label for="f-language">Language</label><select id="f-language" name="language"><option value="">Any</option>{{ options(LANGUAGES.items(), f.language) }}</select></div>
       <div><label for="f-city">City</label><select id="f-city" name="city"><option value="">Any</option>{{ pairs(choices.cities, f.city) }}</select></div>
+      <div><label for="f-days">Started</label><select id="f-days" name="days"><option value="">Any time</option>{{ options(DAYS.items(), f.days) }}</select></div>
       <label class="tick"><input type="checkbox" name="runs" value="test"{% if f.test_runs %} checked{% endif %}> Test runs</label>
       <button class="button">Apply</button>
       {% if f.active %}<a href="/console{% if f.test_runs %}?runs=test{% endif %}">Clear filters</a>{% endif %}
     </form>
+    </details>
     {% include "_table.html" %}
   </div>
 </div>

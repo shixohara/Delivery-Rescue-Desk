@@ -9,6 +9,21 @@
     if (e.target.type !== "search") e.currentTarget.requestSubmit();
   });
 
+  // On a phone the filters start closed, unless one is in use.
+  const box = document.getElementById("filter-box");
+  if (box && matchMedia("(max-width: 48rem)").matches && !box.querySelector('a[href^="/console"]')) {
+    box.open = false;
+  }
+
+  // A saved reply fills an empty box only. Staff still read it and press Send.
+  document.addEventListener("click", (e) => {
+    const reply = e.target.closest("[data-fill]");
+    const text = document.getElementById("staff-text");
+    if (!reply || !text) return;
+    if (!text.value.trim()) text.value = reply.dataset.fill;
+    text.focus();
+  });
+
   document.addEventListener("click", async (e) => {
     const button = e.target.closest("[data-copy]");
     if (!button) return;

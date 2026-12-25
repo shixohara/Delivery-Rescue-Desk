@@ -1,0 +1,9 @@
+<form id="note-form" class="note-form" hx-post="/console/c/{{ c.id }}/notes" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <label for="note">Private note</label>
+  <div class="with-button">
+    <input id="note" name="note" maxlength="300" value="{{ note }}" autocomplete="off" aria-describedby="note-hint" required>
+    <button class="button">Add note</button>
+  </div>
+  {% if note_error %}<p class="error" role="alert">{{ note_error }}</p>{% endif %}
+  <p class="hint" id="note-hint">Only the desk sees this. Don't write names, numbers or addresses.</p>
+</form>

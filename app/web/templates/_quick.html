@@ -1,4 +1,4 @@
-<div id="quick" class="quick{% if quick|length == 2 %} is-choice{% endif %}"{% if oob %} hx-swap-oob="true"{% endif %}>
+<div id="quick" class="quick{% if quick|length == 2 and c.state.get("stage") == "confirming" %} is-choice{% endif %}"{% if oob %} hx-swap-oob="true"{% endif %}>
   {% for label, message in quick %}<button type="button" class="button" data-say="{{ message }}">{{ label }}</button>
   {% endfor %}
 </div>

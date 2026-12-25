@@ -9,7 +9,7 @@
 <body class="console" data-idle-minutes="{{ staff.idle_minutes }}" data-csrf="{{ staff.csrf }}" hx-headers='{"X-CSRF-Token": "{{ staff.csrf }}"}'>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="home" href="/console">Rescue Desk</a>
+    <a class="home" href="/console"><img src="{{ asset('icon.svg') }}" alt="" width="24" height="24"> Rescue Desk</a>
     <nav aria-label="Main">
       <a href="/console"{% if section == "list" %} aria-current="page"{% endif %}>Conversations</a>
       <a href="/console/brands"{% if section == "brands" %} aria-current="page"{% endif %}>Brands</a>

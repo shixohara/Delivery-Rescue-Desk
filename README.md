@@ -116,6 +116,8 @@ Known gaps in the holdout set: Tamil (16 of 25), asking for a person (1 of 4), a
 | Pincode serviceability check | Works on the real sandbox |
 | Receipt per parcel, and last-chance-first desk queue | Built and tested |
 | Console: live list, timeline, take over, hand back, brand settings | Built and tested |
+| Console: resolve by hand, private notes, saved replies, waiting time, date filter, CSV download | Built and tested |
+| Desk login: limited tries with a lock, idle log-out, show password, settings page | Built and tested |
 | Graders' test hooks | Built, with a contract test |
 | Reminders and hand-over to the desk | Built, still needs its own tests |
 | AI reader (Gemma) | Works live. On 25 Dec it picked the right action in 7 of 7 odd messages (English, Hinglish, Hindi, Tamil). Both indirect dates ("a day from now") came out a day late; the read-back lets the customer correct them |

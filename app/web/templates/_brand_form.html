@@ -11,6 +11,6 @@
   <fieldset><legend>Languages</legend>
     {% for code, label in LANGUAGES.items() %}<label class="tick"><input type="checkbox" name="languages" value="{{ code }}"{% if code in b.languages %} checked{% endif %}> {{ label }}</label>{% endfor %}
   </fieldset>
-  <div class="save"><button class="button">Save changes</button>
+  <div class="save"><button class="button small">Save changes</button>
     {% if error %}<span class="error" role="alert">{{ error }}</span>{% elif saved %}<span class="saved" role="status">Changes saved</span>{% endif %}</div>
 </form>

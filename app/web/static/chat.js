@@ -89,5 +89,10 @@
   document.body.addEventListener("htmx:afterSettle", () => {
     if (nearBottom) toBottom();
   });
+  // The box below can grow after loading (the call button), which would hide the last message.
+  new ResizeObserver(() => nearBottom && toBottom()).observe(scroller);
+  scroller.addEventListener("scroll", () => {
+    nearBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 120;
+  }, { passive: true });
   toBottom();
 })();

@@ -280,6 +280,7 @@ delivery-rescue-desk/
 - Our code parses addresses from the masked text and the stored record.
 - Logs and timeline store masked text only.
 - The console masks phone numbers by default and requires a login.
+- Logins and wrong tries are kept in the database (`app/web/sessions.py`). Tries, lock time and idle time are on the Settings page, within fixed safe ranges. A login ends on log-out, when idle, after 12 hours, or when the desk password changes.
 - No secrets in the repo. Keys live in `.env` on the server.
 - The server accepts HTTPS only (Caddy handles it).
 - India's Digital Personal Data Protection Act 2023 applies. The discovery note should cover consent wording, a retention period for chat logs and a way to delete a customer's data on request.
@@ -294,6 +295,7 @@ Core tables:
 - `bookings` (the ledger): idempotency_key UNIQUE, awb, action, payload_json, status (pending | sent | confirmed | unclear | failed), attempts, last_error, created_at, updated_at
 - `timeline_events`: awb, type, detail_json (masked), created_at
 - `opt_outs`: customer_hash, created_at
+- `staff_sessions`, `login_guards`, `login_settings`, `setting_changes`: desk logins, wrong tries, limits, and who changed them
 - `usage`: conversation_id, model, input_tokens, output_tokens, cost_inr, created_at
 
 The unique key on `bookings.idempotency_key` is the database-level guarantee that a booking can't be written twice.
@@ -306,6 +308,9 @@ The unique key on `bookings.idempotency_key` is the database-level guarantee tha
 - Takeover: one click pauses the agent for that conversation; a second click hands it back.
 - Staff messages go through the promise guard and the opt-out check.
 - Metrics: contacted, resolved, rescued %, median and p90 time to resolve, RTO confirmed, no reply, opted out, INR per rescued shipment.
+- The numbers follow the brand, city, reason, language and date filters.
+- Mark as resolved: needs a take-over and a reason. Sends and books nothing, never counts as rescued, refused while a booking is unfinished. Afterwards the agent never books for that chat; new messages go back to the desk.
+- Private notes (masked, in the timeline, erased with the chat), saved replies, waiting time (red after 2 hours), CSV without personal data.
 - Brand settings: tone, allowed actions and languages per brand.
 
 ## 11. Customer chat

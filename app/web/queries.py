@@ -2,11 +2,13 @@
 
 import math
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from statistics import median
 
 from sqlalchemy import Select, and_, case, func, or_, select
 from sqlalchemy.orm import Session, contains_eager
 
+from app import clock
 from app.domain import RESCUE_ACTIONS
 from app.ledger.models import (
     Booking,
@@ -56,18 +58,51 @@ class Filters:
     language: str = ""
     city: str = ""
     awb: str = ""
+    days: str = ""  # "" = all, "1" = today, "7" or "30" = that many days, today included
     test_runs: bool = False
     page: int = 1
 
     @property
     def active(self) -> bool:
-        return any((self.status, self.reason, self.brand, self.language, self.city, self.awb))
+        return bool(self.status or self.awb or self.about)
+
+    @property
+    def about(self) -> list[str]:
+        """The filters that also narrow the numbers. Status and AWB would distort percentages."""
+        return [x for x in (self.brand, self.city, self.reason, self.language, self.days) if x]
+
+
+def _since(days: str) -> datetime:
+    """The start of a day in India, `days` days back, counting today as 1."""
+    today = clock.now_ist().replace(hour=0, minute=0, second=0, microsecond=0)
+    return today - timedelta(days=int(days) - 1)
+
+
+def _needs_a_person():
+    """Handed to the desk, stuck in a booking, or held by staff (the agent is paused)."""
+    return or_(
+        Conversation.status == "desk",
+        and_(Conversation.status == "booking", Conversation.desk_reason.is_not(None)),
+        and_(
+            Conversation.taken_over_by.is_not(None),
+            Conversation.status.not_in(("closed", "opted_out")),
+        ),
+    )
 
 
 def _filtered(query: Select, f: Filters) -> Select:
-    query = _in_scope(query, f.test_runs)
+    query = _about(_in_scope(query, f.test_runs), f)
+    if f.status == "desk":  # the same rule as the queue, so "See all" shows all of them
+        query = query.where(_needs_a_person())
+    elif f.status:
+        query = query.where(Conversation.status == f.status)
+    if f.awb:
+        query = query.where(Shipment.awb.icontains(f.awb, autoescape=True))
+    return query
+
+
+def _about(query: Select, f: Filters) -> Select:
     for column, wanted in (
-        (Conversation.status, f.status),
         (Shipment.reason_code, f.reason),
         (Shipment.brand, f.brand),
         (Conversation.language, f.language),
@@ -75,9 +110,7 @@ def _filtered(query: Select, f: Filters) -> Select:
     ):
         if wanted:
             query = query.where(column == wanted)
-    if f.awb:
-        query = query.where(Shipment.awb.icontains(f.awb, autoescape=True))
-    return query
+    return query.where(Conversation.started_at >= _since(f.days)) if f.days else query
 
 
 def conversation_page(s: Session, f: Filters) -> tuple[list[Conversation], int]:
@@ -92,10 +125,19 @@ def conversation_page(s: Session, f: Filters) -> tuple[list[Conversation], int]:
     return list(s.scalars(query)), total
 
 
+def export_rows(s: Session, f: Filters, limit: int) -> list[Conversation]:
+    query = (
+        _filtered(select(Conversation), f)
+        .options(contains_eager(Conversation.shipment))
+        .order_by(Conversation.started_at.desc(), Conversation.id)
+        .limit(limit)
+    )
+    return list(s.scalars(query))
+
+
 def desk_queue(s: Session, test_runs: bool) -> tuple[list[Conversation], int]:
     """Last chance first: nobody on it, most failed attempts, most cash, longest wait."""
-    stuck = and_(Conversation.status == "booking", Conversation.desk_reason.is_not(None))
-    needs = or_(Conversation.status == "desk", stuck)
+    needs = _needs_a_person()
     total = s.scalar(_in_scope(select(func.count(Conversation.id)), test_runs).where(needs)) or 0
     query = (
         _in_scope(select(Conversation), test_runs)
@@ -105,7 +147,7 @@ def desk_queue(s: Session, test_runs: bool) -> tuple[list[Conversation], int]:
             Conversation.taken_over_by.is_not(None),
             Shipment.attempt_no.desc(),
             Shipment.cod_amount.desc(),
-            Conversation.updated_at,
+            func.coalesce(Conversation.desk_since, Conversation.updated_at),
         )
         .limit(QUEUE_SIZE)
     )
@@ -162,6 +204,7 @@ class Metrics:
     opted_out: int
     disputed: int
     desk_takeovers: int
+    desk_closed: int
     inr_per_rescue: float | None
     double_bookings: int
 
@@ -170,7 +213,9 @@ def _percent(part: int, whole: int) -> float | None:
     return 100 * part / whole if whole else None
 
 
-def metrics(s: Session, test_runs: bool) -> Metrics:
+def metrics(s: Session, f: Filters) -> Metrics:
+    """Numbers for the chosen brand, city, reason, language and days."""
+    test_runs = f.test_runs
     per_conversation = (
         select(
             Message.conversation_id,
@@ -181,21 +226,25 @@ def metrics(s: Session, test_runs: bool) -> Metrics:
         .subquery()
     )
     rows = s.execute(
-        _in_scope(
-            select(
-                Conversation.status,
-                Conversation.outcome,
-                Conversation.disputed,
-                Conversation.taken_over_by,
-                Conversation.started_at,
-                Conversation.resolved_at,
-                Conversation.last_customer_at,
-                Shipment.attempted_at,
-                Shipment.created_at,
-                per_conversation.c.first_agent_at,
-                per_conversation.c.staff_messages,
+        _about(
+            _in_scope(
+                select(
+                    Conversation.status,
+                    Conversation.outcome,
+                    Conversation.disputed,
+                    Conversation.taken_over_by,
+                    Conversation.started_at,
+                    Conversation.resolved_at,
+                    Conversation.last_customer_at,
+                    Shipment.attempted_at,
+                    Shipment.created_at,
+                    per_conversation.c.first_agent_at,
+                    per_conversation.c.staff_messages,
+                    Conversation.desk_closed_by,
+                ),
+                test_runs,
             ),
-            test_runs,
+            f,
         ).outerjoin(per_conversation, per_conversation.c.conversation_id == Conversation.id)
     ).all()
 
@@ -217,11 +266,14 @@ def metrics(s: Session, test_runs: bool) -> Metrics:
     )
     cost = (
         s.scalar(
-            _in_scope(
-                select(func.sum(Usage.cost_inr)).join(
-                    Conversation, Conversation.id == Usage.conversation_id
+            _about(
+                _in_scope(
+                    select(func.sum(Usage.cost_inr)).join(
+                        Conversation, Conversation.id == Usage.conversation_id
+                    ),
+                    test_runs,
                 ),
-                test_runs,
+                f,
             )
         )
         or 0
@@ -235,11 +287,14 @@ def metrics(s: Session, test_runs: bool) -> Metrics:
         median_s=median(times) if times else None,
         p90_s=times[math.ceil(0.9 * len(times)) - 1] if times else None,
         first_message_pct=_percent(on_time, len(heard_in_time)),
-        rto=sum(r.status == "booked" and r.outcome == "rto" for r in rows),
+        rto=sum(r.outcome == "rto" for r in rows),  # set only once the TMS confirmed it
         no_reply=sum(r.outcome == "no_reply" for r in rows),
         opted_out=sum(r.status == "opted_out" for r in rows),
         disputed=sum(bool(r.disputed) for r in rows),
-        desk_takeovers=sum(bool(r.taken_over_by or r.staff_messages) for r in rows),
+        desk_takeovers=sum(
+            bool(r.taken_over_by or r.staff_messages or r.desk_closed_by) for r in rows
+        ),
+        desk_closed=sum(bool(r.desk_closed_by) for r in rows),
         inr_per_rescue=cost / rescued if rescued else None,
         double_bookings=double_bookings(s, test_runs),
     )

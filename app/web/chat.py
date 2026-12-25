@@ -21,6 +21,7 @@ UI = {
     "en": {
         "lang": "en-IN",
         "parcel": "Your parcel",
+        "help": "Help",
         "assistant": "Automated delivery assistant",
         "placeholder": "Type a message",
         "address_placeholder": "House no., street, landmark, 6-digit pincode",
@@ -44,6 +45,7 @@ UI = {
     "hinglish": {
         "lang": "hi-Latn",
         "parcel": "Aapka parcel",
+        "help": "Madad",
         "assistant": "Automated delivery assistant",
         "placeholder": "Message likhiye",
         "address_placeholder": "Ghar no., gali, landmark, 6 digit pincode",
@@ -67,6 +69,7 @@ UI = {
     "hi": {
         "lang": "hi",
         "parcel": "आपका पार्सल",
+        "help": "मदद",
         "assistant": "ऑटोमेटेड डिलीवरी असिस्टेंट",
         "placeholder": "संदेश लिखिए",
         "address_placeholder": "मकान नं., गली, लैंडमार्क, 6 अंकों का पिनकोड",
@@ -90,6 +93,7 @@ UI = {
     "ta": {
         "lang": "ta",
         "parcel": "உங்கள் பார்சல்",
+        "help": "உதவி",
         "assistant": "தானியங்கி டெலிவரி உதவியாளர்",
         "placeholder": "செய்தியை எழுதுங்கள்",
         "address_placeholder": "வீட்டு எண், தெரு, அடையாளம், 6 இலக்க பின்கோடு",

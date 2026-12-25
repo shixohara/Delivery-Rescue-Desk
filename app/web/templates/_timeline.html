@@ -1,9 +1,10 @@
 <ol id="timeline" class="timeline"{% if oob %} hx-swap-oob="true"{% endif %}>
   {% for e in events %}
-  <li>
+  <li class="on-{{ e.type }}">
     <time datetime="{{ e.created_at.isoformat() }}">{{ e.created_at|ist("%d %b, %H:%M:%S") }}</time>
-    <strong>{{ e.type|humanize }}</strong>
-    {% for key, value in e.detail|details %}<span class="detail">{{ key|humanize }}: {{ value }}</span>{% endfor %}
+    <strong>{{ EVENTS.get(e.type, e.type|humanize) }}</strong>
+    {% if e.type == "staff_note" %}<span class="said">{{ e.detail.note }}</span>{% if e.detail.staff %}<span class="detail">By {{ e.detail.staff }}</span>{% endif %}
+    {% else %}<div>{% for key, value in e.detail|details %}<span class="detail">{{ key|humanize }}: {{ value|humanize if key in ("template", "action", "result", "call") else value }}</span>{% endfor %}</div>{% endif %}
   </li>
   {% else %}<li class="empty">No events yet.</li>{% endfor %}
 </ol>

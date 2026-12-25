@@ -48,4 +48,6 @@ Run once per database, and again whenever a new file appears in `migrations/`:
 $env:DATABASE_URL = "PASTE_HERE"
 uv run alembic upgrade head
 ```
+**Do this before the new code goes live.** Code that expects a missing table or column breaks the console and the judges' test.
+
 Then close that terminal. While it is open, anything run in it uses the live database.

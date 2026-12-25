@@ -4,6 +4,7 @@
 {% block body %}
 <body class="plain">
   <main class="slip">
+    <p class="mark"><img src="{{ asset('icon.svg') }}" alt="" width="32" height="32"> Delivery Rescue Desk</p>
     <h1>Log in to the desk</h1>
     {% if not ready %}
     <p class="error" role="alert">The console is locked because it has no password yet. Set CONSOLE_PASSWORD and SESSION_SECRET on the server, then restart it.</p>

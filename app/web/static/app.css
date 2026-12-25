@@ -1,20 +1,23 @@
 /* Shared by every page. Colours: courier-tarp blue, parcel-tape yellow, cool paper greys. */
 :root {
-  --ink: #16243a;
-  --ink-soft: #4d5b70;
-  --canvas: #e9eef2;
+  --ink: #14213a;
+  --ink-soft: #4f5d73;
+  --canvas: #f3f5f8;
   --paper: #ffffff;
-  --line: #c5d0db;
-  --field-line: #758499;
+  --line: #dde3ea;
+  --field-line: #7d8a9c;
   --blue: #1b4079;
-  --blue-dark: #122c55;
-  --blue-pale: #dbe5f0;
+  --blue-dark: #0f2747;
+  --blue-pale: #e6edf6;
   --tape: #f5b82e;
-  --tape-pale: #fff0c9;
+  --tape-pale: #fff4d6;
+  --tape-ink: #6a4700;
   --good: #17633f;
-  --good-pale: #d9eee2;
+  --good-pale: #e3f3ea;
   --bad: #a8201a;
-  --bad-pale: #fbe3e1;
+  --bad-pale: #fbe9e7;
+  --shadow-1: 0 1px 2px rgb(20 33 58 / 0.06);
+  --shadow-2: 0 1px 2px rgb(20 33 58 / 0.06), 0 12px 32px rgb(20 33 58 / 0.1);
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Nirmala UI",
     "Kohinoor Devanagari", "Noto Sans Devanagari", "Tamil Sangam MN", "Noto Sans Tamil", sans-serif;
 }
@@ -52,6 +55,7 @@ a { color: var(--blue); }
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s;
 }
 .button:hover { border-color: var(--blue); background: var(--blue-pale); }
 .button:disabled { opacity: 0.55; cursor: default; }
@@ -88,21 +92,37 @@ label { font-weight: 600; }
   padding: 0.5rem 0.9rem;
 }
 
-/* Landing, login and "not found" */
-.plain { display: grid; place-items: center; min-height: 100vh; padding: 1rem; }
+/* Landing, login and "not found": one parcel slip, with the same torn edge as the chat */
+.plain { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 1.5rem; }
 .slip {
-  width: min(100%, 27rem);
-  padding: 2rem;
-  border-top: 10px solid var(--blue);
-  border-radius: 4px;
-  background: var(--paper);
+  position: relative;
+  width: min(100%, 26rem);
+  padding: 2.75rem 2rem 2rem;
+  border-radius: 12px;
+  background: linear-gradient(var(--blue-dark) 10px, var(--paper) 10px);
+  box-shadow: var(--shadow-2);
+}
+.slip::before {
+  content: "";
+  position: absolute;
+  inset: 9px 0 auto;
+  height: 6px;
+  background: radial-gradient(circle at 6px 6px, transparent 4px, var(--blue-dark) 4.5px) 0 0 / 12px 6px repeat-x;
 }
 .slip > * + * { margin-top: 1rem; }
-.landing { width: min(100%, 36rem); }
-.landing h1 { font-size: 2rem; }
-.stack { display: grid; gap: 0.4rem; }
-.stack .hint { margin-bottom: 0.8rem; }
-.stack .button { margin-top: 1rem; }
+.slip .mark { display: flex; align-items: center; gap: 0.65rem; font-weight: 650; }
+.slip .mark img { width: 2rem; height: 2rem; }
+.slip .button.primary { min-height: 2.75rem; }
+.landing { width: min(100%, 34rem); }
+.landing h1 { font-size: 2rem; letter-spacing: -0.02em; }
+.stack { display: grid; gap: 0.35rem; }
+.stack .hint { margin-bottom: 0.75rem; }
+.stack > .button { margin-top: 1.25rem; }
+.with-button { display: flex; gap: 0.5rem; }
+.with-button input { flex: 1; min-width: 0; }
+.with-button .button { min-width: 4.5rem; }
+.note { padding: 0.6rem 0.8rem; border-radius: 6px; background: var(--blue-pale); }
+.slip .error { padding: 0.6rem 0.8rem; border-radius: 6px; background: var(--bad-pale); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

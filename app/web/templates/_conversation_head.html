@@ -3,9 +3,10 @@
   <div class="head-title">
     <h1>{{ c.shipment.awb }}</h1>
     {{ chip(c) }}
-    {% if c.disputed %}<span class="chip is-desk">Disputed</span>{% endif %}
+    {% if c.disputed and "disput" not in (c.desk_reason or "") %}<span class="chip is-desk">Disputed</span>{% endif %}
   </div>
   {% if c.status == "desk" %}<p class="tape">{{ c.desk_reason|humanize or "Needs a person" }}</p>{% endif %}
+  {% if c.desk_closed_at %}<p class="quiet">Resolved by {{ c.desk_closed_by }}, {{ c.desk_closed_at|ist }}: {{ CLOSE_REASONS.get(c.desk_closed_reason, c.desk_closed_reason) }}</p>{% endif %}
   <dl class="facts">
     <div><dt>Result</dt><dd>{{ OUTCOMES.get(c.outcome, c.outcome or "None yet") }}</dd></div>
     <div><dt>Reason</dt><dd>{{ REASONS.get(c.shipment.reason_code, c.shipment.reason_code) }}</dd></div>
