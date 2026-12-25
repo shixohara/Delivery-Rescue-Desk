@@ -143,6 +143,21 @@ _FIX_WORDS = words(
 )  # fmt: skip
 
 
+# A person's name in front of the house number: with a title, or with a common surname.
+# "Rose Villa", "Lakshmi Nilayam" or anything else we don't know stays: it may be the building.
+_SURNAME = (
+    r"(?:kumar|kumari|sharma|verma|varma|singh|gupta|menon|nair|pillai|iyer|iyengar|reddy|rao|naidu|patel|shah|mehta|joshi|desai|jain|agarwal|aggarwal|agrawal"
+    r"|mishra|pandey|tiwari|yadav|chauhan|khan|ansari|sheikh|shaikh|das|bose|ghosh|banerjee|mukherjee|chatterjee|chopra|kapoor|malhotra|bhatia|sethi|arora|khanna"
+    r"|kulkarni|deshmukh|patil|pawar|jadhav|shinde|hegde|shetty|bhat|gowda|murugan|subramanian|krishnan|rajan|selvam|raman|natarajan|venkatesan|begum|devi|fernandes|dsouza|thomas|joseph"
+    r"|कुमार|कुमारी|शर्मा|वर्मा|सिंह|गुप्ता|मिश्रा|यादव|पटेल|जैन|खान|देवी|पांडे|तिवारी|குமார்|முருகன்|சுப்ரமணியன்|கிருஷ்ணன்|ராஜன்|செல்வம்|நாயர்|மேனன்|ஐயர்|தேவி)"
+)
+_NAME_FIRST = re.compile(
+    rf"^\W*(?:[^,:\d]*:\s*|(?:please |pls |kindly )?(?:deliver|send)(?: it)? to\s+|(?:my name is|name|naam|mera naam|मेरा नाम|नाम|பெயர்|en peyar|peyar)\s*[:-]?\s*)?(?P<name>(?:(?:mr|mrs|ms|miss|dr|shri|smt|sri|श्री|श्रीमती|திரு|திருமதி)\.?\s+[^\W\d]+(?:\s+[^\W\d,]+){{0,2}}|(?:[^\W\d]{{2,}}\.?\s+){{1,2}}{_SURNAME}))\s*[,\n-]\s*"
+    rf"(?={_NUMBER_WORD}[\s:#.-]*[a-z]?-?\d|[a-z]?-?\d|#)",
+    re.IGNORECASE,
+)
+
+
 @dataclass
 class AddressParts:
     line1: str | None = None
@@ -156,6 +171,7 @@ class AddressParts:
     wrong: frozenset[str] = frozenset()  # parts they say are wrong
     landmark_guess: str | None = None  # "SBI ATM" sent when we only asked for a landmark
     talks_about_address: bool = False
+    name: str | None = None  # "Asha Menon, House 27": not part of the address, but still masked
 
     @property
     def found_any(self) -> bool:
@@ -197,6 +213,7 @@ def hide(text: str, parts: AddressParts) -> str:
     """Mask the address even where we tidied it, so it no longer matches the message exactly."""
     text = _ascii_digits(text)
     found = (
+        (parts.name, "[NAME]"),
         (parts.line1, "[ADDRESS]"),
         (parts.street, "[ADDRESS]"),
         (parts.landmark or parts.landmark_guess, "[LANDMARK]"),
@@ -394,6 +411,8 @@ def parse(text: str, expecting: frozenset[str] = frozenset()) -> AddressParts:
         if len(set(out.numbers)) == 1 and re.search(_NUMBER_WORD, text, re.IGNORECASE):
             out.only_number = out.numbers[0]
     text = _CLOCK.sub(" ", text)
+    if (m := _NAME_FIRST.match(text)) and not looks_like_line(m["name"]):
+        out.name, text = m["name"].strip(), text[m.end() :]
     checks = (("landmark", _LANDMARK_WRONG), ("pincode", _PIN_WRONG))
     out.wrong = frozenset(name for name, pattern in checks if pattern.search(text))
     rest, out.pincode, out.bad_pincode = _take_pincode(text, "pincode" in expecting)

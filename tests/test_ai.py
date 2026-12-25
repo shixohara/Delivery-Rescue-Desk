@@ -11,7 +11,7 @@ from app.agent import interpret
 
 ODD = (
     "my cousin's wedding wraps up a day from now, "
-    "so whenever the sun has gone down that date suits me"
+    "so whenever the stars have come out that date suits me"
 )
 
 
@@ -84,6 +84,12 @@ def test_the_model_gets_a_calendar(ai):
 
 # ------------------------------------------------------------- half-understood messages
 HALF = [
+    "tomorrow works, but only once the kids are back from their tuition",
+    "kal bhejna, bachche tuition se nikal jaye tab milunga",
+    "घर पर ताला लगा रहेगा, परसों आरती खत्म होने पर ही कोई मिलेगा",
+    "நாளைக்கு பசங்க விளையாடி முடிச்ச பிறகு தான் வீட்டில் ஆள் இருப்பாங்க",
+]
+NOW_READ = [  # the rules read these now, so they need no AI
     "tomorrow works, but only once it gets dark",
     "kal bhejna, duty se lautne ke baad hi milunga",
     "घर पर ताला लगा रहेगा, परसों सूरज ढलने के बाद ही कोई मिलेगा",
@@ -101,6 +107,13 @@ def test_ai_fills_in_the_missing_time(ai, text):
     intent = read(text, text)
     assert (intent.action, intent.slot, intent.source) == ("reattempt", "evening", "rules+ai")
     assert intent.day_offset in (1, 2) and len(sent) == 1
+
+
+@pytest.mark.parametrize("text", NOW_READ)
+def test_times_in_other_words_need_no_ai(ai, text):
+    sent = ai(says())
+    intent = read(text, text)
+    assert intent.day_offset in (1, 2) and intent.slot == "evening" and sent == []
 
 
 def test_ai_never_changes_what_the_rules_found(ai):

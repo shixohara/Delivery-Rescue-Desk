@@ -184,7 +184,8 @@ def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Ste
     if intent.action == "question":
         if intent.about == "pay" and not ctx.amount:
             return _to_desk(s, "customer asks what to pay")
-        s.say.append((f"about_{intent.about}", {}))
+        if intent.about:  # "can I return it later?": we have no answer, so repeat our question
+            s.say.append((f"about_{intent.about}", {}))
         return _ask_again(s, ctx)
     if intent.action == "unclear":
         s.state["unclear"] += 1
@@ -198,6 +199,9 @@ def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Ste
     if intent.action == "reattempt":
         return _reattempt(s, intent, ctx)
     if intent.action == "address_update":
+        if intent.new_place:  # what we have is the old place
+            for name in (*ADDRESS_FIELDS, "street"):
+                s.state["draft"].pop(name, None)
         return _address(s, parts, ctx)
     if intent.action == "prepaid":
         return _read_back(s, "prepaid", {}, "confirm_prepaid")
@@ -313,6 +317,8 @@ def _after_booking(s: Step, intent: Intent, ctx: Context) -> Step:
     if intent.action == "question":
         if intent.about == "pay" and not ctx.amount:
             return _to_desk(s, "customer asks what to pay")
+        if not intent.about:
+            return _to_desk(s, "customer has a question after booking", change)
         s.say += [(f"about_{intent.about}", {}), (all_set, {})]
         return s
     if intent.action == "discount":

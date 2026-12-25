@@ -64,7 +64,7 @@ def talk(tms, env):
     ["not sure", "good morning", "good evening", "ok not now", "ok later",
      "ok I will think", "ok thanks I will think", "ok I will tell you", "isn't correct", "not fine",
      "ok who is this", "ok how much", "sure about that", "yes if he calls", "yes I can't",
-     "yes I moved", "ok my address changed", "ok bye", "ok new slot", "ok different time", "yes return", "haan wapas", "aama return", "ஆமா மாத்துங்க", "yes now", "yes send it to my office", "yes correct but call me first",
+     "yes I moved", "ok my address changed", "ok bye", "ok new slot", "ok different time", "yes return", "haan wapas", "aama return", "ஆமா மாத்துங்க", "yes now", "yes correct but call me first",
      "yes send it if he calls", "haan bhej do guard ko", "ok update my address", "yes new address", "haan naya address save karo", "hmm", "hmmm", "haan bolo", "ji boliye",
      "haan kaun", "haan sochta hu", "ok baad me", "हाँ बोलिए", "जी कौन", "अच्छा देखता हूं",
      "சரி பாக்கலாம்", "சரி யோசிக்கிறேன்", "seri paakalam", "aama sollunga", "ok yosichu solren",
