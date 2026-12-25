@@ -249,6 +249,10 @@ delivery-rescue-desk/
 
 **Confirmation:** read the outcome back and wait for a yes before booking. Yes words include "Yes, correct", "Haan sahi hai", "हाँ, सही है", "ஆம், சரி". Only a clear yes books, and never on the AI's guess alone. Anything unsure ("not sure", "hmm", "ok I will think") gets the same question again as a yes or no; after 2 repeats a person takes over. "Yes, return" is a yes to a return only.
 
+**Questions we answer** (who is this, which order, how much, is this a scam): brand, item and amount only, then the same question again. If we don't know the amount, a person answers.
+
+**Wishes for the courier** (call before coming, give it to the guard or a neighbour): book the slot after a yes, say our team will see the wish, promise nothing. The booked chat then waits in the desk queue.
+
 **Changes:**
 - Before a yes: update and read back again.
 - After a booking: send any change to the desk. Never double-book.
