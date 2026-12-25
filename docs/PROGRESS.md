@@ -12,11 +12,9 @@
 
 **Urgent for Oviya:** make the GitHub repo public (it gives 404). Set cron-job.org to every 15 minutes, or Neon's free hours likely run out about 17 Jan.
 
-**Found by the reviews, not fixed (needs Oviya's OK, booking code and test links):**
-- The test link accepts any chat's id, so it could act as a real customer.
-- STOP during a slow booking gets an error and is lost; a crash during STOP can leave the TMS untold.
-- A "yes" days later books a past date. A 500 then a 4xx could allow a second booking.
-- One bad feed event stops the timer round. Old chats turn to "[ERASED]" about 23 Jan (set `RETENTION_DAYS=60`).
+**Review bugs fixed (25 Dec, on the laptop only):** test link sealed to its own chats, STOP during a slow booking or a crash, late "yes", 500 then 4xx, same delivery id under two keys, one bad item stopping the timer. Tests: `tests/test_reviews.py`.
+
+**Still open:** old chats turn to "[ERASED]" about 23 Jan (set `RETENTION_DAYS=60`). A dead TMS key is retried every round.
 
 **Next, in order:**
 1. The AI beats rules only on every set that had room, and its code (5c963f4) is already on GitHub. Check `CF_*` are set in Vercel. On odd, 3 of 29 AI calls gave no answer (slowest 6.2s; the gap timeout is 6s).

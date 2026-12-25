@@ -167,6 +167,9 @@ class TmsClient:
                     if status >= 500 or status == 408:
                         may_have_landed = may_have_landed or is_write
                         raise _TryAgain(str(status))
+                    if status >= 400 and may_have_landed:
+                        # An earlier 5xx may have booked it. The caller reads it back.
+                        raise TmsUnclear(f"{status} after an unclear write")
                     if status >= 400:
                         raise TmsRejected(status)
                     try:

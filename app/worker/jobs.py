@@ -7,6 +7,7 @@
 
 import logging
 import time
+from contextlib import contextmanager
 from datetime import timedelta
 
 from sqlalchemy import or_, select, tuple_, update
@@ -31,14 +32,25 @@ def tick(budget_s: float = 200) -> dict:
     return done
 
 
+@contextmanager
+def _alone(what: str):
+    """One broken item is skipped, so it can't stop the round for every other customer."""
+    try:
+        yield
+    except Exception as e:  # noqa: BLE001
+        # Log only the kind of error: its text can hold personal data.
+        log.error("skipped one %s: %s", what, type(e).__name__)
+
+
 def _resume_bookings(end: float) -> int:
     count = 0
     for booking_id in bookings.unfinished_ids():
         if time.monotonic() > end:
             break
-        bookings.send(booking_id)
-        service.finish_booking(booking_id)
-        count += 1
+        with _alone("booking"):
+            bookings.send(booking_id)
+            service.finish_booking(booking_id)
+            count += 1
     # Confirmed, but the app stopped before the customer was told.
     with session() as s:
         untold = list(
@@ -50,12 +62,17 @@ def _resume_bookings(end: float) -> int:
                     Booking.action != "opt_out",
                     Booking.customer_told.is_(False),
                     Conversation.status.in_(("active", "booking")),
-                    Conversation.busy_until.is_(None),
+                    # A crash leaves the lock behind; it runs out by itself.
+                    or_(
+                        Conversation.busy_until.is_(None),
+                        Conversation.busy_until < clock.now(),
+                    ),
                 )
             )
         )
     for booking_id in untold:
-        service.finish_booking(booking_id)
+        with _alone("booking"):
+            service.finish_booking(booking_id)
     return count
 
 
@@ -91,11 +108,12 @@ def _reminders(end: float) -> int:
     for conversation_id in ids:
         if time.monotonic() > end:
             break
-        try:
-            service.remind_or_hand_over(conversation_id)
-            count += 1
-        except service.Busy:  # they are writing to us right now
-            continue
+        with _alone("reminder"):
+            try:
+                service.remind_or_hand_over(conversation_id)
+                count += 1
+            except service.Busy:  # they are writing to us right now
+                continue
     return count
 
 
@@ -116,16 +134,15 @@ def poll_feed(end: float) -> int:
         except TmsError as e:
             log.warning("feed page %s not read: %s", page, e)
             break
+        events = [e for e in events if isinstance(e, dict)]
         known = _already_started(tenant_id, events)
         for event in events:
             if event.get("ndr_id") in known:
                 continue
             if time.monotonic() > end:
                 return new  # same page again next round; the ones done are skipped quickly
-            try:
+            with _alone("NDR event"):
                 new += ingest(tenant_id, event)
-            except (KeyError, TypeError, ValueError):
-                log.warning("skipped one unreadable NDR event on page %s", page)
         page = page + 1 if more else 1
         with session() as s:
             s.execute(

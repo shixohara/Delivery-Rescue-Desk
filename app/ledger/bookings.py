@@ -13,6 +13,7 @@ from typing import Any
 
 from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app import clock
 from app.db import session
@@ -43,36 +44,47 @@ def save(
     awb: str,
     action: str,
     payload: dict,
+    s: Session | None = None,
 ) -> int:
-    """Write the booking to the ledger. The same booking twice gives the same row."""
+    """Write the booking to the ledger. The same booking twice gives the same row.
+
+    Pass a session to save it together with something else, all or nothing.
+    """
     key = make_key(ndr_id, action, payload)
+    # Two TMS keys can hold the same delivery id. The second one gets a key of its own.
+    own_key = make_key(f"{tenant_id}:{ndr_id}", action, payload)
 
-    def existing() -> int | None:
-        with session() as s:
-            row = s.scalar(select(Booking).where(Booking.idempotency_key == key))
-            return row.id if row else None
+    def write(s: Session) -> int:
+        rows = s.scalars(select(Booking).where(Booking.idempotency_key.in_((key, own_key)))).all()
+        for row in rows:
+            if row.tenant_id == tenant_id:
+                return row.id
+        row = Booking(
+            idempotency_key=own_key if rows else key,
+            tenant_id=tenant_id,
+            conversation_id=conversation_id,
+            ndr_id=ndr_id,
+            awb=awb,
+            action=action,
+            payload=payload,
+        )
+        s.add(row)
+        s.flush()
+        timeline.add(
+            tenant_id, awb, "booking_saved", s, action=action, key=row.idempotency_key[:12]
+        )
+        return row.id
 
-    if (found := existing()) is not None:
-        return found
-    try:
-        with session() as s:
-            row = Booking(
-                idempotency_key=key,
-                tenant_id=tenant_id,
-                conversation_id=conversation_id,
-                ndr_id=ndr_id,
-                awb=awb,
-                action=action,
-                payload=payload,
-            )
-            s.add(row)
-            s.flush()
-            timeline.add(tenant_id, awb, "booking_saved", s, action=action, key=key[:12])
-            return row.id
-    except IntegrityError as e:
-        if (found := existing()) is not None:  # someone saved the same one just now
-            return found
-        raise AlreadyBooked(ndr_id) from e
+    if s is not None:
+        return write(s)
+    for last_try in (False, True):
+        try:
+            with session() as own:
+                return write(own)
+        except IntegrityError as e:  # someone saved the same one just now, or a different one
+            if last_try:
+                raise AlreadyBooked(ndr_id) from e
+    raise AssertionError("unreachable")
 
 
 def send(booking_id: int) -> str:
@@ -134,8 +146,12 @@ def _deliver(client: TmsClient, b: Booking, check_first: bool) -> tuple[str, str
             error, check_first = str(e), True
         except TmsRejected as e:
             # A "conflict" can mean our own earlier try landed. Look before giving up.
-            if (check_first or e.status == 409) and _read_back(client, b):
-                return "confirmed", None
+            if check_first or e.status == 409:
+                landed = _read_back(client, b)
+                if landed:
+                    return "confirmed", None
+                if landed is None:  # can't tell yet: calling it failed could book it twice
+                    return "unclear", str(e)
             if e.status in (401, 403):  # our key, not the booking: keep it for later
                 return "unclear", str(e)
             return "failed", str(e)

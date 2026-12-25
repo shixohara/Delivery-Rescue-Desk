@@ -40,3 +40,8 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 25 Dec 2026 | Logins and wrong tries live in the database; limits are on a Settings page | Part of the plan Oviya approved. 5 tries, 15 min lock, 30 min idle by default. A new desk password logs everyone out. |
 | 25 Dec 2026 | After the desk marks a chat as resolved, the agent never books for it again | Claude's choice. Staff may have fixed the parcel by hand, so a second booking could be a double. |
 | 25 Dec 2026 | Red "waiting" mark after 2 hours | Claude's choice; no pickup time was given by the client. |
+| 25 Dec 2026 | Fix the test link, STOP, booking and timer bugs the reviews found | Oviya chose it. Tests first; nothing goes live yet. |
+| 25 Dec 2026 | Test link ids end with a seal; same JSON shape | Before, anyone with a chat's id could act as that customer. Ids given out before the deploy stop working. |
+| 25 Dec 2026 | A clear STOP skips the line and is saved together with "tell the TMS" | It was lost behind a slow booking, and a crash could leave the TMS untold. |
+| 25 Dec 2026 | Same delivery id under a second TMS key gets its own idempotency key | Otherwise the second key's booking was never saved for it. |
+| 25 Dec 2026 | New premium look: font, colours, important things first | Oviya asked by voice. The brief sets no colour; blue was Claude's choice. |

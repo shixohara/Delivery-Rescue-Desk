@@ -131,8 +131,8 @@ def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step
         and looks_like_line(parts.line1)
     ):  # "No, Flat 62/3, Lake Road": a new line straight away
         return _address(s, parts, ctx)
-    if stage == "confirming" and _is_yes(s.state["pending"], intent, parts):
-        return _book(s)
+    if stage == "confirming" and _is_yes(s.state["pending"], intent, ctx):
+        return _book(s, ctx)
 
     if intent.action == "discount":
         _drop_pending(s)
@@ -202,7 +202,7 @@ def _drop_pending(s: Step) -> None:
     s.state.update(stage="open", pending=None)
 
 
-def _is_yes(pending: dict, intent: Intent, parts: AddressParts) -> bool:
+def _is_yes(pending: dict, intent: Intent, ctx: Context) -> bool:
     if intent.action == "confirm":
         return True
     if intent.action == "wants_parcel" and intent.yes:  # "Yes, send it"
@@ -216,13 +216,20 @@ def _is_yes(pending: dict, intent: Intent, parts: AddressParts) -> bool:
     if intent.action == "prepaid":
         return True
     if intent.action == "reattempt":  # "Yes, tomorrow evening" repeating the same details
-        same_day = intent.day_offset is None or intent.day_offset == pending.get("offset")
+        # Count from today: "tomorrow" means another day when they answer a day later.
+        ahead = (date.fromisoformat(pending["payload"]["date"]) - ctx.now.date()).days
+        same_day = intent.day_offset in (None, ahead)
         return same_day and intent.slot in (None, pending["payload"]["slot"])
     return False
 
 
-def _book(s: Step) -> Step:
+def _book(s: Step, ctx: Context) -> Step:
     pending = s.state["pending"]
+    if pending["action"] == "reattempt":  # a late yes: is that slot still possible?
+        day, slot = date.fromisoformat(pending["payload"]["date"]), pending["payload"]["slot"]
+        if check_day(day, slot, ctx.now).problem:
+            s.state["draft"].update(date=day.isoformat(), slot=slot)
+            return _reattempt(s, Intent(action="reattempt"), ctx)
     s.book = (pending["action"], pending["payload"])
     return s
 
@@ -287,7 +294,7 @@ def _reattempt(s: Step, intent: Intent, ctx: Context) -> Step:
         )
         return s
     template = "nearest_confirm" if check.problem else "confirm_reattempt"
-    return _read_back(s, "reattempt", payload, template, offset=(check.day - today).days)
+    return _read_back(s, "reattempt", payload, template)
 
 
 def _address(s: Step, parts: AddressParts, ctx: Context) -> Step:
