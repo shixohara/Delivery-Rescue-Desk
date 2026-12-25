@@ -13,7 +13,11 @@ from app.domain import Intent, Slot
 
 # ---------------------------------------------------------------- STOP
 _OPT_OUT = words(
-    r"^\W*stop\W*(?:please|pls|now|it|this|all|stop|\W)*$",
+    r"^\W*(?:(?:ok|okay|no|please|pls|hey) )?stop\W*(?:please|pls|now|it|this|all|stop|\W)*$",
+    r"(?:do not|don'?t|dont|never) (?:want|wish) to hear from (?:you|u)", r"enough (?:of|with) (?:these|your|the|this) (?:\w+ )?(?:messag\w*|msgs?|texts?|calls?|spam\w*)",
+    r"not interested in (?:your|these|any|the|getting|receiving)(?: \w+)? ?(?:messages?|msgs?|texts?|sms|calls?|updates|notifications?)",
+    r"bas kar(?:o|do|iye)?(?: \w+){0,3} (?:messages?|msgs?|sms|calls?)",
+    r"(?:message|messages|msg|msgs|sms|call) pann?a(?:dh|th|d|t)(?:i+|ee|e|a)?(?:nga)?",
     r"stop (?:all )?(?:these |this |the |your |any )?(?:messag\w*|msg\w*|texts?|texting|sms|whatsapp\w*|calls?|calling"
     r"|contacting|sending|spam\w*|notifications?|chat\w*|bothering|disturbing|pinging|bhejna)",
     r"stop (?:karo|kar do|krdo|kr do|kijiye)",
@@ -45,6 +49,16 @@ _OPT_OUT = words(
     r"(?:message|msg|sms) (?:anuppa ?(?:dh?i?nga|the|adheenga|atheenga|dheenga|venam|vendam)|pannadh?a?e?e?nga|venam|vendam)",
 )  # fmt: skip
 _NOT_OPT_OUT = words(
+    # "Don't call, message me", "don't message, just deliver": how to reach them, not STOP.
+    r"(?:don'?t|dont|do not) (?:call|phone|ring)(?: me)?(?: (?:now|right now))?\s*[,.]?\s*(?:(?:please|pls|just|only) )?(?:message|msg|text|whatsapp|sms) (?:me|only|instead|please|pls)",
+    r"(?:don'?t|dont|do not) (?:call|phone|ring|message|msg|text)(?: me)?(?: (?:now|right now))?\s*[,.]?\s*(?:(?:because|as|cause) )?(?:i'?m|i am) (?:in|at|busy|driving|working|sleeping|on|travell?ing)",
+    r"(?:don'?t|dont|do not) (?:call|phone|message|msg|text)(?: me)?\s*[,.]?\s*(?:(?:and|but) )?(?:just|simply|only|straight) (?:deliver|send|bring|come)",
+    r"stop sending (?:me )?(?:(?:the|a|your|that|this|same|wrong|rude|late|new) ){0,3}(?:delivery|courier|boy|guy|man|driver|person|agent)",
+    r"(?:call|phone) (?:mat|na) (?:karo|karna|kro|kijiye|kariye)\s*[,.]?\s*(?:(?:sirf|bas|please) )?(?:message|msg|whatsapp|text) (?:karo|karna|kro|kar|kijiye|bhejo|bhej)\w*",
+    r"(?:call|phone) (?:mat|na) (?:karo|karna|kro|kijiye|kariye)\s*[,.]?\s*(?:(?:main|mai|abhi) ){0,2}(?:meeting|busy|office|driving|kaam)",
+    r"(?:कॉल|फोन) (?:मत|ना|न) (?:करो|करना|करें|कीजिए|करिए)\s*[,.]?\s*(?:मैसेज|मेसेज|संदेश) (?:करो|करना|करें|कीजिए|भेजो|भेजें|कर दो)",
+    r"(?:கால்|போன்) (?:பண்ணாதீ|செய்யாதீ|பண்ண வேண்டாம்)[\u0b80-\u0bff]*\s*[,.]?\s*(?:மெசேஜ்|மெசெஜ்) (?:பண்ணு|அனுப்பு|செய்)",
+    r"(?:call|phone) pann?a(?:dh|th|d|t)\w*\s*[,.]?\s*(?:message|msg) (?:pann?u|anupp?u)\w*",
     r"time (?:\w+ )?(?:waste|kharab|barbad) (?:karna|krna) (?:band|bandh) (?:\w+)(?: do)?",
     r"no need to (?:call|phone)\b.*\b(?:deliver|send|leave|drop|bring|come)\w*",
     r"bus stop", r"non ?stop", r"(?:don'?t|do not|dont|never) stop", r"stop wasting \w+ time",
@@ -101,8 +115,18 @@ _NEVER_ORDERED = words(
     r"ஆர்டர்\S*(?: \S+){0,3} (?:செய்யவில்லை|செய்யல|பண்ணல|பண்ணவில்லை|பண்ணலை|செய்யவே இல்லை|பண்ணவே இல்ல|கொடுக்கவில்லை|போடல|போடவில்லை)", r"(?:என்|என்னுடைய) (?:ஆர்டர்|பார்சல்) (?:இல்லை|அல்ல)", r"order (?:\w+ ){0,2}?(?:pannala|pannale|pannavillai|panala|podala)\w*",
 )  # fmt: skip
 _DONT_CANCEL = words(
+    r"(?:cancel|stop) (?:the|my|this|that) (?:return|rto|cancellation)", r"^\W*(?:please )?cancel return(?: please| pls)?\W*$", r"return (?:cancel|band|rok)(?: ?(?:karo|kar do|kr do|kardo|do|dijiye|kijiye))?", r"return (?:vendam|venam|vendaam|venaam)",
+    r"(?:रिटर्न|वापसी) (?:कैंसल|कैंसिल|रद्द|रोक|बंद)(?: \S+){0,2}", r"ரிட்டர்ன்\S* (?:\S+ )?(?:கேன்சல்|ரத்து|வேண்டாம்|வேணாம்)",
     r"(?:don'?t|do not|dont|not|never) (?:\w+ )?(?:cancel|return|send (?:it )?back|rto)\w*", r"(?:cancel|return|wapas|vapas)(?: \w+)? (?:mat|na|nahi) (?:karo|karna|kro|kar|kijiye|bhejo|bhejna|le)\w*", r"(?:रद्द|कैंसल|कैंसिल|वापस) (?:मत|ना|न|नहीं) \S+",
     r"(?:ரத்து|கேன்சல்|திருப்பி)\S* (?:\S+ )?(?:செய்யாதீ|பண்ணாதீ|அனுப்பாதீ|வேண்டாம்)", r"i(?:'ll| will| would)?(?: \w+)? return (?:home|on|by|from|tomorrow|back|after)", r"return(?:ing)? (?:home|from|to)",
+)  # fmt: skip
+# "I didn't refuse it", "refused by mistake": they want the parcel.
+_NOT_REFUSED = words(
+    r"(?:didn'?t|did not|didnt|never|haven'?t|have not) (?:\w+ )?(?:refused?|reject(?:ed)?|den(?:y|ied)|cancel(?:led|ed)?)(?: (?:it|this|the|my|parcel|order|delivery))*", r"never said no",
+    r"(?:refused?|rejected|cancel(?:led|ed)|denied|said no)(?: \w+){0,3} (?:by|in) mistake", r"(?:by mistake|mistakenly|accidentally|wrongly)(?: \w+){0,2} (?:refused|rejected|cancel(?:led|ed)|denied)",
+    r"(?:mana|manaa|refuse|cancel|reject) (?:hi |to |bhi )?(?:nahi|nahin|nhi) (?:kiya|kia|kara|kari|ki)(?: \w+)?", r"gal?ti se (?:\w+ )?(?:mana|manaa|refuse|cancel|reject)(?: (?:kar|kr|ho|kiya|diya|di|gaya|gya|tha|hua|hai))*",
+    r"(?:मना|रिजेक्ट|कैंसल|कैंसिल|इनकार) (?:ही |तो |भी )?नहीं (?:किया|की|करा)(?: \S+)?", r"गलती से (?:\S+ )?(?:मना|रिजेक्ट|कैंसल|कैंसिल)(?: (?:कर|हो|किया|दिया|गया|था|है))*",
+    r"(?:வேண்டாம்|வேணாம்)(?:னு|ன்னு|னுட்டு| என்று| எண்டு)? (?:\S+ )?(?:சொல்லல|சொல்லவில்லை|சொல்லவே|சொல்லலை)", r"(?:vendam|venam|vendaam|venaam) ?(?:nu|nnu|endu)? (?:\w+ )?soll?a(?:la|le|villai|vey?)\w*", r"(?:refuse|cancel|reject) pann?(?:ala|ale|avillai)\w*",
 )  # fmt: skip
 _RTO = words(
     r"cancel(?:led|l?ation)?(?: \w+)?", r"(?:don'?t|do not|dont|didn'?t|no longer|not|never) (?:\w+ )?(?:want|need|require|interested|wanted|needed)(?: \w+){0,3}", r"no longer (?:want|need|required|interested)", r"not interested", r"not (?:needed|required)", r"no need(?: \w+)?",
@@ -135,8 +159,8 @@ _WANTS = words(
 _ABUSE = words(
     r"idiots?", r"useless", r"stupid\w*", r"fools?", r"morons?", r"dumb\w*", r"rascals?", r"scoundrels?", r"nonsense", r"pathetic", r"shame(?:less| on you)", r"worst(?: \w+)?", r"go to hell", r"get lost", r"hell with", r"shut up", r"bull ?shit", r"fuck\w*", r"f\*+k?\w*", r"shit\w*", r"bastards?", r"bloody", r"cheaters?", r"frauds?", r"scam\w*", r"thie(?:f|ves)", r"rubbish", r"garbage", r"trash", r"crap\w*", r"damn\w*", r"wast(?:e|ing) (?:of )?(?:my |our )?time",
     r"pagal\w*", r"paagal\w*", r"bekaa?r\w*", r"bakwaa?s\w*", r"dimaa?gh? (?:mat|kharab|khana|kha)\w*(?: \w+)?", r"chor(?:o|on)?", r"kutt[aeoi]\w*", r"kamin[aeoi]\w*", r"gadh[aeo]\w*", r"ullu\w*", r"haraa?m\w*", r"saal[aeo]", r"nikamm[aeo]\w*", r"ghatiya", r"chutiy\w*", r"bh?en ?ch\w*", r"madar\w*", r"mc", r"bc", r"bhosd\w*", r"bewaku?oo?f\w*", r"bevkoof\w*", r"time (?:waste|kharab|barbad)(?: \w+)?", r"bhaa?d me(?:in)? jao", r"faltu", r"dhokebaaz\w*", r"besharam\w*", r"nala?a?yak\w*",
-    r"बेकार\S*", r"पागल\S*", r"बकवास", r"गधे?\S*", r"कुत्ते?\S*", r"कमीने?\S*", r"निकम्मे?\S*", r"बेवकूफ\S*", r"चोर\S*", r"घटिया", r"हरामी?\S*", r"साले", r"उल्लू\S*", r"(?:दिमाग|समय|टाइम|वक्त) (?:मत|खराब|बर्बाद|ना)(?: \S+)?", r"भाड़ में जाओ", r"मूर्ख\S*", r"बेशर्म\S*", r"फालतू", r"धोखेबाज\S*",
-    r"பயனற்ற", r"முட்டாள்", r"கேவல", r"மோசமான", r"படுமோச", r"வேஸ்ட்", r"திருட", r"நாய்", r"பைத்திய", r"லூசு", r"அறிவில்லாத", r"அறிவு (?:இல்ல|இருக்கா)", r"தொல்லை", r"வெட்கம்", r"நேரத்தை (?:வீணாக்|வீண்)", r"டைம் வேஸ்ட்", r"சனியன்", r"ஏமாற்று", r"மடையன்", r"தண்டம்", r"loosu", r"muttal\w*",
+    r"परेशान (?:मत|ना|न) (?:करो|करें|कीजिए|करिए|करना)", r"बेकार\S*", r"पागल\S*", r"बकवास", r"गधे?\S*", r"कुत्ते?\S*", r"कमीने?\S*", r"निकम्मे?\S*", r"बेवकूफ\S*", r"चोर\S*", r"घटिया", r"हरामी?\S*", r"साले", r"उल्लू\S*", r"(?:दिमाग|समय|टाइम|वक्त) (?:मत|खराब|बर्बाद|ना)(?: \S+)?", r"भाड़ में जाओ", r"मूर्ख\S*", r"बेशर्म\S*", r"फालतू", r"धोखेबाज\S*",
+    r"பயனற்ற", r"முட்டாள்", r"கேவல", r"மோசமான", r"படுமோச", r"வேஸ்ட்", r"திருட", r"நாய்", r"பைத்திய", r"லூசு", r"அறிவில்லாத", r"அறிவு (?:இல்ல|இருக்கா)", r"தொல்லை", r"வெட்கம்", r"நேரத்தை (?:வீணாக்|வீண்)", r"டைம் வேஸ்ட்", r"சனியன்", r"ஏமாற்று", r"மடையன்", r"தண்டம்", r"pareshan (?:mat|na) (?:karo|kro|kariye|kijiye|karna|kar)", r"thollai (?:pann?a|kudukka|kodukka)(?:dh|th|d|t)\w*", r"loosu", r"muttal\w*",
 )  # fmt: skip
 _OFF_TOPIC = words(
     r"cricket", r"(?:match|matches|score|ipl|football|world cup)(?: \w+)?", r"weather", r"mausam", r"jokes?", r"chutkul\w*", r"movies?", r"film\w*", r"songs?", r"gaana", r"news", r"recipes?", r"horoscope", r"rashifal", r"stock market", r"share price", r"bitcoin", r"prime minister", r"election\w*", r"capital of", r"who (?:won|is the|will win)", r"homework", r"essay", r"poem", r"girlfriend", r"(?:recommend|suggest)(?: \w+){0,5}", r"(?:best|good|accha|acha|achha|sasta)(?: \w+){0,2} (?:phone|mobile|laptop|restaurant|hotel|movie|film|tv|bike|car|biryani)(?: \w+)?", r"train ticket\w*", r"petrol",
@@ -595,8 +619,10 @@ def read(
     if parts.is_strong or (expecting and parts.found_any and day is None and slot is None):
         return Intent(action="address_update")
 
-    keep = bool(_DONT_CANCEL.search(t))
-    plain = _NO_CALL.sub(" ", _DONT_CANCEL.sub(" ", t))
+    not_refused = bool(_NOT_REFUSED.search(t))
+    said = _NOT_REFUSED.sub(" ", t)
+    keep = not_refused or bool(_DONT_CANCEL.search(t))
+    plain = _NO_CALL.sub(" ", _DONT_CANCEL.sub(" ", said))
     for phrase in refusals:  # "kaalaila vendam" refuses the morning, not the parcel
         plain = plain.replace(phrase, " ")
     wants = keep or bool(_WANTS.search(_RTO.sub(" ", t)))
@@ -609,7 +635,7 @@ def read(
         return Intent(action="dispute")
     if _DISCOUNT.search(t):
         return Intent(action="discount")
-    if _NEVER_ORDERED.search(t):
+    if _NEVER_ORDERED.search(said):
         return Intent(action="rto", never_ordered=True, yes=clear)
     no_cod = bool(_NO_COD.search(t))  # "I don't want COD" is about paying, not the parcel
     if _RTO.search(_NO_COD.sub(" ", plain)) and not (day is not None and wants):
@@ -632,6 +658,8 @@ def read(
         return Intent(action="address_update")
     if _LATER.search(_BYE.sub(" ", t)):  # also takes back a time we had offered
         return Intent(action="wants_parcel", not_day=True, not_slot=True)
+    if keep:  # before the "no" in "cancel mat karo" can be read as a no
+        return Intent(action="wants_parcel", yes=clear, yes_for=clear_for)
     if said_no and _only(_NO, t, 2):
         return Intent(action="deny")
     if gone:  # only a time they do not want: ask for one they do
