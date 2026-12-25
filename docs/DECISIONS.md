@@ -46,3 +46,4 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 25 Dec 2026 | Same delivery id under a second TMS key gets its own idempotency key | Otherwise the second key's booking was never saved for it. |
 | 25 Dec 2026 | New premium look: font, colours, important things first | Oviya asked by voice. The brief sets no colour; blue was Claude's choice. |
 | 25 Dec 2026 | "Later" with no time: ask which day and time. "In 3 hours": count from now in India time | Oviya asked by voice. One spare hour is added so the courier is not early; late at night it asks about the next day. |
+| 26 Dec 2026 | Take over is one click: tick box removed, wording made clearer | Oviya asked by voice. DESIGN.md already says one click, and handing back undoes it. |

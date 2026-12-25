@@ -265,7 +265,7 @@ def test_desk_pages_need_a_login(tms):
 
 def test_the_whole_desk_flow_on_screen(web, tms):
     cid = chat(tms)
-    page = web.post(f"/console/c/{cid}/take-over", data={"confirm": "yes"}).text
+    page = web.post(f"/console/c/{cid}/take-over").text
     assert "Mark as resolved" in page and "data-fill" in page
     assert "Choose a reason first" in web.post(f"/console/c/{cid}/resolve").text
     done = web.post(f"/console/c/{cid}/resolve", data={"reason": "phone"}).text

@@ -28,8 +28,7 @@
   <p class="hint">Marking as resolved sends nothing and books nothing.{% if not c.desk_closed_at %} After you hand back, the agent answers when the customer next writes.{% endif %}</p>
   {% else %}
   <form hx-post="/console/c/{{ c.id }}/take-over" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button">
-    <p class="hint">This pauses the agent so you can write to the customer yourself. The customer may be typing right now, and their reply can arrive after you send.</p>
-    <label class="tick"><input type="checkbox" name="confirm" value="yes"> I have read the chat and understand the customer may be typing</label>
+    <p class="hint">The agent will stop replying in this chat. You reply instead, until you hand it back.</p>
     <button class="button primary">Take over</button>
   </form>
   {% endif %}

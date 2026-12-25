@@ -130,10 +130,7 @@ def test_posts_need_the_csrf_token(web, monkeypatch):
     assert web.post("/console/c/c1/take-over").status_code == 403
     assert web.post("/logout").status_code == 403
     assert not called
-    assert (
-        web.post("/console/c/c1/take-over", headers=csrf, data={"confirm": "yes"}).status_code
-        == 200
-    )
+    assert web.post("/console/c/c1/take-over", headers=csrf).status_code == 200
     assert called == [("c1", "Priya")]
     assert web.post("/logout", data={"csrf": csrf["X-CSRF-Token"]}).status_code == 303
     assert web.get("/console").status_code == 303
@@ -219,20 +216,19 @@ def test_takeover_opens_the_message_box(web, monkeypatch):
     csrf = login(web)
     page = web.get("/console/c/c1").text
     assert "Take over" in page and 'id="staff-text"' not in page
-    answer = web.post("/console/c/c1/take-over", headers=csrf, data={"confirm": "yes"})
+    answer = web.post("/console/c/c1/take-over", headers=csrf)
     assert 'id="staff-text"' in answer.text and "Hand back" in answer.text
 
 
-def test_takeover_needs_a_confirmation_first(web, monkeypatch):
+def test_takeover_is_one_click(web, monkeypatch):
     add(1)
     called = []
     monkeypatch.setattr(service, "take_over", lambda *a: called.append(a))
     csrf = login(web)
-    answer = web.post("/console/c/c1/take-over", headers=csrf)
-    assert not called
-    assert "Tick the box" in answer.text
     page = web.get("/console/c/c1").text
-    assert 'name="confirm"' in page and "may be typing" in page
+    assert "The agent will stop replying in this chat." in page and 'type="checkbox"' not in page
+    web.post("/console/c/c1/take-over", headers=csrf)
+    assert called == [("c1", "Priya")]
 
 
 def test_console_has_no_way_to_type_as_the_customer(web):
