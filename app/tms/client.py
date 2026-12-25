@@ -84,7 +84,13 @@ class TmsClient:
     def feed_page(self, page: int) -> tuple[list[dict], bool]:
         path, params = contract.feed_request(page)
         body = self._call("read_feed", "GET", path, params=params, low_priority=True)
-        return contract.feed_items(body), contract.feed_has_more(body, page)
+        return contract.feed_items(body), contract.feed_has_more(body)
+
+    def ndr(self, awb: str) -> dict | None:
+        """The failed delivery for one AWB, or None when this key has no such thing."""
+        path, params = contract.ndr_request(awb)
+        rows = contract.feed_items(self._call("read_ndr", "GET", path, params=params, awb=awb))
+        return next((r for r in rows if r.get("awb") == awb), None)
 
     def shipment(self, awb: str) -> dict:
         return self._call("read_shipment", "GET", contract.shipment_path(awb), awb=awb)

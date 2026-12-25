@@ -3,9 +3,10 @@
 <section id="metrics" class="metrics" aria-label="Results so far"{% if oob %} hx-swap-oob="true"{% endif %}>
   <dl class="headline">
     {{ fig("Rescued", pct(m.rescued_pct), "Booked a new slot, a corrected address or online payment, out of everyone contacted") }}
+    {{ fig("Customers who replied", pct(m.replied_pct), "Out of everyone contacted. The pilot target needs about half") }}
     {{ fig("Median time to resolve", m.median_s|duration) }}
     {{ fig("90% resolved within", m.p90_s|duration) }}
-    {{ fig("Cost per rescue", "-" if m.inr_per_rescue is none else "₹%.2f"|format(m.inr_per_rescue)) }}
+    {{ fig("AI cost per rescue", "-" if m.inr_per_rescue is none else "₹%.2f"|format(m.inr_per_rescue)) }}
     <div class="{{ 'check-bad' if m.double_bookings else 'check-ok' }}"><dt>Double bookings</dt><dd>{{ m.double_bookings }}</dd></div>
   </dl>
   <dl class="counts">

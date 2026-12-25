@@ -8,6 +8,7 @@
         <strong>{{ c.desk_reason|humanize or "Needs a person" }}</strong>
         <span>{{ c.shipment.awb }}</span>
         <span>{{ c.shipment.brand }}, {{ c.shipment.city }}</span>
+        <span>{{ c.shipment.attempt_no }} failed {{ "attempt" if c.shipment.attempt_no == 1 else "attempts" }}{% if c.shipment.cod_amount %}, ₹{{ "{:,}".format(c.shipment.cod_amount) }} cash{% endif %}</span>
         <span class="quiet">{% if c.taken_over_by %}{{ c.taken_over_by }} is on it{% else %}Waiting since {{ c.updated_at|ist }}{% endif %}</span>
       </a>
     </li>

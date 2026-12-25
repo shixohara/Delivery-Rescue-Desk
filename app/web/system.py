@@ -7,11 +7,11 @@ from fastapi.concurrency import run_in_threadpool
 
 from app import service
 from app.config import get_settings
-from app.tms import contract
 from app.tms.client import TmsClient, TmsError
 from app.worker import jobs
 
 router = APIRouter(prefix="/api")
+TICK_BUDGET_S = 20  # the timer website gives up after 30 seconds
 
 
 def _check(given: str | None, expected: str) -> None:
@@ -24,13 +24,18 @@ def tick(authorization: str | None = Header(default=None)) -> dict:
     """Called every few minutes with the header `Authorization: Bearer <CRON_SECRET>`."""
     secret = get_settings().cron_secret
     _check(authorization, f"Bearer {secret}" if secret else "")
-    return jobs.tick()
+    return jobs.tick(budget_s=TICK_BUDGET_S)
 
 
 @router.post("/webhooks/tms")
-async def webhook(request: Request, x_webhook_secret: str | None = Header(default=None)) -> dict:
-    """Only a hint that something happened: we always read the real event from the TMS."""
-    _check(x_webhook_secret, get_settings().webhook_secret)
+async def webhook(
+    request: Request, key: str = "", x_webhook_secret: str | None = Header(default=None)
+) -> dict:
+    """Only a hint that something happened: we always read the real event from the TMS.
+
+    The TMS sends no secret of its own, so ours goes in the address we register: ?key=...
+    """
+    _check(x_webhook_secret or key, get_settings().webhook_secret)
     try:
         body = await request.json()
         awb = str((body.get("data") or body)["awb"])[:80]
@@ -45,7 +50,7 @@ def _fetch(awb: str) -> int:
         raise HTTPException(503, "TMS is not configured")
     tenant_id = service.tenant_for_key(st.tms_api_key, pilot=True)
     try:
-        body = TmsClient(tenant_id, st.tms_api_key, budget_s=30).shipment(awb)
-        return jobs.ingest(tenant_id, contract.ndr_from_shipment(body))
+        ndr = TmsClient(tenant_id, st.tms_api_key, budget_s=30).ndr(awb)
+        return jobs.ingest(tenant_id, ndr) if ndr else 0
     except (TmsError, KeyError):
         return 0  # polling will pick it up

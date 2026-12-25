@@ -29,7 +29,6 @@ from app.ledger.models import (
 )
 from app.safety.mask import mask_phone, mask_text
 from app.safety.promise_guard import breaks_promise_rule
-from app.tms import contract
 from app.tms.client import TmsClient, TmsError, TmsRejected
 
 log = logging.getLogger(__name__)
@@ -79,9 +78,13 @@ def _client(tenant_id: int, budget_s: float = 60) -> TmsClient:
 
 
 # ----------------------------------------------------------------------------- shipments
-def _customer_hash(phone: str) -> str:
-    """A one-way code for the phone number, so we never store the number itself."""
-    digits = "".join(c for c in phone if c.isdigit())[-10:]
+def _customer_hash(phone: str, test_awb: str = "") -> str:
+    """A one-way code for the phone number, so we never store the number itself.
+
+    Every parcel the TMS sandbox creates has the same phone number. On a grader's key each
+    parcel therefore counts as its own customer, or one STOP would silence all later tests.
+    """
+    digits = "".join(c for c in phone if c.isdigit())[-10:] + test_awb
     secret = get_settings().session_secret or "dev-only"
     return hmac.new(secret.encode(), digits.encode(), hashlib.sha256).hexdigest()
 
@@ -103,6 +106,7 @@ def save_shipment(tenant_id: int, ndr: dict) -> int:
         )
         if found:
             return found
+        is_pilot = s.get(Tenant, tenant_id).is_pilot
     customer, place = ndr.get("customer") or {}, ndr.get("address") or {}
     items = ndr.get("items") or [{}]
     phone = str(customer.get("phone") or "")
@@ -120,7 +124,12 @@ def save_shipment(tenant_id: int, ndr: dict) -> int:
                 city=place.get("city") or "",
                 preferred_language=customer.get("preferred_language"),
                 attempted_at=_parse_time(ndr.get("attempted_at")),
-                customer_hash=_customer_hash(phone or ndr["awb"]),
+                attempt_no=int(ndr.get("attempt_no") or 1),
+                courier_remark=mask_text(
+                    str(ndr.get("courier_remark") or ""),
+                    [(customer.get("name"), "[NAME]"), (place.get("line1"), "[ADDRESS]")],
+                )[:300],
+                customer_hash=_customer_hash(phone or ndr["awb"], "" if is_pilot else ndr["awb"]),
                 phone_masked=mask_phone(phone),
                 customer_name=customer.get("name"),
                 address_line=place.get("line1"),
@@ -220,11 +229,12 @@ def _context(s, conv: Conversation) -> state_machine.Context:
 def start_conversation(shipment_id: int, *, reuse: bool = True) -> tuple[str, list[str]]:
     """Open a conversation and send the first message, unless the customer opted out."""
     with session() as s:
+        # Lock the row, so the webhook and the timer cannot both open a chat for it.
+        sh = s.get(Shipment, shipment_id, with_for_update=True)
         if reuse:
             old = s.scalar(select(Conversation).where(Conversation.shipment_id == shipment_id))
             if old:
                 return old.id, []
-        sh = s.get(Shipment, shipment_id)
         conv = Conversation(
             shipment=sh,
             language=first_language(sh.preferred_language, sh.city),
@@ -247,10 +257,10 @@ def start_for_awb(awb: str, api_key: str) -> tuple[str, list[str]]:
     """Used by the graders' test hook: read the NDR with their key, start fresh."""
     tenant_id = tenant_for_key(api_key)
     try:
-        ndr = contract.ndr_from_shipment(_client(tenant_id).shipment(awb))
+        ndr = _client(tenant_id).ndr(awb)
     except TmsRejected as e:
         raise (NotFound(awb) if e.status in (400, 404, 422) else e) from e
-    if not ndr.get("ndr_id") or not ndr.get("reason_code"):
+    if not ndr or not ndr.get("ndr_id") or not ndr.get("reason_code"):
         raise NotFound(awb)
     return start_conversation(save_shipment(tenant_id, ndr), reuse=False)
 

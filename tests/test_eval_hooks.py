@@ -35,12 +35,21 @@ def test_shapes_and_booking_is_finished_before_the_reply(http, tms):
     assert [a for _, a, _ in tms.applied] == ["reattempt"]
 
 
-def test_stop_is_silent_and_final(http, tms):
+def test_stop_is_confirmed_once_and_final(http, tms):
     cid = start(http).json()["conversation_id"]
+    assert len(say(http, cid, "STOP")["messages"]) == 1
     assert say(http, cid, "STOP") == {"messages": []}
     assert say(http, cid, "hello?") == {"messages": []}
     assert start(http).json()["messages"] == []
     assert [a for _, a, _ in tms.applied] == ["opt_out"]
+
+
+def test_one_stop_does_not_silence_other_test_parcels(http, tms):
+    """The real sandbox gives every new test parcel the same phone number."""
+    other = "DLVSAMPLE100003"
+    tms.by_awb[other]["customer"]["phone"] = tms.by_awb[AWB]["customer"]["phone"]
+    say(http, start(http).json()["conversation_id"], "STOP")
+    assert start(http, other).json()["messages"]
 
 
 def test_change_after_booking_goes_to_the_desk(http, tms):

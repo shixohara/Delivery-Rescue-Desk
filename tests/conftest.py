@@ -21,7 +21,7 @@ def env(tmp_path, monkeypatch):
         "SECURE_COOKIES": "false",
         "CF_ACCOUNT_ID": "",
         "CF_API_TOKEN": "",
-        "STOP_SEND_CONFIRMATION": "",
+        "STOP_SEND_CONFIRMATION": "true",
         "SCHEDULER_ENABLED": "",
     }
     for name, value in values.items():

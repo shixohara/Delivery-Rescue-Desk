@@ -1,19 +1,15 @@
-"""EVERYTHING WE ASSUME ABOUT THE TMS API LIVES IN THIS ONE FILE.
+"""EVERYTHING WE KNOW ABOUT THE TMS API LIVES IN THIS ONE FILE.
 
-!! UNCONFIRMED: written before the TMS docs page could be read. Check every line here
-against the docs at TMS_BASE_URL/ before going live. If they disagree, change this file
-(and tests/fake_tms.py). Nothing else in the app knows a TMS path or field name.
-
-Known for certain (kick-off call and pilot pack): the NDR feed is paginated 50 per page,
-30 calls a minute per key, 500s happen, `Idempotency-Key` is honoured on writes, there is
-a pincode endpoint and an opt-out endpoint, and the shape of one NDR event.
+Checked against the docs page and against real sandbox answers on 25 Dec 2026.
+If the TMS changes, change this file and tests/fake_tms.py together. Nothing else in the
+app knows a TMS path or field name.
 """
 
 from typing import Any
 from urllib.parse import quote
 
-CONFIRMED_AGAINST_DOCS = False
 PAGE_SIZE = 50
+RTO_REASON = "Customer confirmed the return"
 
 
 def auth_headers(api_key: str) -> dict[str, str]:
@@ -22,7 +18,12 @@ def auth_headers(api_key: str) -> dict[str, str]:
 
 # ---------- reads ----------
 def feed_request(page: int) -> tuple[str, dict[str, Any]]:
-    return "/v1/ndrs", {"page": page, "per_page": PAGE_SIZE}
+    return "/v1/ndr", {"status": "open", "page": page, "per_page": PAGE_SIZE}
+
+
+def ndr_request(awb: str) -> tuple[str, dict[str, Any]]:
+    """One failed delivery. An unknown AWB gives an empty list, not a 404."""
+    return "/v1/ndr", {"awb": awb}
 
 
 def shipment_path(awb: str) -> str:
@@ -37,62 +38,64 @@ def pincode_path(pincode: str) -> str:
 WRITE_PATHS = {
     "reattempt": "/reattempt",
     "address_update": "/address",
-    "prepaid": "/prepaid",
+    "prepaid": "/payment-mode",
     "rto": "/rto",
     "opt_out": "/opt-out",
 }
+# Fields the TMS wants that are always the same, so the ledger does not store them.
+FIXED_FIELDS = {"prepaid": {"mode": "prepaid"}, "rto": {"reason": RTO_REASON}}
 
 
 def write_request(awb: str, action: str, payload: dict[str, Any]) -> tuple[str, dict[str, Any]]:
-    """Path and JSON body for a write. `payload` is what the ledger stores."""
-    return shipment_path(awb) + WRITE_PATHS[action], dict(payload)
+    """Path and JSON body for a write. `payload` is what the ledger stores.
+
+    An address goes without a city: the TMS then keeps the one it has (tested). We only ask
+    customers for house, landmark and pincode, so sending a city would be a guess.
+    """
+    body = {**FIXED_FIELDS.get(action, {}), **payload}
+    return shipment_path(awb) + WRITE_PATHS[action], body
 
 
 # ---------- reading responses ----------
 def feed_items(body: Any) -> list[dict[str, Any]]:
-    if isinstance(body, list):
-        return body
-    for name in ("data", "items", "events", "ndrs", "results"):
-        if isinstance(body.get(name), list):
-            return body[name]
-    raise ValueError("NDR feed response has no list of events")
+    rows = body.get("data") if isinstance(body, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("NDR feed response has no list of events")  # noqa: TRY004
+    return rows
 
 
-def feed_has_more(body: Any, page: int) -> bool:
-    if isinstance(body, dict):
-        meta = body.get("pagination") or body.get("meta") or body
-        if isinstance(meta.get("has_more"), bool):
-            return meta["has_more"]
-        if meta.get("total_pages") is not None:
-            return page < int(meta["total_pages"])
-    return len(feed_items(body)) >= PAGE_SIZE
+def feed_has_more(body: dict[str, Any]) -> bool:
+    return body.get("next_page") is not None
 
 
-def ndr_from_shipment(body: dict[str, Any]) -> dict[str, Any]:
-    """The NDR event for one shipment, in the same shape as the feed."""
-    body = body.get("data", body)
-    ndr = body.get("ndr")
-    return {**body, **ndr} if isinstance(ndr, dict) else body
+def is_open(ndr: dict[str, Any]) -> bool:
+    return ndr.get("status", "open") == "open"
 
 
 def is_serviceable(body: dict[str, Any]) -> bool:
-    body = body.get("data", body)
     return bool(body.get("serviceable"))
 
 
 def write_is_recorded(body: dict[str, Any], action: str, payload: dict[str, Any]) -> bool | None:
-    """Read-back: did our write land? True, False, or None when we cannot tell."""
-    body = body.get("data", body)
+    """Read-back: does the shipment show our write? None when the answer cannot tell us."""
+
+    def matches(field: str) -> bool | None:
+        if field not in body:
+            return None
+        found = body[field] or {}
+        return all(found.get(k) == v for k, v in payload.items())
+
+    if action == "reattempt":
+        return matches("next_attempt")
+    if action == "address_update":
+        return matches("address")
     if action == "opt_out":
-        customer = body.get("customer") or {}
-        value = body.get("opted_out", customer.get("opted_out"))
+        value = body.get("opted_out")
         return value if isinstance(value, bool) else None
-    resolution = body.get("resolution", "absent")
-    if resolution == "absent":
-        return None
-    if not resolution:
-        return False
-    recorded = resolution.get("details") or {}
-    return resolution.get("action") == action and all(
-        recorded.get(k) == v for k, v in payload.items()
-    )
+    if action == "prepaid":
+        mode = body.get("payment_mode")
+        return mode.upper().startswith("PREPAID") if isinstance(mode, str) else None
+    if action == "rto":
+        status = body.get("status")
+        return status.upper().startswith("RTO") if isinstance(status, str) else None
+    return None

@@ -161,3 +161,34 @@ def test_correcting_the_house_number(chat, fix, line1):
 def test_correcting_the_number_before_the_address_is_complete(chat):
     chat("Flat 62, Hill Road", "sorry flat 26 not 62", "SBI ATM ke paas", "400050")
     assert chat("yes") == saved("Flat 26, Hill Road")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I don't want these messages",
+        "i dont want any more messages from you",
+        "do not want to receive texts",
+        "I don't want to be contacted",
+        "band karo ye sab messages",
+        "bandh kar do yeh msgs",
+        "mat bhejo ye sab messages",
+        "बंद करो ये सब मैसेज",
+    ],
+)
+def test_more_ways_to_say_stop(text):
+    assert action(text) == "opt_out"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I don't want this parcel",
+        "I don't want it",
+        "don't want to miss the delivery, send tomorrow evening",
+        "stop wasting my time",
+        "no need to call, just deliver tomorrow morning",
+    ],
+)
+def test_these_are_not_stop(text):
+    assert action(text) != "opt_out"

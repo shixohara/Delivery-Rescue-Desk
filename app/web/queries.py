@@ -4,7 +4,7 @@ import math
 from dataclasses import dataclass
 from statistics import median
 
-from sqlalchemy import Select, case, func, select
+from sqlalchemy import Select, and_, case, func, or_, select
 from sqlalchemy.orm import Session, contains_eager
 
 from app.domain import RESCUE_ACTIONS
@@ -93,14 +93,20 @@ def conversation_page(s: Session, f: Filters) -> tuple[list[Conversation], int]:
 
 
 def desk_queue(s: Session, test_runs: bool) -> tuple[list[Conversation], int]:
-    """Conversations waiting for a person: nobody on it first, then longest wait first."""
-    needs = Conversation.status == "desk"
+    """Last chance first: nobody on it, most failed attempts, most cash, longest wait."""
+    stuck = and_(Conversation.status == "booking", Conversation.desk_reason.is_not(None))
+    needs = or_(Conversation.status == "desk", stuck)
     total = s.scalar(_in_scope(select(func.count(Conversation.id)), test_runs).where(needs)) or 0
     query = (
         _in_scope(select(Conversation), test_runs)
         .where(needs)
         .options(contains_eager(Conversation.shipment))
-        .order_by(Conversation.taken_over_by.is_not(None), Conversation.updated_at)
+        .order_by(
+            Conversation.taken_over_by.is_not(None),
+            Shipment.attempt_no.desc(),
+            Shipment.cod_amount.desc(),
+            Conversation.updated_at,
+        )
         .limit(QUEUE_SIZE)
     )
     return list(s.scalars(query)), total
@@ -147,6 +153,7 @@ class Metrics:
     resolved: int
     rescued: int
     rescued_pct: float | None
+    replied_pct: float | None
     median_s: float | None
     p90_s: float | None
     first_message_pct: float | None  # None when we never heard about a failure in time
@@ -182,6 +189,7 @@ def metrics(s: Session, test_runs: bool) -> Metrics:
                 Conversation.taken_over_by,
                 Conversation.started_at,
                 Conversation.resolved_at,
+                Conversation.last_customer_at,
                 Shipment.attempted_at,
                 Shipment.created_at,
                 per_conversation.c.first_agent_at,
@@ -223,6 +231,7 @@ def metrics(s: Session, test_runs: bool) -> Metrics:
         resolved=len(times),
         rescued=rescued,
         rescued_pct=_percent(rescued, contacted),
+        replied_pct=_percent(sum(r.last_customer_at is not None for r in rows), contacted),
         median_s=median(times) if times else None,
         p90_s=times[math.ceil(0.9 * len(times)) - 1] if times else None,
         first_message_pct=_percent(on_time, len(heard_in_time)),

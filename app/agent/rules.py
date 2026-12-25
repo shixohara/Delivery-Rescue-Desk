@@ -21,6 +21,12 @@ _OPT_OUT = words(
     r"|take me off|block (?:me|my number))",
     r"(?:do not|don'?t|dont|never|no need to) (?:ever )?(?:message|msg|text|contact|call|whatsapp|ping|sms|disturb|write to"
     r"|send (?:me )?(?:any ?more |any |more |these )?(?:messages?|msgs?|texts?|sms))(?: (?:me|us|again|any ?more|ever|here))*",
+    r"(?:do not|don'?t|dont|never) (?:want|need|wish|like)(?: to)? (?:(?:get|getting|receive|receiving|see|have|be getting) )?(?:(?:any ?more|any|these|such|your|more|all|so many|the) )*"
+    r"(?:messages|msgs|texts|sms|calls|notifications|spam)",
+    r"(?:do not|don'?t|dont) (?:want|wish|like) to be (?:contacted|messaged|texted|called|disturbed)",
+    r"(?:band|bandh|bund) (?:karo|kar do|kr do|krdo|kardo|kijiye|kariye|karein)(?: \w+){0,3}? (?:messages?|msgs?|sms|texts?|calls?)",
+    r"(?:mat|na) (?:bhejo|bhejiye|bhejna|karo|kijiye)(?: \w+){1,3}? (?:messages?|msgs?|sms|texts?)",
+    r"(?:बंद|बन्द) (?:करो|करें|कीजिए|करिए|कर दो|कर दीजिए)(?: \S+){0,3}? (?:मैसेज|मेसेज|संदेश|एसएमएस|कॉल)",
     r"no more (?:messages?|msgs?|texts?|calls?|sms)", r"leave me alone", r"quit (?:messag|text|call)ing",
     r"(?:message|messages|msg|msgs|sms|call|calls|phone|contact|text|whatsapp|notification)s?(?: \w+){0,2}? (?:mat|na|band|bandh|nahi|nhi)"
     r" (?:karo|karna|kro|krna|kar|kr|kijiye|kariye|karein|bhejo|bhejna|bhejiye|bhej|chahiye|chaiye)(?: (?:do|dena|dijiye|na))?",
@@ -40,6 +46,7 @@ _OPT_OUT = words(
 )  # fmt: skip
 _NOT_OPT_OUT = words(
     r"time (?:\w+ )?(?:waste|kharab|barbad) (?:karna|krna) (?:band|bandh) (?:\w+)(?: do)?",
+    r"no need to (?:call|phone)\b.*\b(?:deliver|send|leave|drop|bring|come)\w*",
     r"bus stop", r"non ?stop", r"(?:don'?t|do not|dont|never) stop", r"stop wasting \w+ time",
     r"(?:don'?t|dont|do not) (?:call|contact|message) (?:before|after|until|till|in the|at)",
     r"call (?:mat karna|nahi lagi|nahi laga|nahi aaya|nahi aayi|nahi utha\w*)", r"(?:call|phone|message|msg) nahi (?:kiya|aaya|mila|dekha|dekh)\w*",

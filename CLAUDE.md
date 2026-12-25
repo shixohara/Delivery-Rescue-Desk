@@ -21,7 +21,7 @@ Pilot data: `data/`. Scoring, deliverables, test hooks and walkthrough: `docs/DE
 - PostgreSQL 18 on Neon (SQLite only in unit tests).
 - AI: Cloudflare Workers AI (Gemma) via REST from Python. Final model chosen by eval score.
 - UI: Jinja2 + HTMX, served by FastAPI. Small JS only for the browser voice call.
-- Hosting: Oracle Cloud Always Free VM, Caddy for HTTPS, DuckDNS domain. Must stay **₹0**.
+- Hosting: Vercel (app), Neon (database), cron-job.org (timer). See `docs/HOSTING.md`. Must stay **₹0**.
 - Tests: pytest, respx, pytest-asyncio, Playwright. Lint: Ruff.
 
 ## The one architecture rule
@@ -51,7 +51,7 @@ Pilot data: `data/`. Scoring, deliverables, test hooks and walkthrough: `docs/DE
 - "I never ordered this" → ask once if someone at home ordered it, then confirm RTO.
 - COD not ready → offer prepaid (TMS sends the link) or another day.
 - **Never promise refunds, discounts, free delivery or compensation** — also blocks staff messages.
-- **STOP in any wording** → opt out silently (no reply, no confirmation), never message again. Check opt-out before every outgoing message, staff included.
+- **STOP in any wording** → one short confirmation, then never message again (`STOP_SEND_CONFIRMATION=true`). Check opt-out before every outgoing message, staff included.
 - "Stop wasting my time" = **abuse, not opt-out**. Abuse → close politely with desk contact, no write.
 - Off-topic → steer back; after 3 tries, desk. No reply → exactly one reminder, then desk.
 - "Nobody came" / "I already have it" → mark disputed for the desk, no write.

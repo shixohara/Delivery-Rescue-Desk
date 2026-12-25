@@ -1,0 +1,10 @@
+<section id="receipt" class="panel receipt" aria-labelledby="receipt-title"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <h2 id="receipt-title">Receipt</h2>
+  {% if receipt.mismatch %}<p class="tape">Stories don't match. The courier and the customer say different things. Check before you decide.</p>{% endif %}
+  <dl>
+    {% for line in receipt.lines %}
+    <div{% if line.tone %} class="is-{{ line.tone }}"{% endif %}><dt>{{ line.label }}</dt><dd>{{ line.text }}</dd>{% if line.at %}<dd class="when num">{{ line.at|ist }}</dd>{% endif %}</div>
+    {% endfor %}
+    <div class="{{ 'is-bad' if receipt.double_bookings else 'is-good' }}"><dt>Double bookings</dt><dd>{{ receipt.double_bookings }}</dd></div>
+  </dl>
+</section>

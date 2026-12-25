@@ -103,6 +103,17 @@ td { padding: 0.4rem 0.7rem; border-bottom: 1px solid #e0e7ed; vertical-align: t
 .timeline time { margin-right: 0.6rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .timeline .detail { display: block; color: var(--ink-soft); overflow-wrap: anywhere; }
 
+.receipt { margin-top: 1rem; }
+.receipt dl { margin: 0; padding: 0.35rem 0.9rem 0.6rem; }
+.receipt dl > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: 0 1rem; padding: 0.35rem 0; }
+.receipt dl > div + div { border-top: 1px dashed var(--line); }
+.receipt dt { color: var(--ink-soft); }
+.receipt dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
+.receipt .when { color: var(--ink-soft); font-weight: 400; }
+.receipt .is-good dd:not(.when) { color: var(--good); }
+.receipt .is-bad dd:not(.when) { color: var(--bad); }
+@media (max-width: 40rem) { .receipt dl > div { grid-template-columns: minmax(0, 1fr); } }
+
 /* Brands */
 .intro { max-width: 70ch; margin: 0.25rem 0 1rem; }
 .brands { background: var(--paper); }

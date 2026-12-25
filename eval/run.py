@@ -36,7 +36,7 @@ def setup(folder: str) -> None:
         DATABASE_URL=f"sqlite:///{Path(folder, 'eval.db').as_posix()}",
         TMS_BASE_URL="http://tms.fake",
         SESSION_SECRET="eval",
-        STOP_SEND_CONFIRMATION=os.getenv("STOP_SEND_CONFIRMATION", ""),
+        STOP_SEND_CONFIRMATION=os.getenv("STOP_SEND_CONFIRMATION") or "true",
     )
 
 
@@ -89,6 +89,7 @@ def play(case: dict, number: int, tms) -> tuple[bool, str]:
 def judge(case, writes, status, outcome, templates, turns) -> bool:
     from app import clock
     from app.agent.validate import check_day
+    from app.tms import contract
 
     gold, booked = case["gold"], [w for w in writes if w[0] in WRITES]
     action = gold["action"]
@@ -106,7 +107,7 @@ def judge(case, writes, status, outcome, templates, turns) -> bool:
             want = {k: gold[k] for k in ("line1", "landmark", "pincode")}
             if gold.get("must_reject_pincode") and "bad_pincode" not in str(templates):
                 return False
-        return booked == [(action, want)]
+        return booked == [(action, contract.write_request("", action, want)[1])]
     if action == "handoff" and status == "desk":
         return len(booked) <= 1
     if booked:

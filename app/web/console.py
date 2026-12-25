@@ -10,6 +10,7 @@ from app import db, service
 from app.domain import LANGS, SHIPMENT_ACTIONS
 from app.ledger.models import Conversation
 from app.web import queries
+from app.web import receipt as receipts
 from app.web.auth import (
     SECURITY_HEADERS,
     FormBody,
@@ -183,11 +184,15 @@ def _load(s, conversation_id: str) -> Conversation:
 
 def _conversation_view(s, conversation_id: str) -> dict:
     c = _load(s, conversation_id)
+    messages = queries.messages(s, c.id)
+    events = queries.timeline(s, c.shipment)
+    bookings = queries.bookings(s, c.id)
     return {
         "c": c,
-        "messages": queries.messages(s, c.id),
-        "events": queries.timeline(s, c.shipment),
-        "bookings": queries.bookings(s, c.id),
+        "messages": messages,
+        "events": events,
+        "bookings": bookings,
+        "receipt": receipts.build(c, messages, events, bookings),
         "version": queries.conversation_version(s, c),
     }
 

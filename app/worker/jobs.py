@@ -16,6 +16,7 @@ from app.config import get_settings
 from app.db import session
 from app.ledger import bookings
 from app.ledger.models import Booking, Conversation, Shipment, Tenant
+from app.tms import contract
 from app.tms.client import TmsClient, TmsError
 
 log = logging.getLogger(__name__)
@@ -106,14 +107,21 @@ def poll_feed(end: float) -> int:
     tenant_id = service.tenant_for_key(st.tms_api_key, pilot=True)
     with session() as s:
         page = s.get(Tenant, tenant_id).poll_page  # carry on where the last round stopped
-    client, new = TmsClient(tenant_id, st.tms_api_key, budget_s=60), 0
+    new = 0
     while time.monotonic() < end:
+        # Never wait past the end of this round for a free slot in the speed limit.
+        client = TmsClient(tenant_id, st.tms_api_key, budget_s=max(1, end - time.monotonic()))
         try:
             events, more = client.feed_page(page)
         except TmsError as e:
             log.warning("feed page %s not read: %s", page, e)
             break
+        known = _already_started(tenant_id, events)
         for event in events:
+            if event.get("ndr_id") in known:
+                continue
+            if time.monotonic() > end:
+                return new  # same page again next round; the ones done are skipped quickly
             try:
                 new += ingest(tenant_id, event)
             except (KeyError, TypeError, ValueError):
@@ -130,9 +138,24 @@ def poll_feed(end: float) -> int:
     return new
 
 
+def _already_started(tenant_id: int, events: list[dict]) -> set[str]:
+    """Which of these failed deliveries already have a conversation. One query for a page."""
+    with session() as s:
+        return set(
+            s.scalars(
+                select(Shipment.ndr_id)
+                .join(Conversation, Conversation.shipment_id == Shipment.id)
+                .where(
+                    Shipment.tenant_id == tenant_id,
+                    Shipment.ndr_id.in_([e.get("ndr_id") for e in events]),
+                )
+            )
+        )
+
+
 def ingest(tenant_id: int, event: dict) -> int:
     """Returns 1 when this failed delivery is new and its customer was messaged."""
-    if event.get("resolution"):  # already fixed in the TMS
+    if not contract.is_open(event):  # already fixed in the TMS
         return 0
     _, said = service.start_conversation(service.save_shipment(tenant_id, event))
     return 1 if said else 0
@@ -151,6 +174,21 @@ def _erase_old_personal_data() -> int:
             .where(Message.conversation_id.in_(chats), Message.text_masked != "[ERASED]")
             .values(text_masked="[ERASED]")
         )
+        # A half-given address can also sit in an unfinished chat or an unconfirmed booking.
+        due = select(Shipment.id).where(
+            Shipment.created_at < cutoff, Shipment.customer_name.is_not(None)
+        )
+        for chat in s.scalars(select(Conversation).where(Conversation.shipment_id.in_(due))):
+            chat.state = {**chat.state, "draft": {}, "pending": None}
+            for b in s.scalars(
+                select(Booking).where(
+                    Booking.conversation_id == chat.id,
+                    Booking.action == "address_update",
+                    Booking.status != "confirmed",
+                )
+            ):
+                b.status, b.payload = "failed", {"masked": True}
+        s.flush()
         return s.execute(
             update(Shipment)
             .where(Shipment.created_at < cutoff, Shipment.customer_name.is_not(None))

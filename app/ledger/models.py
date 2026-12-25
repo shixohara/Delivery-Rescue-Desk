@@ -85,6 +85,8 @@ class Shipment(Base):
     city: Mapped[str] = mapped_column(String(80), default="")
     preferred_language: Mapped[str | None] = mapped_column(String(10))
     attempted_at: Mapped[datetime | None]
+    attempt_no: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    courier_remark: Mapped[str] = mapped_column(String(300), default="", server_default="")
     customer_hash: Mapped[str] = mapped_column(String(64), index=True)
     phone_masked: Mapped[str] = mapped_column(String(20), default="")
     # Used only to mask these values out of messages. Erased after the retention period.
