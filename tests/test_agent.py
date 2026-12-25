@@ -1,11 +1,12 @@
 """How the agent reads messages: addresses given in pieces, corrections, Tamil wordings."""
 
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from app import service
-from app.agent import address, rules
+from app.agent import address, rules, state_machine
 from app.agent.language import detect
 from app.safety.mask import mask_text
 
@@ -401,3 +402,53 @@ def test_a_time_they_rule_out_is_not_offered_again(tms, refusal, slot):
     service.handle_customer_message(cid, "afternoon")
     service.handle_customer_message(cid, "yes")
     assert [(a, p["slot"]) for _, a, p in tms.applied] == [("reattempt", "afternoon")]
+
+
+def _reply(text, hour, minute=0, state=None):
+    """One message at a given India time on Monday 28 Dec 2026; returns the step."""
+    now = datetime(2026, 12, 28, hour, minute, tzinfo=ZoneInfo("Asia/Kolkata"))
+    ctx = state_machine.Context("CUSTOMER_NOT_REACHABLE", "Plum", "Kurta", "en", now)
+    state = state or state_machine.new_state("CUSTOMER_NOT_REACHABLE")
+    return state_machine.step(state, rules.read(text, now.date()), address.parse(text), ctx)
+
+
+@pytest.mark.parametrize(
+    "text, hour, day, slot",
+    [
+        ("I'll be back in 3 hours, can I get it in 3 hours?", 10, "2026-12-28", "afternoon"),
+        ("after 2 hours", 15, "2026-12-28", "evening"),  # not "2 o'clock"
+        ("in an hour", 9, "2026-12-28", "morning"),
+        ("within an hour", 9, "2026-12-28", "morning"),
+        ("3 ghante baad aana", 13, "2026-12-28", "evening"),
+        ("3 घंटे बाद", 10, "2026-12-28", "afternoon"),
+        ("3 மணி நேரம் கழித்து", 10, "2026-12-28", "afternoon"),
+        ("in 30 minutes", 11, "2026-12-28", "afternoon"),  # the morning is nearly over
+        ("in 24 hours", 10, "2026-12-29", "morning"),
+    ],
+)
+def test_in_some_hours_is_counted_from_now(text, hour, day, slot):
+    step = _reply(text, hour)
+    assert step.book is None  # read back first
+    assert step.state["pending"]["payload"] == {"date": day, "slot": slot}
+
+
+def test_hours_that_end_late_at_night_ask_about_the_next_day():
+    step = _reply("in 4 hours", 19)
+    assert step.state["pending"] is None
+    assert step.say == [("ask_slot", {"date": "2026-12-29"})]
+
+
+@pytest.mark.parametrize("text", ["can I get it later?", "later", "baad mein", "बाद में", "அப்புறம்"])
+def test_later_asks_when(text):
+    assert _reply(text, 10).say == [("ask_day_slot", {})]
+    offered = _reply("tomorrow morning", 10).state
+    assert _reply(text, 10, state=offered).say == [("ask_day_slot", {})]  # not the same offer
+
+
+def test_waiting_for_hours_is_not_a_request():
+    assert rules.read("I waited 3 hours", date(2026, 12, 28)).in_hours is None
+
+
+def test_hindi_past_words_do_not_match_inside_english_ones():
+    intent = rules.read("please send it tomorrow morning this time", TODAY)
+    assert (intent.day_offset, intent.slot) == (1, "morning")

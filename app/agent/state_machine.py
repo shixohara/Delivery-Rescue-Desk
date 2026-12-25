@@ -17,7 +17,7 @@ from app.agent.address import (
     looks_like_line,
     replace_number,
 )
-from app.agent.validate import MAX_DAYS_AHEAD, check_day
+from app.agent.validate import MAX_DAYS_AHEAD, SLOT_ENDS, check_day
 from app.domain import SHIPMENT_ACTIONS, Intent, Lang
 
 OFF_TOPIC_TRIES = 3
@@ -242,6 +242,8 @@ def _book(s: Step, ctx: Context) -> Step:
 
 
 def _after_booking(s: Step, intent: Intent) -> Step:
+    if intent.not_day or intent.not_slot:  # "can I get it later?"
+        return _to_desk(s, "customer wants a change after booking", "change_after_booking")
     if intent.action in (
         "confirm",
         "thanks",
@@ -275,7 +277,25 @@ def _read_back(s: Step, action: str, payload: dict, template: str, **extra) -> S
     return s
 
 
+def _from_now(hours: float, now: datetime) -> tuple[int, str | None]:
+    """ "In 3 hours" as a day and slot. An hour is kept spare, so the courier is not early."""
+    then = now + timedelta(hours=hours + 1)
+    days = (then.date() - now.date()).days
+    if then.hour < 6:
+        return days, None  # the middle of the night: ask what time suits them that day
+    for slot, end in SLOT_ENDS.items():
+        if then.hour < end:
+            return days, slot
+    return days + 1, None  # too late that night: the next day, and we ask what time
+
+
 def _reattempt(s: Step, intent: Intent, ctx: Context) -> Step:
+    if intent.in_hours is not None:
+        day_offset, slot = _from_now(intent.in_hours, ctx.now)
+        s.state["draft"].pop("slot", None)
+        intent = intent.model_copy(
+            update={"day_offset": day_offset, "slot": slot, "in_hours": None}
+        )
     draft, today = s.state["draft"], ctx.now.date()
     s.state.update(stage="open", pending=None, asked=[])
     slot = draft["slot"] = intent.slot or draft.get("slot")

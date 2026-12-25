@@ -42,6 +42,7 @@ class Intent(BaseModel):
     slot: Slot | None = None
     yes: bool = False  # the message also contains a clear yes
     never_ordered: bool = False
+    in_hours: float | None = Field(default=None, ge=0, le=400)  # "in 3 hours": from now
     not_day: bool = False  # they ruled out a day, or a time of day, and named no other
     not_slot: bool = False
     source: Literal["rules", "ai", "rules+ai"] = "rules"

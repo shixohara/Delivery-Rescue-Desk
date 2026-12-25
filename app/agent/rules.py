@@ -172,6 +172,23 @@ _IN_DAYS = re.compile(
     rf"(?<!\w)(?:in|after|within)\s+(?:a\s+)?{_N}\s*days?|(?<!\w){_N}\s*days?\s*(?:later|from (?:now|today)|baad|after|time)"
     rf"|(?<!\w){_N}\s*din\s*(?:baad|bad|ke baad|mein|me|k baad)|{_N}\s*दिन\s*(?:बाद|में|के बाद)|{_N}\s*(?:நாள்|நாட்கள்|நாளில்|நாளைக்கு)\s*(?:கழித்து|கழிச்சு|பிறகு|அப்புறம்)"
 )
+# "In 3 hours", "3 ghante baad", "half an hour": counted from now, never read as 3 o'clock.
+_HOUR_WORDS = {
+    0.5: "half an|half|aadhe|adhe|aadha|आधे|आधा|அரை|arai", 1: "an|a|one|ek|एक|ஒரு|oru", 2: "a couple of|couple of|two|do|दो|இரண்டு|ரெண்டு|rendu",
+    3: "a few|few|some|three|teen|तीन|மூன்று|மூணு|moonu", 4: "four|chaa?r|चार|நான்கு|நாலு|naalu", 5: "five|paa?nch|पांच|ஐந்து|அஞ்சு|anju", 6: "six|chhe|che|छह|ஆறு|aaru",
+}  # fmt: skip
+_COUNT = r"(?P<n{0}>\d{{1,3}}(?:\.\d)?|" + "|".join(w for w in _HOUR_WORDS.values()) + ")"
+_SPAN = r"(?P<u{0}>hours?|hrs?|ghan?t[ae]|घंटे|घंटा|घण्टे|மணி\s*நேர[\u0b80-\u0bff]*|mani\s*nera\w*|minutes?|mins?|मिनट|நிமிட[\u0b80-\u0bff]*)"
+_IN_HOURS = re.compile(
+    r"(?<!\w)(?:in|after|within)\s+(?:about\s+|around\s+|another\s+|the next\s+|next\s+|like\s+)?" + _COUNT.format(1) + r"\s*" + _SPAN.format(1) + r"(?!\w)"
+    r"|(?<![\w:])" + _COUNT.format(2) + r"\s*" + _SPAN.format(2) + r"\s*(?:later|from now|(?:ke\s+)?baad|mein|me|में|(?:के\s+)?बाद|கழித்து|கழிச்சு|பிறகு|அப்புறம்|la|kazhichu|kalichu|appuram)(?![\w\u0900-\u0dff])"
+    r"|(?<!\w)" + _COUNT.format(3) + r"\s*(?P<u3>மணி\s*நேரத்(?:தில்|துல)[\u0b80-\u0bff]*)"
+)  # fmt: skip
+_LATER = words(  # no day or time at all: ask them for one
+    r"later(?: on)?", r"(?:some|an) ?other time", r"after (?:some ?time|a while)", r"in a (?:while|bit)", r"baad (?:mein|me|mai)", r"thodi der (?:baad|mein|me|ke baad)", r"बाद में", r"थोड़ी देर(?: में| बाद)?",
+    r"அப்புறம", r"பிறகு", r"பின்னர", r"கொஞ்ச நேரம்", r"app?ur[au]m\w*", r"pirag[ua]",
+)  # fmt: skip
+_BYE = words(r"(?:see|talk|catch|speak)(?: to)?(?: (?:you|u|ya))? later")
 _DAY_WORDS: list[tuple[re.Pattern[str], int]] = [
     (words(r"next month", r"agle mahine", r"अगले महीने", r"அடுத்த மாதம்"), 30),
     (words(r"next week(?!\s*end)", r"agle h[au]f+te", r"after (?:a|one|1) week", r"ek h[au]f+te (?:baad|ke baad)", r"अगले हफ्ते", r"अगले सप्ताह", r"எக்ஸ்ட் வீக்", r"அடுத்த வாரம்"), 7),
@@ -218,7 +235,7 @@ _SLOT_WORDS: list[tuple[re.Pattern[str], Slot]] = [
     (words(r"mornings?", r"mrng", r"mornin", r"mng", r"early", r"before (?:noon|lunch)", r"forenoon", r"subah?", r"subeh", r"savere", r"sawere", r"सुबह", r"सवेरे", r"காலை", r"காலையில", r"kaa?lai\w*"), "morning"),
     (words(r"evenings?", r"evng", r"evening?", r"eve", r"evn?ing", r"nights?", r"late", r"after (?:work|office)", r"sha+m", r"sham", r"raat", r"office ke baad", r"शाम", r"रात", r"sa+ya+ngaa?lam", r"மாலை", r"சாயங்கால", r"சாயந்திர", r"இரவு", r"ஈவ்னிங்", r"maa?lai\w*"), "evening"),
 ]  # fmt: skip
-_ANYTIME = words(r"any ?time", r"whenever", r"whole day", r"all day", r"any slot", r"kabhi bhi", r"kisi bhi (?:time|samay|waqt)", r"kabhi b", r"पूरे दिन", r"कभी भी", r"किसी भी समय", r"எப்போ வேணா", r"எப்போது வேண்டுமானாலும்", r"எந்த நேர")  # fmt: skip
+_ANYTIME = words(r"any ?time", r"whenever(?= (?:you|u|possible|is (?:ok|fine|convenient)|works|suits)(?!\w)|\W*$)", r"whole day", r"all day", r"any slot", r"kabhi bhi", r"kisi bhi (?:time|samay|waqt)", r"kabhi b", r"पूरे दिन", r"कभी भी", r"किसी भी समय", r"எப்போ வேணா", r"எப்போது வேண்டுமானாலும்", r"எந்த நேர")  # fmt: skip
 _CLOCK = re.compile(
     r"(?:(before|by|till|until|se pehle|பதற்கு முன்)\s+)?(?<![\d/])(\d{1,2})(?:[:.]\d{2})?\s*(?:-|to|se|and|से)?\s*(?:\d{1,2}(?:[:.]\d{2})?)?\s*"
     r"(a\.?m\.?|p\.?m\.?|baje|bje|बजे|மணி\S*|mani|o'? ?clock)(?!\w)"
@@ -230,7 +247,12 @@ _CLOCK_BARE = re.compile(
     r"(?<!\w)(after|before|by|around|post)\s+(\d{1,2})(?![\d/]|\s*(?:days?|din|st|nd|rd|th|%))"
 )
 _PAST = words(r"tha", r"thi", r"thay", r"gaya tha", r"था", r"थी", r"थे", r"yesterday", r"was", r"missed", r"இருந்தேன்")  # fmt: skip
-_PAST_START = words(r"(?:\S+ ){0,9}(?:tha|thi|था|थी|थे)")
+# Two patterns: one with Hindi letters in it gets no English word edges ("thi" in "this").
+# "Once the sun has gone down" is a time of day, not Sunday.
+_THE_SUN = words(
+    r"the sun", r"sun(?:'s| is| has| goes| sets| set| rises| comes)", r"sun (?:rise|down|up)"
+)
+_PAST_START = words(r"(?:\S+ ){0,9}(?:tha|thi)", r"(?:\S+ ){0,9}(?:था|थी|थे)")
 _BUT = words(
     r"but", r"lekin", r"par", r"magar", r"instead", r"लेकिन", r"मगर", r"पर", r"ஆனால்", r"ஆனா", r"change", r"badal\w*", r"बदल\S*", r"மாற்ற"
 )  # fmt: skip
@@ -333,6 +355,19 @@ def _offset(day: int, month: int, today: date) -> int | None:
     return offset if -31 <= offset <= 366 else None
 
 
+def find_hours(t: str) -> float | None:
+    m = _IN_HOURS.search(t)
+    if not m:
+        return None
+    found = m.groupdict()
+    count = next(v for k, v in found.items() if k[0] == "n" and v)
+    unit = next(v for k, v in found.items() if k[0] == "u" and v)
+    number = next((n for n, w in _HOUR_WORDS.items() if count in w.split("|")), None)
+    hours = float(count) if number is None else number
+    hours = hours / 60 if re.match(r"min|मि|நிமி", unit) else hours
+    return hours if hours <= 400 else None
+
+
 def _find_slot(t: str) -> Slot | None:
     for pattern, slot in _SLOT_WORDS:
         if pattern.search(t):
@@ -362,12 +397,12 @@ def _slot_at(hour: int) -> Slot | None:
 
 def find_when(text: str, today: date) -> tuple[int | None, Slot | None]:
     """The day (as days from today, valid or not) and slot the customer asks for."""
-    current = _current(text)
+    current = _IN_HOURS.sub(" ", _current(text))
     return _find_day(current, today), _find_slot(current)
 
 
 def _current(text: str) -> str:
-    return _read_times(text)[0]
+    return _THE_SUN.sub(" ", _read_times(text)[0])
 
 
 def _read_times(text: str) -> tuple[str, set[bool], list[str]]:
@@ -422,6 +457,11 @@ def read(text: str, today: date, expecting: frozenset[str] = frozenset()) -> Int
         and not (_CLOCK.search(t) or _DATE_WORD.search(t))
     ):  # "22/4 Temple Street", "3rd Street": those numbers are the address, not a date
         day, slot = find_when(re.sub(r"\S*\d\S*", " ", text), today)
+    in_hours = find_hours(_current(text))
+    if in_hours is not None and slot and day is None:
+        day, in_hours = 0, None  # "back in 3 hours, come in the evening": today
+    elif day is not None:
+        in_hours = None
     said_no = bool(_NO.search(t))
     # A yes counts at the start of a message, or when there is little else in it.
     yes_word = _YES.search(t)
@@ -463,6 +503,8 @@ def read(text: str, today: date, expecting: frozenset[str] = frozenset()) -> Int
         return Intent(action="prepaid", yes=yes)
     if _OFF_TOPIC.search(t) and slot is None and not (wants and day is not None):
         return Intent(action="off_topic")
+    if in_hours is not None:
+        return Intent(action="reattempt", in_hours=in_hours)
     if day is not None or slot is not None:
         return Intent(action="reattempt", day_offset=day, slot=slot, yes=yes, **ruled_out)
     if _HUMAN.search(t):
@@ -473,6 +515,8 @@ def read(text: str, today: date, expecting: frozenset[str] = frozenset()) -> Int
         return Intent(action="confirm", yes=True)
     if parts.talks_about_address:
         return Intent(action="address_update")
+    if _LATER.search(_BYE.sub(" ", t)):  # also takes back a time we had offered
+        return Intent(action="wants_parcel", not_day=True, not_slot=True)
     if said_no and _only(_NO, t, 2):
         return Intent(action="deny")
     if gone:  # only a time they do not want: ask for one they do
