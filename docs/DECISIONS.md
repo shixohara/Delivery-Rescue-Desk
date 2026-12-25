@@ -45,3 +45,4 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 25 Dec 2026 | A clear STOP skips the line and is saved together with "tell the TMS" | It was lost behind a slow booking, and a crash could leave the TMS untold. |
 | 25 Dec 2026 | Same delivery id under a second TMS key gets its own idempotency key | Otherwise the second key's booking was never saved for it. |
 | 25 Dec 2026 | New premium look: font, colours, important things first | Oviya asked by voice. The brief sets no colour; blue was Claude's choice. |
+| 25 Dec 2026 | "Later" with no time: ask which day and time. "In 3 hours": count from now in India time | Oviya asked by voice. One spare hour is added so the courier is not early; late at night it asks about the next day. |

@@ -2,13 +2,13 @@
 
 **Deadline:** Sun 27 Dec, 11:59 PM IST. Live link must stay up to 31 Jan. Commit every day.
 **Status:** live at https://delivery-rescue-desk.vercel.app (setup: `docs/HOSTING.md`). The judges' flow passes on the live link: new slot, address, prepaid and return each landed in the real TMS. The timer reads the feed and messages customers.
-**Scores (real AI on, 25 Dec; rules only in brackets):** odd 31/37 (8). Holdout 91/100 (79), misses never read. Fresh 33/34 (31). Samples 300/300 (300). Rephrased 202/202 (202, tuned on). Address 39/40 (tuned on). Address check 17/20 (16; was 5 before the address fix, misses never read). No double bookings.
+**Scores (real AI on, 25 Dec, late, on the joined code; rules only in brackets):** odd 31/37 (8). Holdout 91/100 (80), misses never read. Fresh 33/34 (31). Samples 300/300 (300). Rephrased 202/202 (202, tuned on). Address 39/40 (tuned on). Address check 17/20 (16; was 5 before the address fix, misses never read). No double bookings.
 
 **Done 25 Dec:** TMS connection fixed and tested on the sandbox. STOP confirmed once, more wordings. Courier remark and attempt number stored (migration 0002: applied to Neon `dev`, NOT to `production`). Receipt. Last-chance-first queue. Reply rate in the console. Stuck bookings reach the desk. Old addresses fully erased. `docs/discovery.md` and `ARCHITECTURE.md` written.
 
 **Desk upgrade (25 Dec, on the laptop only, not live):** login limits, idle log-out, settings page, new pine-green look with the waiting customers first, resolve, notes, saved replies, CSV. Four reviews done.
 
-**To go live, in this order:** 1) run migrations up to 0003 on the live database (Neon `dev`), 2) push, 3) check the live site.
+**To go live, in this order:** 1) migrations up to 0003 are done on Neon `dev`, 2) push (ask Oviya first), 3) check the live site.
 
 **Urgent for Oviya:** make the GitHub repo public (it gives 404). Set cron-job.org to every 15 minutes, or Neon's free hours likely run out about 17 Jan.
 
@@ -19,7 +19,7 @@
 **Handover (25 Dec, late):** migration 0003 is on Neon `dev`; commits up to e9ac575 are live and the judges' link works. Later commits are local only.
 - Webhook not registered yet: Oviya runs `uv run --env-file .env python deploy/register_webhook.py` (needs `WEBHOOK_SECRET` from Vercel).
 - Timer to 15 minutes before 1 Jan, or Neon stops about 17 Jan (checked).
-- Two agent branches (`git worktree list`) need review and merging: reply language and ruled-out times; screen polish, which overlaps c7b8151.
+- Both agent branches are joined into `main`: reply language, ruled-out times, screen polish. Also new: "later" asks when, "in 3 hours" counts from now, "the sun" is no longer Sunday. 374 tests pass. Nothing of this is pushed.
 
 **Next, in order:**
 1. The AI beats rules only on every set that had room, and its code (5c963f4) is already on GitHub. Check `CF_*` are set in Vercel. On odd, 3 of 29 AI calls gave no answer (slowest 6.2s; the gap timeout is 6s).
