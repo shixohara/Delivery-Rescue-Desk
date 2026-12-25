@@ -29,3 +29,7 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 24 Dec 2026 | Skip the local folder rename for now | Oviya chose it. Windows keeps the folder open. The GitHub repo and Neon project are already renamed, so nothing depends on the folder name. |
 | 24 Dec 2026 | STOP sends one confirmation, then opts out | Oviya chose option A. Matches the client's samples, which expect one confirmation. Set STOP_SEND_CONFIRMATION=true. |
 | 24 Dec 2026 | Stay on Vercel and Neon, do not switch to Oracle before the deadline | Oviya chose it. Faster to a live link before 27 Dec. An always-on server can be considered after the deadline. |
+| 25 Dec 2026 | TMS paths and answers now follow the real sandbox | Oviya said to fix what needs no input. Tested with fresh test parcels. We send no city with an address: the TMS keeps its own. |
+| 25 Dec 2026 | Build the receipt and last-chance-first queue | Claude's pick from the "how to win" report, after Oviya said "do your thing". She can still change the receipt's lines. |
+| 25 Dec 2026 | On graders' keys, STOP covers one parcel; for pilot customers, all their parcels | Claude's choice. The sandbox gives every test parcel the same phone, so one STOP would silence every later test. |
+| 25 Dec 2026 | App runs in Vercel's Singapore region | Claude's choice. The database is there; the default region is in the US. |

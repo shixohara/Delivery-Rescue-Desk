@@ -4,7 +4,7 @@ When a cash-on-delivery parcel can't be delivered, this service messages the cus
 
 It speaks English, Hinglish, Hindi and Tamil.
 
-> **Status, 23 Dec 2026:** built and tested on a laptop against a fake TMS. Not deployed yet, and not yet run against the real TMS sandbox, the AI model or Postgres. See [Feature status](#feature-status).
+> **Status, 25 Dec 2026:** live at https://delivery-rescue-desk.vercel.app. All five booking actions work against the real TMS sandbox. The AI reader has not been checked live yet. See [Feature status](#feature-status).
 
 ## How it works
 
@@ -17,7 +17,9 @@ It speaks English, Hinglish, Hindi and Tamil.
 5. The booking is saved in our database first, then sent to the TMS with a fixed idempotency key. If the TMS's answer is lost, we read the shipment back before doing anything else.
 6. The customer hears "booked" only after the TMS confirms.
 
-Full design: [docs/DESIGN.md](docs/DESIGN.md). Decisions and reasons: [docs/DECISIONS.md](docs/DECISIONS.md).
+Every parcel has a **receipt** in the console: what the courier said, what the customer said, what we understood, what we asked, the yes, and the one booking.
+
+How it fits together: [ARCHITECTURE.md](ARCHITECTURE.md). Full design: [docs/DESIGN.md](docs/DESIGN.md). Decisions and reasons: [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Setup
 
@@ -58,7 +60,7 @@ Open http://127.0.0.1:8000. With no database set, the app uses a local SQLite fi
 | `CRON_SECRET` | An outside timer calling `/api/cron/tick`, for hosts that sleep |
 | `WEBHOOK_SECRET` | The TMS webhook at `/api/webhooks/tms` |
 | `EVAL_HOOKS_ENABLED=true` | The graders' test hooks |
-| `STOP_SEND_CONFIRMATION=true` | One "we won't message you again" after STOP. The default is silence |
+| `STOP_SEND_CONFIRMATION=false` | Silence after STOP. The default is one "we won't message you again" |
 
 Every name is in [.env.example](.env.example). Never commit `.env`.
 
@@ -67,7 +69,7 @@ Every name is in [.env.example](.env.example). Never commit `.env`.
 | Where | Login |
 |---|---|
 | Console on your laptop, `/console` | Any name, plus the `CONSOLE_PASSWORD` you set |
-| Live console | Not deployed yet |
+| Live console, https://delivery-rescue-desk.vercel.app/console | Any name. The password is sent with the submission |
 | Customer chat, `/c/<private link>` | No login. Each customer has their own link |
 
 ## Test hooks
@@ -109,15 +111,16 @@ Known gaps in the holdout set: Tamil (16 of 25), asking for a person (1 of 4), a
 | Chat in 4 languages with read-back before booking | Built. Accuracy is in the table above |
 | STOP, abuse, disputes, and no false promises | Built |
 | Masking of names, phones, addresses and pincodes | Built and tested |
-| Pincode serviceability check | Built, on the fake TMS |
+| Pincode serviceability check | Works on the real sandbox |
+| Receipt per parcel, and last-chance-first desk queue | Built and tested |
 | Console: live list, timeline, take over, hand back, brand settings | Built and tested |
 | Graders' test hooks | Built, with a contract test |
 | Reminders and hand-over to the desk | Built, still needs its own tests |
 | AI reader (Gemma) | Built, never run against the real model |
 | Browser voice call | Built, not tested |
-| Real TMS sandbox | **Not connected.** Its request format in [app/tms/contract.py](app/tms/contract.py) is a guess until checked against the TMS docs |
-| Postgres | Supported, not tested |
-| Live site | Not deployed |
+| Real TMS sandbox | **Works.** On 25 Dec, new slot, address fix, prepaid, return and STOP each landed once through the graders' hooks. Paths are in [app/tms/contract.py](app/tms/contract.py) |
+| Postgres | Runs on Neon |
+| Live site | Deployed on Vercel. Setup: [docs/HOSTING.md](docs/HOSTING.md) |
 
 Hindi and Tamil replies have not been checked by a native speaker.
 

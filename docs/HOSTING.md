@@ -6,7 +6,7 @@ No secret values in this file, only where each one lives.
 | Piece | Service | What it does |
 |---|---|---|
 | App | Vercel, team `shinohara`, project `delivery-rescue-desk` | Runs the site. Built from GitHub `shixohara/delivery-rescue-desk`, branch `main` |
-| Database | Neon, project `delivery-rescue-desk`, Singapore, Postgres 18 | `production` branch = live, `dev` branch = testing |
+| Database | Neon, project `delivery-rescue-desk`, Singapore, Postgres 18 | Planned: `production` = live, `dev` = testing. **Right now the live site uses `dev`** (see PROGRESS.md) |
 | Timer | cron-job.org, job `delivery-rescue-desk` | Calls `/api/cron/tick` every 5 minutes, because Vercel sleeps between visits |
 | AI | Cloudflare Workers AI | Reads unclear customer messages |
 | TMS | Sandbox at `https://d2fx6o52qv8n2b.cloudfront.net` | Failed deliveries come from here, fixes are booked here |
@@ -32,6 +32,15 @@ No secret values in this file, only where each one lives.
 - URL: `https://delivery-rescue-desk.vercel.app/api/cron/tick`
 - Header name `Authorization`, value `Bearer <CRON_SECRET>` (one space after Bearer)
 - Result in the job's History: 200 = working. 401 = the secret does not match, or no redeploy since it changed. 500 = the app broke, look at the Vercel logs.
+
+## Webhook (optional, not registered yet)
+The timer finds everything without it. To hear about failures faster, register this address with the TMS (`POST /v1/webhooks`): `https://delivery-rescue-desk.vercel.app/api/webhooks/tms?key=<WEBHOOK_SECRET>`
+
+## Region
+`vercel.json` runs the app in Singapore (`sin1`), next to the database.
+
+## Changing secrets
+Do not change `SESSION_SECRET` once real customers have said STOP: old opt-outs would stop matching.
 
 ## Database tables
 Run once per database, and again whenever a new file appears in `migrations/`:

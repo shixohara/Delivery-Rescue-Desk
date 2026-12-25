@@ -26,7 +26,7 @@ Fixes the agent can make:
 3. **Book exactly once.** Every TMS write carries an idempotency key, is saved to the ledger before it is sent, and is retried with the same key.
 4. **Tell the customer "booked" only after the TMS confirms it.**
 5. **Mask personal data before any AI call and before any log line.** Names, phone numbers, street addresses and pincodes never reach the AI. Our own code reads addresses.
-6. **STOP in any wording opts the customer out permanently and silently** (no reply, not even a confirmation). Check the opt-out list before every outgoing message.
+6. **STOP in any wording opts the customer out permanently**, after one short confirmation. Check the opt-out list before every outgoing message.
 7. **Stay under 30 TMS calls per minute per key,** across all work combined for that key. Each key gets its own queue.
 8. The judges' test hooks are off unless `EVAL_HOOKS_ENABLED=true`.
 
@@ -265,7 +265,7 @@ delivery-rescue-desk/
 
 **"Nobody came" or "I already have it":** mark as disputed for the desk. Write nothing.
 
-**STOP in any wording:** opt out silently (no reply, no confirmation), call the TMS opt-out endpoint, never message again. "Stop wasting my time" is abuse, not opt-out. Opt-out checks are based on the customer's words, not a keyword list alone.
+**STOP in any wording:** opt out with one short confirmation, call the TMS opt-out endpoint, never message again. "Stop wasting my time" is abuse, not opt-out. Opt-out checks are based on the customer's words, not a keyword list alone.
 
 **Language:**
 - No `preferred_language`: guess from city for the first message.
