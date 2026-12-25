@@ -28,13 +28,9 @@ def upgrade() -> None:
         sa.Column("api_key", sa.String(length=300), nullable=False),
         sa.Column("is_pilot", sa.Boolean(), nullable=False),
         sa.Column("rate_seq", sa.Integer(), nullable=False),
-        sa.Column(
-            "blocked_until", app.ledger.models.UTCDateTime(timezone=True), nullable=True
-        ),
+        sa.Column("blocked_until", app.ledger.models.UTCDateTime(timezone=True), nullable=True),
         sa.Column("poll_page", sa.Integer(), nullable=False),
-        sa.Column(
-            "last_poll_at", app.ledger.models.UTCDateTime(timezone=True), nullable=True
-        ),
+        sa.Column("last_poll_at", app.ledger.models.UTCDateTime(timezone=True), nullable=True),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("key_hash"),
     )
@@ -45,14 +41,10 @@ def upgrade() -> None:
         sa.Column("awb", sa.String(length=80), nullable=False),
         sa.Column("type", sa.String(length=50), nullable=False),
         sa.Column("detail", sa.JSON(), nullable=False),
-        sa.Column(
-            "created_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False
-        ),
+        sa.Column("created_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(
-        op.f("ix_timeline_events_awb"), "timeline_events", ["awb"], unique=False
-    )
+    op.create_index(op.f("ix_timeline_events_awb"), "timeline_events", ["awb"], unique=False)
     op.create_table(
         "usage",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -61,22 +53,16 @@ def upgrade() -> None:
         sa.Column("input_tokens", sa.Integer(), nullable=False),
         sa.Column("output_tokens", sa.Integer(), nullable=False),
         sa.Column("cost_inr", sa.Float(), nullable=False),
-        sa.Column(
-            "created_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False
-        ),
+        sa.Column("created_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index(
-        op.f("ix_usage_conversation_id"), "usage", ["conversation_id"], unique=False
-    )
+    op.create_index(op.f("ix_usage_conversation_id"), "usage", ["conversation_id"], unique=False)
     op.create_table(
         "opt_outs",
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("tenant_id", sa.Integer(), nullable=False),
         sa.Column("customer_hash", sa.String(length=64), nullable=False),
-        sa.Column(
-            "created_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False
-        ),
+        sa.Column("created_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(
             ["tenant_id"],
             ["tenants.id"],
@@ -97,16 +83,12 @@ def upgrade() -> None:
         sa.Column("item_name", sa.String(length=200), nullable=False),
         sa.Column("city", sa.String(length=80), nullable=False),
         sa.Column("preferred_language", sa.String(length=10), nullable=True),
-        sa.Column(
-            "attempted_at", app.ledger.models.UTCDateTime(timezone=True), nullable=True
-        ),
+        sa.Column("attempted_at", app.ledger.models.UTCDateTime(timezone=True), nullable=True),
         sa.Column("customer_hash", sa.String(length=64), nullable=False),
         sa.Column("phone_masked", sa.String(length=20), nullable=False),
         sa.Column("customer_name", sa.String(length=200), nullable=True),
         sa.Column("address_line", sa.String(length=400), nullable=True),
-        sa.Column(
-            "created_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False
-        ),
+        sa.Column("created_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(
             ["tenant_id"],
             ["tenants.id"],
@@ -122,9 +104,7 @@ def upgrade() -> None:
         "tms_calls",
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("tenant_id", sa.Integer(), nullable=False),
-        sa.Column(
-            "called_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False
-        ),
+        sa.Column("called_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(
             ["tenant_id"],
             ["tenants.id"],
@@ -149,26 +129,16 @@ def upgrade() -> None:
         sa.Column("desk_reason", sa.String(length=60), nullable=True),
         sa.Column("disputed", sa.Boolean(), nullable=False),
         sa.Column("taken_over_by", sa.String(length=80), nullable=True),
-        sa.Column(
-            "started_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False
-        ),
-        sa.Column(
-            "updated_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False
-        ),
+        sa.Column("started_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False),
         sa.Column(
             "last_customer_at",
             app.ledger.models.UTCDateTime(timezone=True),
             nullable=True,
         ),
-        sa.Column(
-            "reminded_at", app.ledger.models.UTCDateTime(timezone=True), nullable=True
-        ),
-        sa.Column(
-            "resolved_at", app.ledger.models.UTCDateTime(timezone=True), nullable=True
-        ),
-        sa.Column(
-            "busy_until", app.ledger.models.UTCDateTime(timezone=True), nullable=True
-        ),
+        sa.Column("reminded_at", app.ledger.models.UTCDateTime(timezone=True), nullable=True),
+        sa.Column("resolved_at", app.ledger.models.UTCDateTime(timezone=True), nullable=True),
+        sa.Column("busy_until", app.ledger.models.UTCDateTime(timezone=True), nullable=True),
         sa.Column("busy_token", sa.String(length=32), nullable=True),
         sa.ForeignKeyConstraint(
             ["shipment_id"],
@@ -183,9 +153,7 @@ def upgrade() -> None:
         ["shipment_id"],
         unique=False,
     )
-    op.create_index(
-        op.f("ix_conversations_status"), "conversations", ["status"], unique=False
-    )
+    op.create_index(op.f("ix_conversations_status"), "conversations", ["status"], unique=False)
     op.create_table(
         "bookings",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -199,16 +167,10 @@ def upgrade() -> None:
         sa.Column("status", sa.String(length=20), nullable=False),
         sa.Column("attempts", sa.Integer(), nullable=False),
         sa.Column("last_error", sa.String(length=300), nullable=True),
-        sa.Column(
-            "lease_until", app.ledger.models.UTCDateTime(timezone=True), nullable=True
-        ),
+        sa.Column("lease_until", app.ledger.models.UTCDateTime(timezone=True), nullable=True),
         sa.Column("customer_told", sa.Boolean(), nullable=False),
-        sa.Column(
-            "created_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False
-        ),
-        sa.Column(
-            "updated_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False
-        ),
+        sa.Column("created_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(
             ["conversation_id"],
             ["conversations.id"],
@@ -242,9 +204,7 @@ def upgrade() -> None:
         sa.Column("sender", sa.String(length=10), nullable=False),
         sa.Column("text_masked", sa.Text(), nullable=False),
         sa.Column("template", sa.String(length=40), nullable=True),
-        sa.Column(
-            "created_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False
-        ),
+        sa.Column("created_at", app.ledger.models.UTCDateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(
             ["conversation_id"],
             ["conversations.id"],

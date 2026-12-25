@@ -1,13 +1,11 @@
 """Login for the desk console, plus small helpers every web page shares."""
 
-import base64
 import hashlib
 import hmac
-import json
+import ipaddress
+import math
+import os
 import re
-import secrets
-import time
-from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated
@@ -19,10 +17,11 @@ from fastapi.templating import Jinja2Templates
 
 from app import clock
 from app.config import get_settings
+from app.web import sessions
+from app.web.sessions import Staff
 
 HERE = Path(__file__).parent
 COOKIE = "desk_session"
-SESSION_SECONDS = 12 * 60 * 60
 MAX_BODY_BYTES = 20_000  # 1,000 Tamil letters take about 9,000 bytes in a form
 
 router = APIRouter()
@@ -96,13 +95,7 @@ def first(form: Form, name: str) -> str:
     return form.get(name, [""])[0].strip()
 
 
-# --- Signed session cookie -------------------------------------------------
-
-
-@dataclass(frozen=True)
-class Staff:
-    name: str
-    csrf: str
+# --- Who is logged in ------------------------------------------------------
 
 
 def console_ready() -> bool:
@@ -110,39 +103,23 @@ def console_ready() -> bool:
     return bool(settings.console_password and settings.session_secret)
 
 
-def _sign(purpose: str, value: str) -> str:
-    key = get_settings().session_secret.encode()
-    return hmac.new(key, f"{purpose}:{value}".encode(), hashlib.sha256).hexdigest()
-
-
 def _same(a: str, b: str) -> bool:
     return hmac.compare_digest(a.encode(), b.encode())
 
 
-def make_session(name: str) -> str:
-    data = {
-        "name": name,
-        "exp": int(time.time()) + SESSION_SECONDS,
-        "id": secrets.token_hex(8),
-    }
-    payload = base64.urlsafe_b64encode(json.dumps(data).encode()).decode().rstrip("=")
-    return f"{payload}.{_sign('session', payload)}"
+# The page asks for news every few seconds. That must not count as someone using the desk.
+AUTO_REFRESH = re.compile(r"/console(/c/[^/]+)?/live")
 
 
-def read_session(cookie: str | None) -> Staff | None:
-    if not cookie or not console_ready():
+def current_staff(request: Request) -> Staff | None:
+    if not console_ready():
         return None
-    payload, _, signature = cookie.partition(".")
-    if not _same(signature, _sign("session", payload)):
-        return None
-    data = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
-    if data["exp"] < time.time():
-        return None
-    return Staff(name=data["name"], csrf=_sign("csrf", payload))
+    active = not AUTO_REFRESH.fullmatch(request.url.path)
+    return sessions.read(request.cookies.get(COOKIE), active=active)
 
 
 def require_staff(request: Request) -> Staff:
-    staff = read_session(request.cookies.get(COOKIE))
+    staff = current_staff(request)
     if staff:
         return staff
     if request.headers.get("HX-Request"):  # HTMX follows this header by itself
@@ -171,27 +148,17 @@ def require_staff_post(
 StaffPost = Annotated[Staff, Depends(require_staff_post)]
 
 
-# --- Slow down password guessing (per server process, so best effort) -------
-
-MAX_FAILURES = 5
-FAILURE_WINDOW_S = 300
-_failures: dict[str, list[float]] = {}
-
-
-def _client(request: Request) -> str:
-    forwarded = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
-    return forwarded or (request.client.host if request.client else "unknown")
-
-
-def _recent_failures(client: str) -> list[float]:
-    cutoff = time.time() - FAILURE_WINDOW_S
-    return [t for t in _failures.get(client, []) if t > cutoff]
-
-
-def _record_failure(client: str) -> None:
-    if len(_failures) > 1000:
-        _failures.clear()
-    _failures[client] = [*_recent_failures(client), time.time()]
+def client_address(request: Request) -> str:
+    """Vercel sets X-Forwarded-For itself. Anywhere else a visitor could fake it."""
+    address = request.client.host if request.client else "unknown"
+    if os.getenv("VERCEL"):
+        address = request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or address
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    # One home or office owns a whole /64 of IPv6 addresses.
+    return str(ipaddress.ip_network(f"{ip}/64", strict=False)) if ip.version == 6 else address
 
 
 # --- Routes ----------------------------------------------------------------
@@ -202,7 +169,9 @@ def _safe_next(path: str) -> str:
     return path if re.fullmatch(r"/console(/[\w/-]*)?", path) else "/console"
 
 
-def _login_page(request: Request, next_path: str, error: str = "", status: int = 200, name=""):
+def _login_page(
+    request: Request, next_path: str, error: str = "", status: int = 200, name="", note=""
+):
     if not console_ready():
         status = 503
     return render(
@@ -213,6 +182,7 @@ def _login_page(request: Request, next_path: str, error: str = "", status: int =
         error=error,
         next_path=_safe_next(next_path),
         name=name,
+        note=note,
     )
 
 
@@ -221,11 +191,23 @@ def landing(request: Request) -> Response:
     return render(request, "landing.html")
 
 
+ENDED = {
+    "idle": "You were logged out because nobody used the desk for a while.",
+    "out": "You are logged out.",
+}
+
+
 @router.get("/login")
-def login_form(request: Request, next: str = "/console") -> Response:
-    if read_session(request.cookies.get(COOKIE)):
+def login_form(request: Request, next: str = "/console", why: str = "") -> Response:
+    if current_staff(request):
         return RedirectResponse(_safe_next(next), 303)
-    return _login_page(request, next)
+    return _login_page(request, next, note=ENDED.get(why, ""))
+
+
+def _locked_message(until: datetime) -> str:
+    minutes = max(1, math.ceil((until - clock.now()).total_seconds() / 60))
+    unit = "minute" if minutes == 1 else "minutes"
+    return f"Too many wrong passwords. Try again in {minutes} {unit}."
 
 
 @router.post("/login")
@@ -233,22 +215,24 @@ def login(request: Request, form: FormBody) -> Response:
     next_path, name = first(form, "next"), first(form, "name")[:40]
     if not console_ready():
         return _login_page(request, next_path)
-    client = _client(request)
-    if len(_recent_failures(client)) >= MAX_FAILURES:
-        error = "Too many wrong passwords. Wait 5 minutes, then try again."
-        return _login_page(request, next_path, error, 429, name)
     if not name:
         return _login_page(request, next_path, "Enter your name.", 400)
-    password = form.get("password", [""])[0]
-    if not _same(password, get_settings().console_password):
-        _record_failure(client)
-        return _login_page(request, next_path, "That password is not right.", 401, name)
-    _failures.pop(client, None)
+    client = client_address(request)
+    attempt = sessions.count_try(client)
+    if not attempt.allowed:
+        return _login_page(request, next_path, _locked_message(attempt.locked_until), 429, name)
+    if not _same(form.get("password", [""])[0], get_settings().console_password):
+        if attempt.locked_until:
+            error, status = _locked_message(attempt.locked_until), 429
+        else:
+            tries = "try" if attempt.left == 1 else "tries"
+            error, status = f"That password is not right. {attempt.left} {tries} left.", 401
+        return _login_page(request, next_path, error, status, name)
     response = RedirectResponse(_safe_next(next_path), 303)
     response.set_cookie(
         COOKIE,
-        make_session(name),
-        max_age=SESSION_SECONDS,
+        sessions.start(name, client),
+        max_age=int(sessions.LONGEST.total_seconds()),
         httponly=True,
         samesite="lax",
         secure=get_settings().secure_cookies,
@@ -257,7 +241,8 @@ def login(request: Request, form: FormBody) -> Response:
 
 
 @router.post("/logout")
-def logout(staff: StaffPost) -> Response:
-    response = RedirectResponse("/login", 303)
+def logout(request: Request, staff: StaffPost) -> Response:
+    sessions.end(request.cookies.get(COOKIE))
+    response = RedirectResponse("/login?why=out", 303)
     response.delete_cookie(COOKIE)
     return response

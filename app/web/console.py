@@ -1,15 +1,16 @@
 """The desk's console: list, one conversation, takeover, brand settings."""
 
+from dataclasses import asdict
 from typing import Annotated
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import Response
+from fastapi.responses import RedirectResponse, Response
 
 from app import db, service
 from app.domain import LANGS, SHIPMENT_ACTIONS
 from app.ledger.models import Conversation
-from app.web import queries
+from app.web import queries, sessions
 from app.web import receipt as receipts
 from app.web.auth import (
     SECURITY_HEADERS,
@@ -314,6 +315,52 @@ def _staff_action(request, staff, conversation_id, action, draft: str = "") -> R
     except service.Blocked as blocked:
         return _conversation_update(request, staff, conversation_id, blocked.reason, draft)
     return _conversation_update(request, staff, conversation_id)
+
+
+# --- Login settings -----------------------------------------------------------
+
+
+@router.post("/stay")
+def stay_logged_in(staff: StaffPost) -> Response:
+    """The page calls this while someone types, so writing a long message counts as activity."""
+    return Response(status_code=204, headers=SECURITY_HEADERS)
+
+
+def _settings_page(request, staff, values, status=200, error="", saved=False) -> Response:
+    with db.session() as s:
+        changes = sessions.recent_changes(s)
+    return render(
+        request,
+        "settings.html",
+        status,
+        staff=staff,
+        values=values,
+        ranges=sessions.RANGES,
+        changes=changes,
+        error=error,
+        saved=saved,
+    )
+
+
+@router.get("/settings")
+def settings_page(request: Request, staff: LoggedIn, saved: str = "") -> Response:
+    with db.session() as s:
+        values = asdict(sessions.limits(s))
+    return _settings_page(request, staff, values, saved=saved == "yes")
+
+
+@router.post("/settings")
+def save_settings(request: Request, staff: StaffPost, form: FormBody) -> Response:
+    values = {name: first(form, name) for name in sessions.RANGES}
+    for name, (low, high) in sessions.RANGES.items():
+        raw = values[name]
+        if not (raw.isascii() and raw.isdigit() and low <= int(raw[:6]) <= high):
+            error = f"{name.replace('_', ' ').capitalize()} must be from {low} to {high}."
+            return _settings_page(request, staff, values, 400, error)
+    with db.session() as s:
+        new = sessions.Limits(**{name: int(raw) for name, raw in values.items()})
+        sessions.save_limits(s, new, staff.name)
+    return RedirectResponse("/console/settings?saved=yes", 303)
 
 
 # --- Brand settings ----------------------------------------------------------------

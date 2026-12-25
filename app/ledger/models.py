@@ -118,6 +118,11 @@ class Conversation(Base):
     resolved_at: Mapped[datetime | None]
     busy_until: Mapped[datetime | None]
     busy_token: Mapped[str | None] = mapped_column(String(32))
+    # When a person was first needed, and who closed the chat by hand.
+    desk_since: Mapped[datetime | None]
+    desk_closed_at: Mapped[datetime | None]
+    desk_closed_by: Mapped[str | None] = mapped_column(String(80))
+    desk_closed_reason: Mapped[str | None] = mapped_column(String(30))
     shipment: Mapped[Shipment] = relationship(lazy="joined")
 
 
@@ -200,3 +205,44 @@ class BrandSetting(Base):
     tone: Mapped[str] = mapped_column(String(20), default="friendly")  # friendly | formal
     allowed_actions: Mapped[list] = mapped_column(default=list)
     languages: Mapped[list] = mapped_column(default=list)
+
+
+# --- Console login ------------------------------------------------------------
+
+
+class StaffSession(Base):
+    """One login. Only a keyed hash of the cookie is kept, so a leaked table logs nobody in."""
+
+    __tablename__ = "staff_sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(40))
+    created_at: Mapped[datetime] = mapped_column(default=_now)
+    last_seen_at: Mapped[datetime] = mapped_column(default=_now)
+
+
+class LoginGuard(Base):
+    """Wrong password tries from one (scrambled) internet address."""
+
+    __tablename__ = "login_guards"
+    client_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    tries: Mapped[int] = mapped_column(Integer, default=0)
+    last_try_at: Mapped[datetime] = mapped_column(default=_now)
+    locked_until: Mapped[datetime | None]
+
+
+class LoginSettings(Base):
+    """A single row (id 1). No row means the defaults."""
+
+    __tablename__ = "login_settings"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    max_tries: Mapped[int] = mapped_column(Integer)
+    lock_minutes: Mapped[int] = mapped_column(Integer)
+    idle_minutes: Mapped[int] = mapped_column(Integer)
+
+
+class SettingChange(Base):
+    __tablename__ = "setting_changes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    changed_by: Mapped[str] = mapped_column(String(40))
+    summary: Mapped[str] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(default=_now)

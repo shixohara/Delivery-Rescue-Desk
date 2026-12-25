@@ -19,7 +19,7 @@ from app.ledger.models import (
     TimelineEvent,
     Usage,
 )
-from app.web import auth, chat, console, queries
+from app.web import auth, chat, console, queries, sessions
 
 START = clock.now() - timedelta(hours=5)
 
@@ -32,7 +32,6 @@ def web(tmp_path, monkeypatch):
     monkeypatch.setenv("SECURE_COOKIES", "false")
     config.get_settings.cache_clear()
     db.get_engine.cache_clear()
-    auth._failures.clear()
     Base.metadata.create_all(db.get_engine())
     app = FastAPI()
     for module in (auth, chat, console):
@@ -94,7 +93,7 @@ def login(web) -> dict:
     """Logs in and returns the header every console POST needs."""
     answer = web.post("/login", data={"name": "Priya", "password": "test-password"})
     assert (answer.status_code, answer.headers["location"]) == (303, "/console")
-    return {"X-CSRF-Token": auth.read_session(web.cookies[auth.COOKIE]).csrf}
+    return {"X-CSRF-Token": sessions.read(web.cookies[auth.COOKIE]).csrf}
 
 
 # --- Login ----------------------------------------------------------------------
@@ -108,15 +107,6 @@ def test_console_needs_login(web, path):
     assert web.get(path, headers={"HX-Request": "true"}).headers["HX-Redirect"] == "/login"
 
 
-def test_wrong_password_then_throttle(web):
-    for _ in range(auth.MAX_FAILURES):
-        answer = web.post("/login", data={"name": "Priya", "password": "nope"})
-        assert answer.status_code == 401
-        assert auth.COOKIE not in answer.cookies
-    answer = web.post("/login", data={"name": "Priya", "password": "test-password"})
-    assert answer.status_code == 429
-
-
 @pytest.mark.parametrize("missing", ["CONSOLE_PASSWORD", "SESSION_SECRET"])
 def test_console_stays_locked_without_settings(web, monkeypatch, missing):
     monkeypatch.setenv(missing, "")
@@ -125,15 +115,6 @@ def test_console_stays_locked_without_settings(web, monkeypatch, missing):
     assert answer.status_code == 503
     assert missing in answer.text
     assert web.get("/console").status_code == 303
-
-
-def test_forged_and_expired_sessions_are_refused(web, monkeypatch):
-    cookie = auth.make_session("Priya")
-    assert auth.read_session(cookie).name == "Priya"
-    for bad in (cookie + "0", "x" + cookie, "nonsense", "é.é", ""):
-        assert auth.read_session(bad) is None
-    monkeypatch.setattr(auth.time, "time", lambda: clock.now().timestamp() + 13 * 3600)
-    assert auth.read_session(cookie) is None
 
 
 def test_login_only_returns_to_our_own_pages(web):

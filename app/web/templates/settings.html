@@ -1,0 +1,34 @@
+{% set section = "settings" %}
+{% extends "console_base.html" %}
+{% block title %}Settings - Rescue Desk{% endblock %}
+{% macro number(name, label, hint) %}
+  <div class="setting">
+    <label for="s-{{ name }}">{{ label }}</label>
+    <input id="s-{{ name }}" name="{{ name }}" type="number" inputmode="numeric" min="{{ ranges[name][0] }}" max="{{ ranges[name][1] }}" value="{{ values[name] }}" aria-describedby="h-{{ name }}" required>
+    <p class="hint" id="h-{{ name }}">{{ hint }} From {{ ranges[name][0] }} to {{ ranges[name][1] }}.</p>
+  </div>
+{% endmacro %}
+{% block main %}
+<h1>Settings</h1>
+<p class="intro">These limits protect the desk login. They apply to everyone as soon as you save.</p>
+<div class="settings-layout">
+  <form class="panel settings" method="post" action="/console/settings">
+    <h2>Login</h2>
+    <input type="hidden" name="csrf" value="{{ staff.csrf }}">
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% elif saved %}<p class="saved" role="status">Settings saved</p>{% endif %}
+    {{ number("max_tries", "Wrong passwords allowed", "After this many, login is locked for that internet connection.") }}
+    {{ number("lock_minutes", "Lock time, in minutes", "How long the lock lasts.") }}
+    {{ number("idle_minutes", "Log out when idle, in minutes", "A warning appears one minute before.") }}
+    <p class="hint">Every login also ends after 12 hours. Changing the desk password on the server logs everyone out.</p>
+    <button class="button primary">Save settings</button>
+  </form>
+  <section class="panel" aria-labelledby="changes-title">
+    <h2 id="changes-title">Recent changes</h2>
+    {% if changes %}
+    <ol class="changes">
+      {% for c in changes %}<li><strong>{{ c.changed_by }}</strong> <span class="quiet">{{ c.created_at|ist }}</span><br>{{ c.summary }}</li>{% endfor %}
+    </ol>
+    {% else %}<p class="empty">Nobody has changed these yet.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -35,3 +35,5 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 25 Dec 2026 | App runs in Vercel's Singapore region | Claude's choice. The database is there; the default region is in the US. |
 | 25 Dec 2026 | Fix the AI reader first, then plan wider AI use | Oviya chose it. The AI should also help when rules read only part of a message. Templates stay. |
 | 25 Dec 2026 | AI also fills in a missing day or time when rules read half a message | Oviya approved the plan. Rules win, STOP never waits for the AI. Keep it only if the real AI score goes up. |
+| 25 Dec 2026 | Plan login and security first: password tries, lock time, auto log-out, show password | Oviya chose it from the checklist. No redesign yet. |
+| 25 Dec 2026 | Improve the full app with the 10x-Team skill and four review agents | Oviya approved by voice: login and security, premium look, desk tools and reports, then tests. Staff accounts, roles and dark mode wait until after the deadline. Local commits only; ask before live database, push or deploy. |

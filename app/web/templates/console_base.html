@@ -3,15 +3,17 @@
   <link rel="stylesheet" href="{{ asset('console.css') }}">
   <script src="{{ asset('htmx.min.js') }}" defer></script>
   <script src="{{ asset('console.js') }}" defer></script>
+  <script src="{{ asset('idle.js') }}" defer></script>
 {% endblock %}
 {% block body %}
-<body class="console" hx-headers='{"X-CSRF-Token": "{{ staff.csrf }}"}'>
+<body class="console" data-idle-minutes="{{ staff.idle_minutes }}" data-csrf="{{ staff.csrf }}" hx-headers='{"X-CSRF-Token": "{{ staff.csrf }}"}'>
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="home" href="/console">Rescue Desk</a>
     <nav aria-label="Main">
       <a href="/console"{% if section == "list" %} aria-current="page"{% endif %}>Conversations</a>
       <a href="/console/brands"{% if section == "brands" %} aria-current="page"{% endif %}>Brands</a>
+      <a href="/console/settings"{% if section == "settings" %} aria-current="page"{% endif %}>Settings</a>
     </nav>
     <form method="post" action="/logout">
       <input type="hidden" name="csrf" value="{{ staff.csrf }}">
@@ -20,6 +22,10 @@
     </form>
   </header>
   <p id="problem" class="error banner" role="alert" hidden></p>
+  <div id="idle" class="idle" role="alertdialog" aria-labelledby="idle-text" hidden>
+    <p id="idle-text">You will be logged out in less than a minute.</p>
+    <button class="button primary" type="button">Stay logged in</button>
+  </div>
   <main id="main">{% block main %}{% endblock %}</main>
 </body>
 {% endblock %}
