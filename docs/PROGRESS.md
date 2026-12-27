@@ -1,33 +1,21 @@
-# Progress (25 Dec 2026)
+# Progress (27 Dec 2026)
 
-**Deadline:** Sun 27 Dec, 11:59 PM IST. Live link must stay up to 31 Jan. Commit every day.
-**Status:** live at https://delivery-rescue-desk.vercel.app (setup: `docs/HOSTING.md`). The judges' flow passes on the live link: new slot, address, prepaid and return each landed in the real TMS. The timer reads the feed and messages customers.
-**Scores (real AI on, 25 Dec, late, on the joined code; rules only in brackets):** odd 31/37 (8). Holdout 91/100 (80), misses never read. Fresh 33/34 (31). Samples 300/300 (300). Rephrased 202/202 (202, tuned on). Address 39/40 (tuned on). Address check 17/20 (16; was 5 before the address fix, misses never read). No double bookings.
+**Deadline:** Sun 27 Dec, 11:59 PM IST. The live link must stay up to 31 Jan.
+**Status:** live at https://delivery-rescue-desk.vercel.app. Repo is public. 390 tests pass.
 
-**Done 25 Dec:** TMS connection fixed and tested on the sandbox. STOP confirmed once, more wordings. Courier remark and attempt number stored (migration 0002: applied to Neon `dev`, NOT to `production`). Receipt. Last-chance-first queue. Reply rate in the console. Stuck bookings reach the desk. Old addresses fully erased. `docs/discovery.md` and `ARCHITECTURE.md` written.
+**Done 27 Dec**
+- Judge-style test on the live hooks: 17 customers, 4 languages. 16 ended right in the TMS, no double bookings. The one miss (a rate-limit wait that was too short) is fixed and proven live.
+- Staff can book the agreed slot, prepaid switch or return from the console. Handing back asks the customer again.
+- Pincodes are masked however they are written. Public docs corrected.
 
-**Desk upgrade (25 Dec, live):** login limits, idle log-out, settings page, new pine-green look with the waiting customers first, resolve, notes, saved replies, CSV. Four reviews done.
+**Waiting on Oviya**
+1. Branch `claude/message-gaps-160163` (everyday wordings) is not merged. In a trial merge, rules only: odd 8 to 36 of 37, holdout 80 to 81, no set drops, one of its own tests fails ("yes I moved"). It adds new customer wording that needs an OK.
+2. Set cron-job.org to every 15 minutes, or Neon's free hours likely run out about 17 Jan.
+3. Set `RETENTION_DAYS=60` in Vercel, or old chats turn to "[ERASED]" from about 23 Jan.
+4. Hindi and Tamil speakers to read the replies.
+5. Try the voice call by speaking to it in Chrome.
 
-**Urgent for Oviya:** make the GitHub repo public (it gives 404). Set cron-job.org to every 15 minutes, or Neon's free hours likely run out about 17 Jan.
+**Not built:** GitHub Actions, Playwright tests, sending the chat link by WhatsApp or SMS. The webhook is not registered; polling finds everything.
 
-**Review bugs fixed (25 Dec, live):** test link sealed to its own chats, STOP during a slow booking or a crash, late "yes", 500 then 4xx, same delivery id under two keys, one bad item stopping the timer. Tests: `tests/test_reviews.py`.
-
-**Still open:** old chats turn to "[ERASED]" about 23 Jan (set `RETENTION_DAYS=60`). A dead TMS key is retried every round.
-
-**Handover (25 Dec, late):** migration 0003 is on Neon `dev`; commits up to 5d4c3a1 are live and the judges' link works.
-- Webhook not registered yet: Oviya runs `uv run --env-file .env python deploy/register_webhook.py` (needs `WEBHOOK_SECRET` from Vercel).
-- Timer to 15 minutes before 1 Jan, or Neon stops about 17 Jan (checked).
-- Both agent branches are joined into `main`: reply language, ruled-out times, screen polish. Also new: "later" asks when, "in 3 hours" counts from now, "the sun" is no longer Sunday. 374 tests pass. Pushed and tested live 25 Dec (up to 5d4c3a1).
-
-**Next, in order:**
-1. The AI beats rules only on every set that had room, and its code (5c963f4) is already on GitHub. Check `CF_*` are set in Vercel. On odd, 3 of 29 AI calls gave no answer (slowest 6.2s; the gap timeout is 6s).
-2. Address rules rewritten 25 Dec: corrections, number and street in two messages, more landmark wordings, full masking. Holdout addresses did not move (15/20), so those 5 have another cause. Finding it means reading them, which uses up holdout for addresses: Oviya's call.
-3. Voice call in Chrome. Playwright test. GitHub Actions.
-
-**Watch out:** the live site saves to Neon's `dev` branch, not `production`. It works, so it can stay until after the deadline. To switch: run `alembic upgrade head` on `production` first, then change `DATABASE_URL` in Vercel and redeploy.
-
-**Testing:** a STOP on our own TMS key silences every sandbox-made parcel on that key (they share one phone). This happened 25 Dec 14:05 UTC. Graders' keys are not affected. Run one tester at a time.
-
-**Waiting on Oviya:**
-1. Hindi and Tamil speakers to read the replies.
-2. 16 old commits carry a `Co-Authored-By` line, but the log says none should. Rewrite or leave?
+**Watch out:** the live site uses Neon's `dev` branch, not `production`. Leave it until after judging. To switch: `alembic upgrade head` on `production`, change `DATABASE_URL` in Vercel, redeploy.
+**Testing:** a STOP on our own TMS key silences every sandbox-made parcel on that key. Graders' keys are not affected.
