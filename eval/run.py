@@ -24,7 +24,8 @@ ROOT = Path(__file__).parent.parent
 SETS = {
     "samples": ROOT / "data/sample_conversations.jsonl",
     "rephrased": ROOT / "eval/rephrased.jsonl",
-    "holdout": ROOT / "eval/holdout.jsonl",
+    "holdout": ROOT / "eval/holdout.jsonl",  # read and tuned on since 27 Dec: not a fair test
+    "holdout2": ROOT / "eval/holdout2.jsonl",  # blind: never open its messages or its misses
     "odd": ROOT / "eval/odd.jsonl",  # hints instead of plain words: what the AI is for
     "fresh": ROOT / "eval/fresh.jsonl",  # written before any tuning; scored once, then never tuned on
     "address": ROOT / "eval/address.jsonl",  # address rules are tuned on this one

@@ -54,6 +54,8 @@ _OPT_OUT = words(
     r"^\W*(?:ஸ்டாப்|நிறுத்து\S*)\W*$", r"என் (?:நம்பர|எண்)\S* (?:\S+ ){0,4}?(?:நீக்க|எடுத்து|அழி)",
     r"(?:message|messages|msg|msgs|sms) pann?a (?:vendam|venam|vendaam|venaam|koodadhu)",
     r"(?:message|msg|sms) (?:anuppa ?(?:dh?i?nga|the|adheenga|atheenga|dheenga|venam|vendam)|pannadh?a?e?e?nga|venam|vendam)",
+    r"(?:discontinue|cease|halt) (?:all |any |the |your |these |sending |further )*(?:whats ?app|sms|messag\w*|msgs?|texts?|communications?|notifications?)(?: (?:communications?|messages?|msgs?))?",
+    r"(?:whats ?app|msgs?|messages?|sms)(?: (?:karna|krna|bhejna|karne|pe|par))* (?:chh?od|chh?or) (?:do|dijiye|dena|de)",
 )  # fmt: skip
 _ANYTHING = r"(?:any ?thing|any|messages?|(?:any(?: (?:more|other))? )?of (?:these|those|this)|(?:any )?(?:more )?(?:these|those|stuff|things))"
 _NOTHING_MORE = words(  # "don't send me anything again"; not "don't send it again"
@@ -100,6 +102,7 @@ _DISCOUNT = words(
     r"reduce (?:the )?(?:price|amount|rate|cost)", r"(?:lower|less|cheaper) (?:price|rate)", r"money back", r"paise? (?:wapas|vapas|return)\w*",
     "छूट", "डिस्काउंट", "रिफंड", "रिफ़ंड", "कैशबैक", r"मुफ्त\S*", r"फ्री(?! (?:हूं|हूंगा|हूंगी|रहूं|रहूंगा|रहूंगी|है|हैं))", r"(?:चार्ज|शुल्क|पैसे) (?:माफ|हटा|कम)\S*", r"(?:पैसे|दाम|कीमत|रेट) (?:कम|वापस) ?\S*", "मुआवजा",
     "தள்ளுபடி", "டிஸ்கவுண்ட்", "ரீஃபண்ட்", "ரீபண்ட்", "ரிஃபண்ட்", "கேஷ்பேக்", "இலவச", r"ஃப்ரீ(?!\S* (?:இருக்|இருப்))", r"சார்ஜ் இல்லாம", r"(?:விலை|பணம்)\S* (?:\S+ )?(?:குறை|திரும்ப|திருப்பி)", "சலுகை",
+    r"(?:रुपये|रुपए|रुपया|रु|पैसे|दाम) (?:\S+ )?(?:कम|माफ)\S*", r"कम कर (?:दो|दीजिए|दीजिये|दें|दे|दीजिएगा)", r"knock (?:off|down)", r"(?:கம்மி|குறை)\S* (?:\S+ )?பண்\S*", r"ரூபாய்\S* (?:\S+ )?(?:கம்மி|குறை)\S*",
 )  # fmt: skip
 _MSG = r"(?:message|msg|sms|link|otp|call|mail|reply|notification)"
 _DISPUTE = words(
@@ -125,6 +128,9 @@ _HUMAN = words(
     r"(?:किसी|इंसान|व्यक्ति|मैनेजर|एजेंट|अधिकारी|कस्टमर केयर)(?: \S+){0,3} (?:से )?बात \S+", r"मुझे (?:कॉल|फोन) (?:करो|करें|कीजिए|करिए|कर)\S*", r"(?:कस्टमर केयर|मैनेजर|इंसान)\S*",
     r"(?:மனித|மனுஷ|மேனேஜ|மேலாள|ஏஜென்|ஏஜெண்|அதிகாரி|யாராவது|யாரிடமாவது|யார்கிட்ட|கஸ்டமர் கேர|ஆள்|ஆளிட|ஆளோட|நபர)\S*(?: \S+){0,3} (?:பேச|பேசணும்|பேசனும்|இணை|கூப்பிட|கொடு)", r"எனக்கு (?:கால்|போன்) (?:பண்ணுங்க|செய்யுங்கள்|பண்ணு)\S*", r"(?:மேனேஜர்|மேலாளர்|கஸ்டமர் கேர்)",
     r"(?:manager|human|customer care|agent|manush\w+|manidh\w+|aal|yaar\w*|person|staff) ?(?:kitta\w*|kitte|ta|oda|kooda|idam) (?:\w+ )?pes\w*",
+    r"human (?:agent|person|being|staff|executive|representative)s?", r"(?:arrange|set up|organi[sz]e|schedule) (?:me )?(?:a |an )?(?:phone )?call(?: ?back)?",
+    r"bot se (?:nahi|nhi|nahin|nai) (?:ho\w*|baat)", r"(?:staff|banda|bande|aadmi|insaan|manager) (?:\w+ ){0,3}?(?:phone|call) (?:kare\w*|karo|karwa\w*|kijiye)",
+    r"(?:போன்|கால்) பண்ண (?:சொல்|சொல்லுங்க)\S*", r"நேர்ல பேச(?:ணும்|னும்)",
 )  # fmt: skip
 
 _ALREADY_PAID = words(  # a person has to check the payment
@@ -325,6 +331,7 @@ _CANT_PAY_ONLINE = words(
 _PREPAID = words(
     r"^\W*(?:(?:the|payment|yes|ok) )?(?:link|online|लिंक|லிங்க்)(?: (?:please|pls|plz|only|de do|bhejo))?\W*$",
     r"(?:tap|scan) and pay", r"pay(?:ing)?(?: \w+){0,2} (?:by|from|through|via|with|using|on) (?:an |the |my |your |some )?app", r"app (?:se|pe|par|me|mein) (?:\w+ )?(?:bhej|kar|de) ?(?:deta|deti|dunga|dungi|denge|raha|rahi|du)(?: \w+){0,2}", r"(?:paise|paisa|payment|amount|rupaye) (?:\w+ )?app (?:se|pe|par|me|mein)(?: \w+){0,3}", r"app (?:se|pe|par|me|mein) (?:paise|paisa|payment|pay|transfer)(?: \w+){0,3}",
+    r"(?:my |the )?(?:bank|banking) app\w*", r"(?:பேங்க்|வங்கி) ?ஆப்", r"बैंक (?:के )?ऐप",
     r"upi", r"g ?pay", r"google ?pay", r"phone ?pe", r"paytm", r"bhim", r"pre ?paid", r"net ?banking", r"qr(?: code)?", r"(?:debit|credit) card", r"(?:by|with|via|through|use my|use) card", r"card (?:se|payment|pe)", r"(?:pay|paid|payment|paying|paise)(?: \w+){0,3} online", r"online(?: \w+){0,3} (?:pay\w*|transfer|payment|paise|de|kar|bhej)\w*", r"(?:pay(?:ment|ing)?|paymnt) ?(?:link|url)", r"(?:send|share|give)(?: me)?(?: the| a)? link", r"link (?:bhej|bhejo|bhejdo|do|de|send|dena|share)\w*(?: do| dena| dijiye)?", r"(?:pay|payment) (?:now|abhi|right now|in advance)", r"abhi (?:hi )?(?:pay|payment)(?: \w+)?", r"i(?:'ll| will| can)? pay (?:it )?(?:now|online|digitally)",
     r"ऐप (?:से|पर|में) (?:पैसे|पैसा|पेमेंट|भुगतान|ट्रांसफर)(?: \S+){0,3}", r"(?:पैसे|पेमेंट|भुगतान) (?:\S+ )?ऐप (?:से|पर|में)(?: \S+){0,3}", r"(?:ஆப்|ஆப்ப்|ஆப்பு)(?:ல|பில்|ல்|புல)?(?![\u0b80-\u0bff]) (?:பணம் |காசு )?(?:அனுப்பிடுறே|அனுப்புறே|அனுப்பிட்றே|அனுப்புவே|கட்டுறே|கட்டிடுறே|பண்ணிடுறே|பண்றே)", r"app ?(?:la|le) (?:panam |kaasu )?(?:anuppr?i?\w*r[ae]n|anuppuv[ae]n|kattr?\w*r[ae]n|pann?i?\w*r[ae]n)",
     r"ऑनलाइन(?: \S+)?", "यूपीआई", "यू पी आई", "गूगल पे", "फोन पे", "फोनपे", "पेटीएम", "प्रीपेड", r"(?:लिंक|पेमेंट लिंक) (?:भेज|दे|दो)\S*(?: \S+)?", r"(?:पेमेंट|भुगतान) लिंक", "क्यूआर",
@@ -343,6 +350,7 @@ _ABUSE = words(
     r"pagal\w*", r"paagal\w*", r"bekaa?r\w*", r"bakwaa?s\w*", r"dimaa?gh? (?:mat|kharab|khana|kha)\w*(?: \w+)?", r"chor(?:o|on)?", r"kutt[aeoi]\w*", r"kamin[aeoi]\w*", r"gadh[aeo]\w*", r"ullu\w*", r"haraa?m\w*", r"saal[aeo]", r"nikamm[aeo]\w*", r"ghatiya", r"chutiy\w*", r"bh?en ?ch\w*", r"madar\w*", r"mc", r"bc", r"bhosd\w*", r"bewaku?oo?f\w*", r"bevkoof\w*", r"time (?:waste|kharab|barbad)(?: \w+)?", r"bhaa?d me(?:in)? jao", r"faltu", r"dhokebaaz\w*", r"besharam\w*", r"nala?a?yak\w*",
     r"परेशान (?:मत|ना|न) (?:करो|करें|कीजिए|करिए|करना)", r"बेकार\S*", r"पागल\S*", r"बकवास", r"गधे?\S*", r"कुत्ते?\S*", r"कमीने?\S*", r"निकम्मे?\S*", r"बेवकूफ\S*", r"चोर\S*", r"घटिया", r"हरामी?\S*", r"साले", r"उल्लू\S*", r"(?:दिमाग|समय|टाइम|वक्त) (?:मत|खराब|बर्बाद|ना)(?: \S+)?", r"भाड़ में जाओ", r"मूर्ख\S*", r"बेशर्म\S*", r"फालतू", r"धोखेबाज\S*",
     r"பயனற்ற", r"முட்டாள்", r"கேவல", r"மோசமான", r"படுமோச", r"வேஸ்ட்", r"திருட", r"நாய்", r"பைத்திய", r"லூசு", r"அறிவில்லாத", r"அறிவு (?:இல்ல|இருக்கா)", r"தொல்லை", r"வெட்கம்", r"நேரத்தை (?:வீணாக்|வீண்)", r"டைம் வேஸ்ட்", r"சனியன்", r"ஏமாற்று", r"மடையன்", r"தண்டம்", r"pareshan (?:mat|na) (?:karo|kro|kariye|kijiye|karna|kar)", r"thollai (?:pann?a|kudukka|kodukka)(?:dh|th|d|t)\w*", r"loosu", r"muttal\w*",
+    r"அறிவு ?கெட்ட\S*", r"ஒழுங்கா (?:\S+ )?(?:செய்ய|பண்ண) தெரியா\S*",
 )  # fmt: skip
 _OFF_TOPIC = words(
     r"cricket", r"(?:match|matches|score|ipl|football|world cup)(?: \w+)?", r"weather", r"mausam", r"jokes?", r"chutkul\w*", r"movies?", r"film\w*", r"songs?", r"gaana", r"news", r"recipes?", r"horoscope", r"rashifal", r"stock market", r"share price", r"bitcoin", r"prime minister", r"election\w*", r"capital of", r"who (?:won|is the|will win)", r"homework", r"essay", r"poem", r"girlfriend", r"(?:recommend|suggest)(?: \w+){0,5}", r"(?:best|good|accha|acha|achha|sasta)(?: \w+){0,2} (?:phone|mobile|laptop|restaurant|hotel|movie|film|tv|bike|car|biryani)(?: \w+)?", r"train ticket\w*", r"petrol",
@@ -894,7 +902,7 @@ _ONE_OF = re.compile(  # "tomorrow or Friday", "Friday to Saturday": any of them
     r"\s*(?:(?:morning|afternoon|evening|subah|dopahar|sha+m|ko|ke|the|on|in|is|at)\s+)*(?:or|ya|or else|and|aur|to|till|se|tak|also|bhi|both|/|-|&|या|और|से|அல்லது|illa|illana|இல்ல|இல்லனா)(?!\w)"
 )
 _REQUEST = words(
-    r"(?:re-?)?deliver\w*", r"send", r"bring", r"come(?! (?:home|back))", r"resend", r"re-?schedule\w*", r"make it", r"try", r"please", r"pls", r"plz", r"(?:is|works|will be|be) (?:\w+ )?(?:ok|okay|fine|best|better|good)", r"works", r"(?:any ?time|any slot)", r"slot",
+    r"(?:re-?)?deliver\w*", r"send", r"bring", r"come(?! (?:home|back))", r"resend", r"(?:re-?)?schedule\w*", r"make it", r"try", r"please", r"pls", r"plz", r"(?:is|works|will be|be) (?:\w+ )?(?:ok|okay|fine|best|better|good)", r"works", r"(?:any ?time|any slot)", r"slot",
     r"bhej\w*", r"bhijwa\w*", r"aa ?(?:jao|jana|jaiye|jaao|jaana)", r"aana", r"aao", r"aaiye", r"aaye", r"la(?:o| ?(?:do|dijiye|dena|na))", r"le ?aa\w*", r"kar ?(?:do|dena|dijiye)", r"theek", r"thik", r"chalega", r"rakh ?(?:do|lo)", r"milega", r"mil jayega", r"de ?(?:do|dena|jao|jana)",
     r"भेज\S*", r"आ(?:ना|ओ|इए|ए)", r"आ (?:जाओ|जाना|जाइए)", r"ला(?:ओ|ना)", r"कर (?:दो|देना|दीजिए)", r"दे (?:दो|देना|जाना|जाओ)", r"ठीक", r"चलेगा",
     r"(?:வாங்க|வாருங்க|வந்துடு|வரலாம்|வரவும்|அனுப்பு|அனுப்பி|கொண்டு|டெலிவரி|கொடு|குடு)", r"(?:vaanga|vaa?ng?a|vandhu\w*|varalaa?m|varavum|anupp\w*|kondu\w*|kudu\w*|kodu\w*|deliver\w*)",
@@ -905,6 +913,9 @@ _BUSY_THEN = words(  # said about a day: not the day they want
     r"(?:shaa?di|pariksha|imtihan|tankhwah|tankhwa|lautunga|lautungi|laut\w*|aaunga|aaungi|jaunga|jaungi|jata|jati|jana|sota|soti|nikal\w*|bola|bahar|gaon|chutti|kaam|puja|pooja|rehta|rehti|hota|hoti)", r"(?:शादी|परीक्षा|एग्जाम|सैलरी|तनख्वाह|लौट\S*|आऊंगा|आऊंगी|जाऊंगा|जाऊंगी|जाता|जाती|जाना|सोता|सोती|निकल\S*|बाहर|गांव|छुट्टी|काम|पूजा|ऑफिस|मीटिंग)",
     r"(?:கஷ்ட|வேலை|ஊருக்கு|போறே|போகிறே|வருவே|திரும்பி|கல்யாண|பரீட்சை|எக்ஸாம்|மீட்டிங்|சம்பள|விசேஷ|தூங்கு)", r"(?:kashtam\w*|velai|vela|ooru?k+u|oorla|poren|pogiren|varuven|reach|thirumbi|kalya?nam|exam|meeting|sambalam|visesham|thoonguv\w*)",
 )  # fmt: skip
+_UNTIL = words(  # "in hospital till tomorrow": when they are away, not the day they want
+    r"(?:till|until|til|up ?to)", r"tak", r"तक", r"வரை", r"varai\w*"
+)
 _PARTS = re.compile(
     r"[,.;:!?\u0964\n]+|(?<!\S)(?:so|then|but|and|because|to(?=h)|toh|isliye|phir|aur|lekin|magar|par(?= )|तो|इसलिए|और|लेकिन|फिर|मगर|ஆனா|அதனால|அதனால்|adhanala)(?!\S)"
 )
@@ -964,7 +975,8 @@ def _wanted_part(t: str, today: date) -> tuple[str, bool, bool]:
             return " , ".join(kept), False, False
     parts = [p for p in _PARTS.split(t) if p and p.strip()]
     timed = [p for p in parts if _values(p, today, True) or _values(p, today, False)]
-    asks = [p for p in timed if not _BUSY_THEN.search(p)]
+    away = [p for p in timed if _UNTIL.search(p) and not _REQUEST.search(p)]
+    asks = [p for p in timed if not _BUSY_THEN.search(p) and p not in away]
     both = " , ".join(asks)  # "you said Friday. Friday evening, come": the same day twice
     if asks and all(len(_values(both, today, d)) == 1 for d in (True, False)):
         return both, False, False
@@ -994,6 +1006,15 @@ def _wanted_part(t: str, today: date) -> tuple[str, bool, bool]:
 def two_times(text: str, today: date) -> tuple[bool, bool]:
     """Two different days, or two times of day, and nothing says which one they want."""
     return _wanted_part(_IN_HOURS.sub(" ", _current(text)), today)[1:]
+
+
+def named(text: str, today: date) -> tuple[list[int], list[Slot]]:
+    """Every day and time of day in the message. The AI may choose between them, not add one."""
+    t = _IN_HOURS.sub(" ", _current(text))
+    days = _values(t, today, True)
+    if meaning.NEXT_ONE.search(t):  # "the day after that"
+        days += [d + 1 for d in days]
+    return days, _values(t, today, False)
 
 
 def _day_after_that(t: str, today: date) -> tuple[int, Slot | None] | None:

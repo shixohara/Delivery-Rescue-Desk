@@ -54,6 +54,7 @@ _SMALL_WORDS = words(  # Hindi, Hinglish and Tamil ways to say "just so"
     r"(?:yahi|yehi|wahi|vahi|ye|yeh|usi|isi|aisa|aise)(?: (?:hi|to|wala|wali|par|pe|din|time))*(?: (?:rakho|rakhna|rakhiye|likhna|daal(?: do)?|final))?", r"tab", r"us (?:time|din)", r"sahi (?:samjh\w+|pakd\w*)", r"(?:sahi|theek|thik) (?:ho gaya|likh diya|kar diya)", r"mast", r"badhiya", r"perfect", r"same", r"1 number", r"jod (?:do|dijiye)", r"mangwana hai", r"yahin", r"(?:fix|pakka|final) kar do", r"bhejna", r"share kar do", r"isme",
     r"(?:यही|वही|इसी|उसी|ऐसा|यह|तब)(?: (?:ही|तो|पर|वाला|समय|दिन))*(?: (?:रखिए|रखो|रखना|फाइनल|डाल दीजिए))?", r"बढ़िया", r"परफेक्ट", r"सही (?:पकड़ा|पकड़े|समझा|समझे|हो गया)", r"ठीक (?:कर दिया|हो गया)", r"दर्ज कर (?:लीजिए|लो|दीजिए)", r"जोड़ (?:दीजिए|दो)", r"मंगवाना है", r"भेजिएगा", r"भिजवा (?:दीजिए|दो)", r"समय",
     r"(?:இதான்|அதான்|இதுவே|அதுவே|அதே|இதே|இதுக்கே|அங்கேயே|அங்க|அப்போ)", r"மிகவும்", r"(?:மாத்தி|போட்டு|குறிச்சு|பண்ணி)க்கோ", r"கொள்ளுங்கள்", r"சொன்னது", r"சொன்னீங்க", r"கரெக்டு", r"விவர", r"டீடெயில்", r"பர்ஃபெக்ட்", r"சூப்பர்", r"நேரம்", r"வரச் சொல்லுங்க", r"(?:பா|ஐயா)(?![\u0b80-\u0bff])", r"re", r"(?:attempt|arrange|again|redelivery)", r"सुरक्षित", r"(?:isi|iss?|mere|same) (?:number|whatsapp) (?:pe|par)", r"ஆன்லைனே",
+    r"(?:adhu|athu|idhu|ithu|adhe|athe)(?:ve)? ?(?:dh?aa?n|thaa?n)", r"(?:அது|இது) ?தான்", r"वहीं(?: (?:पर|पे|ही))*",
     r"(?:potu|pottu|note pann?i|pann?i)konga", r"sariyana", r"inime", r"andha(?: time)?", r"appo", r"ae",
 )  # fmt: skip
 _NOBODY_DID = words(
@@ -107,6 +108,7 @@ _A_PART = words(
     _PART, r"near", r"opp(?:osite)?", r"behind", r"beside", r"next to", r"floor", r"street", r"road", r"should", r"must", r"actually", r"instead", r"add\w*", r"remove", r"paas", r"saamne", r"samne", r"manzil", r"फ्लोर", r"मंजिल", r"पास", r"सामने", r"पिनकोड", r"लैंडमार्क", r"மாடி", r"அருகில்", r"பக்கத்", r"பின்கோடு", r"லேண்ட்மார்க்", r"side", r"left",
 )  # fmt: skip
 _PLACE = words(
+    r"(?:office|naya|naye|new) wal[aie] hi", r"(?:ऑफिस|नए|नया) वाल[ाेी] ही",
     r"(?:that(?:'s| is)|this is|it'?s)? ?where (?:i|we) (?:live|stay|am|are)(?: now| staying| living)*", r"(?:he|they|the (?:boy|guy|courier|delivery boy)) (?:can|will) find (?:it|me|us|the (?:house|place))(?: now| easily)*", r"easy to find", r"(?:aa?ra?a?m se |aa?saa?ni se )?mil ja(?:y|e|ye)ga", r"(?:that|this)(?:'s| is) (?:me|our (?:building|new place)|the (?:building|place|house))", r"(?:ye |yeh )?(?:mera |hamara )?(?:naya |nayi )?(?:ghar|pata|address)(?: (?:yahi|yehi))?(?: hai)?", r"(?:isko |ise |isse )?(?:save|update) (?:karo|kar do|kar dijiye|karna)",
     r"(?:इसे |इसको )?सेव कर (?:दो|दीजिए|लो)", r"(?:आसानी से )?मिल जाएगा", r"கண்டுபிடிச்சி", r"(?:rendum|moonum)", r"idhe", r"sariya", r"(?:both|all three|all of (?:it|them)|teeno|dono)(?: (?:are|is))?",
     rf"(?:the |my |new |full )*{_PART}(?:(?: and|,| aur)? (?:the )?{_PART})*(?: {_IS})*(?: {_OK})?{_END}",
@@ -132,7 +134,7 @@ _THERE = words(
 _TAKE_BACK = words(
     r"laut[ae](?: ?(?:do|dena|dijiye|dein))?", r"(?:wapas|vapas|return)(?: (?:hi|bhi))?(?: (?:mangwa|karwa|kar|bhej|bhijwa|le|la|karna|bhejna))*(?: ?(?:lo|do|dijiye|lijiye|jao|jaiye|dena|hai))*", r"(?:le (?:jaiye|jao|lo|lijiye))", r"hata (?:do|dijiye)", r"cancel (?:hi )?(?:kar do|kar dijiye|karo)", r"mat bhej\w*", r"rehne do", r"(?:koi )?(?:zaroorat|zarurat|jarurat) (?:nahi|nahin|nhi)(?: hai)?", r"(?:mujhe |hume )?(?:nahi|nhi) (?:lena|chahiye)(?: (?:hai|mujhe))?", r"cancel pann?i?d?unga",
     r"लौटा (?:दो|दीजिए|देना)", r"(?:वापस|वापिस|रिटर्न)(?: (?:मंगवा|भिजवा|कर|भेज|ले))*(?: (?:लो|दो|दीजिए|लीजिए|जाओ|जाइए))?", r"रहने (?:दो|दीजिए)", r"मत (?:भेजो|भेजिए|भेजना)", r"(?:कैंसल|कैंसिल|रद्द) (?:ही )?कर (?:दो|दीजिए)", r"हटा (?:दो|दीजिए)", r"(?:अब )?(?:कोई )?(?:जरूरत|आवश्यकता) नहीं(?: है)?", r"(?:मुझे )?नहीं (?:चाहिए|लेना)(?: मुझे)?",
-    r"(?:திருப்பி |திரும்ப |ரிட்டர்ன் )?(?:எடுத்துட்டு போங்க|எடுத்துக்கோ|அனுப்பிட|அனுப்பி விடு)", r"தேவை ?(?:யில்ல|இல்ல)", r"(?:எங்களுக்கு |எனக்கு )?(?:அனுப்ப )?(?:வேண்டாம்|வேணாம்)", r"(?:கேன்சல்|ரத்து) (?:பண்ணி|பண்ணு|செய்)", r"எடுத்து(?:ட்டு|க்கிட்டு)? (?:போயிடு|போயிரு|போங்க)", r"(?:thiruppi |return )?eduthu\w*(?: po(?:yi|i)?(?:du|ru)?nga)?", r"theva?i ?(?:illa|ille|illai)",
+    r"(?:திருப்பி |திரும்ப |ரிட்டர்ன் )எடு(?:ங்க|த்துக்கோங்க)", r"(?:திருப்பி |திரும்ப |ரிட்டர்ன் )?(?:எடுத்துட்டு போங்க|எடுத்துக்கோ|அனுப்பிட|அனுப்பி விடு)", r"தேவை ?(?:யில்ல|இல்ல)", r"(?:எங்களுக்கு |எனக்கு )?(?:அனுப்ப )?(?:வேண்டாம்|வேணாம்)", r"(?:கேன்சல்|ரத்து) (?:பண்ணி|பண்ணு|செய்)", r"எடுத்து(?:ட்டு|க்கிட்டு)? (?:போயிடு|போயிரு|போங்க)", r"(?:thiruppi |return )?eduthu\w*(?: po(?:yi|i)?(?:du|ru)?nga)?", r"theva?i ?(?:illa|ille|illai)",
 )  # fmt: skip
 _EASIER = words(
     r"(?:i |we )?prefer (?:to pay )?online", r"(?:that|this|it|online)(?:'s| is) (?:much )?(?:easier|better|more convenient|convenient|simpler)(?: for me)?", r"(?:much )?(?:easier|better|simpler)", r"will pay(?: (?:it|online|now|by upi))*", r"(?:i |we )?(?:need|want) (?:the |a )?(?:payment )?link", r"link (?:would be (?:great|good)|chahiye|venum)", r"लिंक चाहिए", r"லிங்க் (?:வேணும்|வேண்டும்)", r"வசதி",
@@ -154,7 +156,7 @@ _ALL_FINE = re.compile(
 )  # fmt: skip
 _SAYS_YES = re.compile(  # short answers that can only mean yes here
     r"\W*(?:(?:it|that) is|indeed|yes indeed|verified|checked|confirming|(?:i|we) confirm(?: it)?|roger|aye|yahi hai|yehi hai|(?:main )?confirm kart[ai] (?:hu|hoon|hun)|यही है|(?:मैं )?कन्फर्म करत[ाी] हूं|உறுதி செய்கிறேன்"
-    r"|(?:that'?s |that is )?accurate|சரியா சொன்னீங்க|no changes?(?: (?:needed|required))?|nothing to change|koi change nahi(?: hai)?|sariya (?:iruku|irukku))\W*"
+    r"|(?:that'?s |that is )?accurate|that(?:'?s| is) the one|(?:cool|great)(?:\W+(?:thanks?|thank you|thx))?|சரியா சொன்னீங்க|no changes?(?: (?:needed|required))?|nothing to change|koi change nahi(?: hai)?|sariya (?:iruku|irukku))\W*"
 )
 _SAVE_IT = re.compile(
     r"\W*(?:(?:please|pls|ok|ji|now|go ahead and)\s+)*(?:(?:save|update)(?:\s+(?:it|this|that|the address|this address|the new address))?|(?:isko |ise )?(?:save|update) (?:kar ?do|karo|kar dijiye|kardo|kar lo|kar lijiye|pann?unga|pann?idunga)"

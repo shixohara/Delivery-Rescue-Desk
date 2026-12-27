@@ -139,7 +139,7 @@ _LEAD_IN = re.compile(
     r"|(?:it\s+is|it's|its|this\s+is|(?:my\s+)?(?:(?:correct|new|full|right|actual|complete|sahi|naya|pura|poora|mera)\s+)*"
     r"(?:address|addr|adress|pata)\s+(?:(?:is|hai|ye|yeh|likho|likh\s+lo|note\s+kar\w*)\s+)*"
     r"|(?:मेरा\s+|सही\s+|नया\s+|पूरा\s+)*पता\s+(?:(?:है|यह|ये)\s+)*|(?:சரியான\s+|புதிய\s+|என்\s+|முழு\s+)*முகவரி\s+"
-    r"|(?:yes|no|ok|okay|sorry|haan|haa|ji|hi|hello|please|pls|actually|new|correct|sahi|deliver\s+(?:it\s+)?to|send\s+(?:it\s+)?to|change\s+(?:it\s+)?to|update\s+(?:it\s+)?to)\b[\s,:-]*))",
+    r"|(?:yes|no(?!\.?\s*\d)|ok|okay|sorry|haan|haa|ji|hi|hello|please|pls|actually|new|correct|sahi|deliver\s+(?:it\s+)?to|send\s+(?:it\s+)?to|change\s+(?:it\s+)?to|update\s+(?:it\s+)?to)\b[\s,:-]*))",
     re.IGNORECASE,
 )
 _CLOCK = re.compile(
@@ -157,6 +157,15 @@ _SMALL_TALK = re.compile(
     rf"(?={_NUMBER_WORD}[\s:#.-]*(?:is\s+|hai\s+)?[a-z]?-?\d|[a-z]?-?\d|#)",
     re.IGNORECASE,
 )
+# "That's the old address, now we stay at House 2-B, ... me rehte hai": only the new place counts.
+_NOW_AT = re.compile(
+    rf"^[^\d]*\b(?:hum|ham|we|ab|now)\s+(?:(?:live|stay|are|at|in|on)\s+)*(?={_NUMBER_WORD}[\s:#.-]*[a-z]?-?\d)",
+    re.IGNORECASE,
+)
+_LIVES_THERE = re.compile(
+    r"\s+(?:me|mein|pe|par)\s+(?:reh?t[aei]|shift\s+ho\s+gay[aei])(?:\s+(?:hai|hain|hu|hoon|hun))?\W*$",
+    re.IGNORECASE,
+)
 _NUMBER_IS = re.compile(rf"^({_NUMBER_WORD})\s+(?:is|hai|है)\s+(?=[a-z]?-?\d)", re.IGNORECASE)
 _IS_AFTER = re.compile(r"(?<=\d)\s+(?:hai|है)(?=\s*,)", re.IGNORECASE)
 _PHONE = re.compile(  # with the words around it: "my number is 98...", "call me on 98..."
@@ -169,7 +178,7 @@ _PHONE = re.compile(  # with the words around it: "my number is 98...", "call me
 _BEFORE_MARK = re.compile(r"^(?:[^\d]*:|[^\d,]*\s[-\u2013]\s)\s*(?=.*\d)")
 _TRAILER = re.compile(
     r"(?:[\s,.]+|^)(?:hai|h|he|please|pls|plz|thanks?|thank\s+you|ok|है|ஆகும்|dhanyavaad|bhej\s*do|bhej\s*dena|pe\s+bhejo"
-    r"|par\s+bhejo|and|aur|ji|bhai|bhaiya|sir|madam)[\s,.]*$",
+    r"|par\s+bhejo|(?:k?ku\s+)?(?:anupp?[iu]\w*|deliver\s+pann?u\w*)|க்கு\s+அனுப்பு[\u0b80-\u0bff]*|and|aur|ji|bhai|bhaiya|sir|madam)[\s,.]*$",
     re.IGNORECASE,
 )
 _COMPLAINT = words(
@@ -405,6 +414,7 @@ def _take_landmark(text: str) -> tuple[str, str | None]:
         )
         if after := _LANDMARK_AFTER.match(value + " "):
             value = after[1]
+        value = re.split(r"[\s(]+(?:and\s+)?not\s", value)[0]  # "Axis Bank not HDFC Bank"
         return _cut(text, m), _tidy(value) or None
     if m := _LANDMARK_AFTER_MIXED.search(text):
         value = _LEAD_IN.sub("", re.split(r"[.:]\s", m[1])[-1].strip())
@@ -434,6 +444,7 @@ def _take_line(text: str) -> str | None:
         sentence = _BEFORE_MARK.sub("", sentence)
         while (shorter := _LEAD_IN.sub("", sentence.strip(_EDGE), count=1)) != sentence:
             sentence = shorter
+        sentence = _LIVES_THERE.sub("", _NOW_AT.sub("", sentence))
         sentence = _NUMBER_IS.sub(r"\1 ", _SMALL_TALK.sub("", sentence))
         sentence = sentence.strip(_EDGE)
         if re.search(r"\d", sentence) or (kept and _STREET.search(sentence)):

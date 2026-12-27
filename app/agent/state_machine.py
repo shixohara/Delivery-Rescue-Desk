@@ -21,7 +21,7 @@ from app.agent.validate import MAX_DAYS_AHEAD, SLOT_ENDS, check_day
 from app.domain import SHIPMENT_ACTIONS, Intent, Lang
 
 OFF_TOPIC_TRIES = 3
-UNCLEAR_TRIES = 2
+UNCLEAR_TRIES = 1  # ask once more; still confusing, a person decides
 ADDRESS_FIELDS = ("line1", "landmark", "pincode")
 
 
@@ -104,7 +104,7 @@ def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step
         and not intent.request
     )
     if not asked_again:
-        return s
+        return _stuck(s, state, intent)
     s.state["unclear"] = state["unclear"] + 1
     if s.state["unclear"] > UNCLEAR_TRIES:
         s.say = []
@@ -112,6 +112,28 @@ def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step
     # Keep the reason if they asked again for a day we can't do ("No Sundays").
     why = [x for x in s.say if x[0].startswith("bad_")] or [("not_a_clear_yes", {})]
     s.say = [*why, (s.state["pending"]["template"], s.state["pending"]["payload"])]
+    return s
+
+
+def _stuck(s: Step, before: dict, intent: Intent) -> Step:
+    """Two answers in a row that told us nothing new: a person takes over, so we never guess."""
+    told = ("off_topic", "discount", "thanks", "request")  # these have their own reply
+    vague = intent.action not in told and not (intent.action == "question" and intent.about)
+    now = s.state
+    same = all(now[k] == before[k] for k in ("stage", "draft", "pending"))
+    if (
+        now["stage"] not in ("open", "confirming")
+        or s.book
+        or s.opt_out
+        or intent.action == "unclear"
+    ):
+        return s
+    if not (vague and same):
+        return s
+    now["unclear"] = before["unclear"] + 1
+    if now["unclear"] > UNCLEAR_TRIES:
+        s.say = []
+        return _to_desk(s, "the chat is confusing: no new answer after we asked again")
     return s
 
 

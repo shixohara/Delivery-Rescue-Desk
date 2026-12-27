@@ -166,11 +166,10 @@ def test_a_clear_change_still_changes_the_slot(talk):
 
 
 @pytest.mark.parametrize("text", ["not sure", "thanks", "hmm", "good morning", "blah blah"])
-def test_asked_twice_then_a_person_takes_it(talk, text):
+def test_asked_once_more_then_a_person_takes_it(talk, text):
     talk.start(SLOT)
-    for _ in range(2):
-        talk.say(text)
-        assert talk.status == "active"
+    talk.say(text)
+    assert talk.status == "active"
     talk.say(text)
     assert (talk.status, talk.booked) == ("desk", [])
 

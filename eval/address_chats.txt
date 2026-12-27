@@ -254,25 +254,25 @@ near bus stand
 
 > no 8, gandhi theru, pillaiyar kovil pakkathula, 600028
 > aama
-= 8, gandhi theru | pillaiyar kovil | 600028
+= no 8, gandhi theru | pillaiyar kovil | 600028
 
 > pillaiyar kovil kitta
 > no 8 gandhi theru
 > 600028
 > aama correct
-= 8 gandhi theru | pillaiyar kovil | 600028
+= no 8 gandhi theru | pillaiyar kovil | 600028
 
 > no 8, gandhi theru, pillaiyar kovil pakkathula, 600028
 > illa, no 18
 > aama
-= 18, gandhi theru | pillaiyar kovil | 600028
+= no 18, gandhi theru | pillaiyar kovil | 600028
 
 > no 8, gandhi theru, pillaiyar kovil pakkathula, 600028
 > endha address ku varum?
 > aama
-= 8, gandhi theru | pillaiyar kovil | 600028
+= no 8, gandhi theru | pillaiyar kovil | 600028
 
 > no 8, gandhi theru, pillaiyar kovil pakkathula
 > aaru zero zero zero rendu ettu
 > aama
-= 8, gandhi theru | pillaiyar kovil | 600028
+= no 8, gandhi theru | pillaiyar kovil | 600028

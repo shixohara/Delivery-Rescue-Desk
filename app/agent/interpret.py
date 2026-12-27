@@ -98,7 +98,11 @@ def read(
     if intent.two_times:  # the rules must not pick one; unsure or down: we ask
         answer = _ask_ai(masked, today, last_question, conversation_id)
         if answer and answer.action == "reattempt" and answer.day_offset is not None:
-            return answer
+            days, slots = rules.named(text, today)
+            wrong_day = intent.not_day and answer.day_offset not in days
+            wrong_slot = intent.not_slot and answer.slot and answer.slot not in slots
+            if not (wrong_day or wrong_slot):  # it miscounted: ask, never book its number
+                return answer
         return intent
     if intent.no_cash and rules.no_cash_and_more(text):  # "no cash, my salary comes on Monday"
         answer = _ask_ai(masked, today, last_question, conversation_id, GAP_TIMEOUT_S)
