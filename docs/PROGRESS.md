@@ -1,7 +1,7 @@
 # Progress (27 Dec 2026)
 
 **Deadline:** Sun 27 Dec, 11:59 PM IST. The live link must stay up to 31 Jan.
-**Status:** live at https://delivery-rescue-desk.vercel.app. Repo is public. 3,391 tests pass. Last deploy: 27 Dec, commit f152b21.
+**Status:** live at https://delivery-rescue-desk.vercel.app. Repo is public. 3,396 tests pass. Last deploy: 27 Dec, with demo access.
 
 **Done 27 Dec**
 - Judge-style test on the live hooks: 17 customers, 4 languages. 16 ended right in the TMS, no double bookings. The one miss (a rate-limit wait that was too short) is fixed and proven live.

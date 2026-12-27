@@ -65,6 +65,13 @@ The desk queue puts the last chance first: most failed attempts, then most cash,
 - **Open customer page** appears only while the test hooks are on, because whoever opens it can write as the customer. On a real site it stays hidden.
 - Handing back makes the agent ask the customer again, unless a booking exists.
 
+## Getting into the console
+
+- **Staff** log in with a name and the desk password. A login is a random token in a cookie; the database keeps only its keyed hash. It ends on log-out, when idle, after 12 hours, or when the password changes.
+- **Demo access** opens the console without a password, for judges. Each visitor becomes "Demo user" plus a number, because the one-person-per-chat rule tells people apart by name. They can do everything staff can.
+- It is on only while the test hooks are on, or if `DEMO_ACCESS=true`. `DEMO_ACCESS=false` removes it. It must be off for real customers.
+- A lock after too many wrong passwords is built and tested, but switched off for now (`LOCK_ON` in `app/web/sessions.py`).
+
 ## Rate limit
 
 The TMS allows 30 calls a minute per key. We stop at 25, and settings cannot raise it above 29. The count is kept in the database, so it holds across several copies of the app. Each key has its own limit. Polling leaves 8 places free for bookings and other live calls. After a 429, every call on that key waits. A booking waits out a full minute before it gives up.
@@ -126,6 +133,7 @@ Vercel sleeps between visits, so it cannot run its own timer. Instead, cron-job.
 - Masking uses patterns and known values, so an unusual address could slip through.
 - Opt-outs belong to one TMS key. They depend on `SESSION_SECRET`: changing it would stop old opt-outs from matching.
 - TMS keys are stored unencrypted in the database.
+- While demo access is on, anyone with the link can act as staff. The site holds test data only.
 - On graders' test keys, STOP applies to one parcel, because the sandbox gives every test parcel the same phone number. For pilot customers it covers all their parcels.
 
 ## What would change at scale
@@ -134,4 +142,5 @@ Vercel sleeps between visits, so it cannot run its own timer. Instead, cron-job.
 - Move polling and bookings to an always-on worker with a real queue.
 - Add a messaging channel with delivery receipts.
 - Use a separate, permanent secret for opt-outs, and encrypt stored keys and addresses.
+- Turn demo access off and the login lock on.
 - Add staff accounts, and alerts for a stopped timer or stuck bookings.

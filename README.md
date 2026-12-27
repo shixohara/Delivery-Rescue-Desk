@@ -127,6 +127,7 @@ Of the 20 misses in that first run, none booked the wrong kind of action. In 14 
 | Console: resolve by hand, private notes, saved replies, waiting time, date filter, CSV download | Built and tested |
 | Console: staff book the agreed slot, prepaid switch or return for the customer, through the same once-only ledger | Built, tested, and checked on the real sandbox |
 | Desk login: idle log-out, show password, settings page | Built and tested |
+| Demo access: judges open the console without a password | Built, tested, and checked on the live site |
 | Desk login: limited tries with a lock | Built and tested, but switched off for now (`LOCK_ON` in `app/web/sessions.py`) |
 | Graders' test hooks | Built, with a contract test |
 | Reminders and hand-over to the desk | Built and tested |
