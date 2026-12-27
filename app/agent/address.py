@@ -86,6 +86,16 @@ _LANDMARK_WRONG = re.compile(
     re.IGNORECASE,
 )
 _PIN_WRONG = re.compile(rf"{_PIN_WORD}[\s:]*(?:(?:is|hai|है)\s+)?{_WRONG}(?!\w)", re.IGNORECASE)
+_LANDMARK_THERE_IS = re.compile(  # "पास में X है", "paas me X hai", "பக்கத்துல X இருக்கு"
+    r"(?:^|(?<=[\s,.;\u0964]))(?:(?:(?:पास|बगल|सामने|पीछे)(?:\s+(?:में|ही))?\s+([^,.;\n\u0964]+?)\s+(?:है|हैं))"
+    r"|(?:(?:paas|bagal|saamne|samne|peeche)(?:\s+(?:me|mein|hi))?\s+([^,.;\n\u0964]+?)\s+(?:hai|h))"
+    r"|(?:(?:பக்கத்துல|பக்கத்தில்|எதிர்ல|எதிரில்|பின்னாடி|கிட்ட)\s+([^,.;\n]+?)\s+(?:இருக்கு|இருக்கிறது|உள்ளது)))\s*(?=$|[,.;\n\u0964])",
+    re.IGNORECASE,
+)
+_LANDMARK_THEN_IT = re.compile(  # "come till the Shell pump, behind it there is our lane"
+    r"(?:come|reach|go|till|until|up\s+to)\s+(?:(?:till|until|to|up\s+to|the|a)\s+)*([^,.;\n]+?)\s*[,.;]?\s*(?:and\s+)?(?:just\s+|right\s+)?(?:behind|near|beside|opposite|next\s+to)\s+(?:it|that)\b[^,.;\n]*",
+    re.IGNORECASE,
+)
 _LANDMARK_NEXT_DOOR = re.compile(  # there's an X next door
     r"(?:^|(?<=[,.;\n]))\s*(?:there(?:'?s|\s+is)\s+)(?:an?\s+|the\s+)?([^,.;\n]+?)\s+(?:is\s+)?"
     + _JUST
@@ -159,7 +169,14 @@ _SMALL_TALK = re.compile(
 )
 # "That's the old address, now we stay at House 2-B, ... me rehte hai": only the new place counts.
 _NOW_AT = re.compile(
-    rf"^[^\d]*\b(?:hum|ham|we|ab|now)\s+(?:(?:live|stay|are|at|in|on)\s+)*(?={_NUMBER_WORD}[\s:#.-]*[a-z]?-?\d)",
+    rf"^[^\d]*\b(?:hum|ham|we|ab|now|it\s+should\s+be)\s+(?:(?:live|stay|are|at|in|on)\s+)*(?={_NUMBER_WORD}[\s:#.-]*[a-z]?-?\d)",
+    re.IGNORECASE,
+)
+_NOW_AT_HI = re.compile(  # "अब हम रहते हैं घर नं 45"
+    rf"^[^\d]*?(?<!\S)(?:अब|हम|मैं)\s+(?:(?:हम|मैं|यहां|यहाँ|रहत[ेीा]|हैं|हूं|हूँ)\s+)*(?={_NUMBER_WORD}[\s:#.-]*\d)"
+)
+_NOTE_IT = re.compile(
+    r"^(?:(?:लिख\s+(?:लो|लीजिए|लें)|लिखिए|लिखो|नोट\s+(?:करो|कर\s+लो|कीजिए)|likh\s+(?:lo|lijiye)|likho|likhiye|note\s+kar\s*(?:o|lo))(?!\S)[\s,:-]*)+",
     re.IGNORECASE,
 )
 _LIVES_THERE = re.compile(
@@ -175,14 +192,14 @@ _PHONE = re.compile(  # with the words around it: "my number is 98...", "call me
     re.IGNORECASE,
 )
 # "Aap likh lo: 78/2, ..." or "note this - 78/2, ...": everything before the mark is chatter.
-_BEFORE_MARK = re.compile(r"^(?:[^\d]*:|[^\d,]*\s[-\u2013]\s)\s*(?=.*\d)")
+_BEFORE_MARK = re.compile(r"^(?:[^\d]*:|[^\d,]*\s[-\u2013\u2014]\s)\s*(?=.*\d)")
 _TRAILER = re.compile(
     r"(?:[\s,.]+|^)(?:hai|h|he|please|pls|plz|thanks?|thank\s+you|ok|है|ஆகும்|dhanyavaad|bhej\s*do|bhej\s*dena|pe\s+bhejo"
     r"|par\s+bhejo|(?:k?ku\s+)?(?:anupp?[iu]\w*|deliver\s+pann?u\w*)|க்கு\s+அனுப்பு[\u0b80-\u0bff]*|and|aur|ji|bhai|bhaiya|sir|madam)[\s,.]*$",
     re.IGNORECASE,
 )
 _COMPLAINT = words(
-    "address", "adress", "addres", "addr", "pata", "pin ?code", "house (?:no|number)", "land ?mark", "nishani", "लैंडमार्क", "निशानी", "லேண்ட்மார்க்", "அடையாளம்",
+    r"kisi se (?:bhi )?pu?o?ch+h? ?(?:lo|lena|lijiye)", "address", "adress", "addres", "addr", "pata", "pin ?code", "house (?:no|number)", "land ?mark", "nishani", "लैंडमार्क", "निशानी", "லேண்ட்மார்க்", "அடையாளம்",
     "ghar ka number", "पता", "पिनकोड", "पिन कोड", "मकान नंबर", "घर का नंबर", "முகவரி", "அட்ரஸ்", "பின்கோடு", "வீட்டு எண்",
     r"(?:i|we|have|hv) (?:have |hv )?(?:moved|shifted)", r"moved (?:house|home|out)", r"(?:new|naya|naye) (?:house|home|ghar|flat)", r"ghar (?:shift|badal)\w*",
     r"(?:मकान|घर) (?:बदल|शिफ्ट)\S*", r"नया (?:मकान|घर)", r"வீடு மாறி", r"வீடு மாத்தி", r"புது வீடு",
@@ -406,16 +423,21 @@ def _is_chatter(tail: str, have_landmark: bool) -> bool:
 def _take_landmark(text: str) -> tuple[str, str | None]:
     text = _LANDMARK_WRONG.sub(r"\1: ", text)
     if m := _LANDMARK_LABEL.search(text):
+        value = _NOTE_IT.sub("", m[1].strip())
         value = re.sub(
             r"^(?:near|opp(?:osite)?\.?|behind)\s+",
             "",
-            m[1].strip(),
+            value,
             flags=re.IGNORECASE,
         )
         if after := _LANDMARK_AFTER.match(value + " "):
             value = after[1]
         value = re.split(r"[\s(]+(?:and\s+)?not\s", value)[0]  # "Axis Bank not HDFC Bank"
         return _cut(text, m), _tidy(value) or None
+    if m := _LANDMARK_THERE_IS.search(text):
+        return _cut(text, m), _tidy(next(g for g in m.groups() if g)) or None
+    if m := _LANDMARK_THEN_IT.search(text):
+        return _cut(text, m), _tidy(m[1]) or None
     if m := _LANDMARK_AFTER_MIXED.search(text):
         value = _LEAD_IN.sub("", re.split(r"[.:]\s", m[1])[-1].strip())
         start = m.start(1) + m[1].rfind(value) if value else m.start(1)
@@ -444,11 +466,14 @@ def _take_line(text: str) -> str | None:
         sentence = _BEFORE_MARK.sub("", sentence)
         while (shorter := _LEAD_IN.sub("", sentence.strip(_EDGE), count=1)) != sentence:
             sentence = shorter
-        sentence = _LIVES_THERE.sub("", _NOW_AT.sub("", sentence))
+        sentence = _NOTE_IT.sub("", _NOW_AT_HI.sub("", _NOW_AT.sub("", sentence)))
+        sentence = _LIVES_THERE.sub("", sentence)
         sentence = _NUMBER_IS.sub(r"\1 ", _SMALL_TALK.sub("", sentence))
         sentence = sentence.strip(_EDGE)
         if re.search(r"\d", sentence) or (kept and _STREET.search(sentence)):
             kept.append(sentence)
+    if any(looks_like_line(k) for k in kept):  # "he called me 3 times asking the same": a story
+        kept = [k for k in kept if looks_like_line(k) or len(k.split()) <= 6]
     line = _tidy(", ".join(kept))
     return line if re.search(r"\d", line) and re.search(r"[^\W\d_]", line) else None
 

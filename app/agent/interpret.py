@@ -107,7 +107,9 @@ def read(
     if intent.no_cash and rules.no_cash_and_more(text):  # "no cash, my salary comes on Monday"
         answer = _ask_ai(masked, today, last_question, conversation_id, GAP_TIMEOUT_S)
         return answer if answer and answer.action in ("reattempt", "prepaid") else intent
-    if _half_read(intent) and rules.leaves_words_over(text):
+    # We know the day and they told us the time: nothing is missing, so the AI may not add a day.
+    has_both = asked_time and intent.slot is not None
+    if _half_read(intent) and not has_both and rules.leaves_words_over(text):
         answer = _ask_ai(masked, today, last_question, conversation_id, GAP_TIMEOUT_S)
         return _fill_gap(intent, answer)
     return intent

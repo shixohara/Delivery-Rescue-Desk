@@ -54,6 +54,7 @@ _OPT_OUT = words(
     r"^\W*(?:ஸ்டாப்|நிறுத்து\S*)\W*$", r"என் (?:நம்பர|எண்)\S* (?:\S+ ){0,4}?(?:நீக்க|எடுத்து|அழி)",
     r"(?:message|messages|msg|msgs|sms) pann?a (?:vendam|venam|vendaam|venaam|koodadhu)",
     r"(?:message|msg|sms) (?:anuppa ?(?:dh?i?nga|the|adheenga|atheenga|dheenga|venam|vendam)|pannadh?a?e?e?nga|venam|vendam)",
+    r"(?:மெசேஜ்|மெசெஜ்|கால்|போன்)\S*(?:[\s,]+\S+){0,4}?[\s,]+வர(?:க் ?கூடாது|வே கூடாது)",
     r"(?:discontinue|cease|halt) (?:all |any |the |your |these |sending |further )*(?:whats ?app|sms|messag\w*|msgs?|texts?|communications?|notifications?)(?: (?:communications?|messages?|msgs?))?",
     r"(?:whats ?app|msgs?|messages?|sms)(?: (?:karna|krna|bhejna|karne|pe|par))* (?:chh?od|chh?or) (?:do|dijiye|dena|de)",
 )  # fmt: skip
@@ -106,6 +107,7 @@ _DISCOUNT = words(
 )  # fmt: skip
 _MSG = r"(?:message|msg|sms|link|otp|call|mail|reply|notification)"
 _DISPUTE = words(
+    r"not (?:a |even )?(?:single|one) (?:\w+ ){0,3}(?:showed|came|turned|arrived|visited|rang|called)(?: up)?",
     r"no ?(?:body|one) (?:\w+ )?(?:came|come|visited|showed|arrived|reached|called|rang)", r"(?:never|didn'?t|did not|didnt|not) (?:came|come|visit|visited|show up|arrive|attempt|attempted)(?: (?:at all|here|home))?",
     r"(?:delivery )?(?:boy|guy|man|person|agent|courier|driver) (?:never|didn'?t|did not|didnt|nahi|hasn'?t) (?:even )?(?:came|come|visit\w*|show\w*|aaya|aya|arriv\w*|ring|rang|call\w*)",
     r"fake (?:attempt|delivery|entry|status|remark|update|ndr|msg|message|report)\w*", r"(?:false|wrong) (?:attempt|status|remark|entry|update)", r"(?:lying|liars?|jhooth|jhuth|jhoot|jhut)\w*",
@@ -133,6 +135,11 @@ _HUMAN = words(
     r"(?:போன்|கால்) பண்ண (?:சொல்|சொல்லுங்க)\S*", r"நேர்ல பேச(?:ணும்|னும்)",
 )  # fmt: skip
 
+_TALK_TO = words(  # plain enough to win over a "don't want" in the same message
+    r"(?:talk|speak) (?:to|with) (?:a |an |some )?(?:real |actual )?(?:human|person|someone|agent)",
+    r"kisi (?:aadmi|admi|insaan|insan|bande) se baat \w+",
+    r"किसी (?:आदमी|इंसान|व्यक्ति|बंदे) से बात \S+",
+)
 _ALREADY_PAID = words(  # a person has to check the payment
     r"already (?:paid|prepaid|(?:done |made )(?:the )?payment)", r"(?:i |we )(?:have |had |'ve )?paid(?: (?:for )?(?:it|this|already|online|by \w+))*", r"i'?ve paid", r"it'?s (?:already )?(?:pre ?)?paid",
     r"(?:paise|paisa|payment|pay)(?: (?:to|already|pehle hi|online))* (?:kar|kr|de) (?:diya|diye|di|chuka|chuki)(?: \w+)?", r"(?:payment|paise) ho (?:gaya|gya|gayi)(?: \w+)?",
@@ -326,7 +333,7 @@ _CASH = words(
     r"cash (?:hi |se |mein |me )*(?:dunga|dungi|doonga|doongi|denge|dena|de dunga|de dungi|hai|taiyar|ready)(?: \w+)?", r"(?:कैश|नकद) (?:ही |से |में )*(?:दूंगा|दूंगी|देंगे|दे दूंगा|दे दूंगी|है|तैयार)", r"cash ?(?:la|dhan|than|ah|aa)? (?:dhan |than )?(?:thar\w+|kudu\w+|tharuven|iruk\w*|ready)", r"(?:கேஷ்|கேஷா|காசு)\S* (?:தான் )?(?:தர|தரே|குடு|கொடு|இருக்)",
 )  # fmt: skip
 _CANT_PAY_ONLINE = words(
-    r"(?:can'?t|cannot|cant|don'?t|dont|do not|won'?t|no|not|never)(?: \w+){0,3} (?:online|upi|gpay|prepaid|phonepe|paytm|card)", r"(?:online|upi|gpay|prepaid|phonepe|paytm|card)(?: \w+){0,3} (?:nahi|nahin|nhi|nai|mat)(?: \w+)?", r"(?:ऑनलाइन|यूपीआई)(?: \S+){0,3} नहीं", r"(?:ஆன்லை|யுபிஐ)\S*(?: \S+){0,3} (?:முடியாது|தெரியாது|வராது|இல்லை|வேண்டாம்)", r"only cash", r"cash (?:only|hi|se hi)(?: \w+)?",
+    r"(?:can'?t|cannot|cant|don'?t|dont|do not|won'?t|no|not|never)(?: \w+){0,3} (?:online|upi|gpay|prepaid|phonepe|paytm|card)", r"(?:online|upi|gpay|prepaid|phonepe|paytm|card)(?: \w+){0,3} (?:nahi|nahin|nhi|nai|mat)(?: \w+)?", r"(?:ऑनलाइन|यूपीआई)(?: \S+){0,3} नहीं", r"(?:ஆன்லை|யுபிஐ)[^\s,.]*(?: [^\s,.]+){0,3} (?:முடியாது|தெரியாது|வராது|இல்லை|வேண்டாம்)", r"only cash", r"cash (?:only|hi|se hi)(?: \w+)?",
 )  # fmt: skip
 _PREPAID = words(
     r"^\W*(?:(?:the|payment|yes|ok) )?(?:link|online|लिंक|லிங்க்)(?: (?:please|pls|plz|only|de do|bhejo))?\W*$",
@@ -352,6 +359,26 @@ _ABUSE = words(
     r"பயனற்ற", r"முட்டாள்", r"கேவல", r"மோசமான", r"படுமோச", r"வேஸ்ட்", r"திருட", r"நாய்", r"பைத்திய", r"லூசு", r"அறிவில்லாத", r"அறிவு (?:இல்ல|இருக்கா)", r"தொல்லை", r"வெட்கம்", r"நேரத்தை (?:வீணாக்|வீண்)", r"டைம் வேஸ்ட்", r"சனியன்", r"ஏமாற்று", r"மடையன்", r"தண்டம்", r"pareshan (?:mat|na) (?:karo|kro|kariye|kijiye|karna|kar)", r"thollai (?:pann?a|kudukka|kodukka)(?:dh|th|d|t)\w*", r"loosu", r"muttal\w*",
     r"அறிவு ?கெட்ட\S*", r"ஒழுங்கா (?:\S+ )?(?:செய்ய|பண்ண) தெரியா\S*",
 )  # fmt: skip
+_ASKS_FACT = words(r"^\W*(?:do|did) (?:you|u) know (?:if|when|where|what|how|who|which)")
+_ABOUT_US = words(
+    r"parcel",
+    r"order\w*",
+    r"package",
+    r"deliver\w*",
+    r"courier",
+    r"product",
+    r"item",
+    r"my",
+    r"mine",
+    r"it",
+    r"boy",
+    r"guy",
+    r"address",
+    r"pay\w*",
+    r"cash",
+    r"money",
+    r"return\w*",
+)
 _OFF_TOPIC = words(
     r"cricket", r"(?:match|matches|score|ipl|football|world cup)(?: \w+)?", r"weather", r"mausam", r"jokes?", r"chutkul\w*", r"movies?", r"film\w*", r"songs?", r"gaana", r"news", r"recipes?", r"horoscope", r"rashifal", r"stock market", r"share price", r"bitcoin", r"prime minister", r"election\w*", r"capital of", r"who (?:won|is the|will win)", r"homework", r"essay", r"poem", r"girlfriend", r"(?:recommend|suggest)(?: \w+){0,5}", r"(?:best|good|accha|acha|achha|sasta)(?: \w+){0,2} (?:phone|mobile|laptop|restaurant|hotel|movie|film|tv|bike|car|biryani)(?: \w+)?", r"train ticket\w*", r"petrol",
     r"gold (?:rate|price)", r"sone ka (?:bhav|rate)", r"सोने का \S+", r"मैच", r"क्रिकेट", r"स्कोर", r"मौसम", r"चुटकुल\S*", r"फिल्म\S*", r"गाना", r"समाचार", r"(?:अच्छा|बढ़िया|सस्ता)(?: \S+)? (?:फोन|मोबाइल|लैपटॉप|होटल|रेस्टोरेंट)", r"राशिफल", r"चुनाव",
@@ -361,7 +388,7 @@ _YES = words(
     r"hn ?ji", r"hm+", r"seri(?:nga)?", r"yea+p?", r"sahi (?:likha|hai|h)", r"thik", r"सही (?:लिखा|लिखे)", r"एकदम", r"அதே",
     r"y+e+s+", r"yess*", r"yep", r"yup", r"yeah?", r"ya+", r"y", r"sure", r"ok(?:ay|ie|ey)?", r"k", r"kk", r"correct", r"right", r"confirm(?:ed)?", r"done", r"perfect", r"fine", r"go ahead", r"book it", r"proceed", r"absolutely", r"exactly", r"great", r"good", r"works(?: for me)?", r"agreed",
     r"ha+n*", r"haa+n*", r"hanji", r"haanji", r"ji", r"ji haa?n?", r"sahi(?: hai)?", r"theek(?: hai)?", r"thee?k(?: h| hai)?", r"tik(?: hai)?", r"bilkul", r"kar ?do", r"krdo", r"kr do", r"ho jayega", r"chalega", r"pakka", r"zaroor", r"accha", r"acha", r"badhiya",
-    r"हां", r"हा", r"जी", r"सही(?: है)?", r"ठीक(?: है)?", r"बिल्कुल", r"बिलकुल", r"कर (?:दो|दीजिए|दें)", r"ओके", r"पक्का", r"जरूर", r"चलेगा", r"अच्छा",
+    r"मंजूर(?: है)?", r"डन", r"jee", r"हां", r"हा", r"जी", r"सही(?: है)?", r"ठीक(?: है)?", r"बिल्कुल", r"बिलकुल", r"कर (?:दो|दीजिए|दें)", r"ओके", r"पक्का", r"जरूर", r"चलेगा", r"अच्छा",
     r"ஆம்", r"ஆமா", r"சரி", r"ஓகே", r"ஓக்கே", r"நிச்சயமா", r"கண்டிப்பா", r"பண்ணுங்க", r"செய்யுங்கள்", r"உறுதி", r"a+ma+m?", r"a+ma+nga", r"sari(?:nga)?", r"alright", r"all right", r"ok+a*y+", r"ok+", r"கரெக்ட்",
 )  # fmt: skip
 _YES_EMOJI = re.compile("[\U0001f44d\u2705\U0001f44c\u2714\U0001f197]")
@@ -909,7 +936,7 @@ _REQUEST = words(
 )  # fmt: skip
 _BUSY_THEN = words(  # said about a day: not the day they want
     r"(?:nahi|nahin|nhi) (?:chahiye|chaiye)", r"नहीं चाहिए", r"(?:வேண்டாம்|வேணாம்)", r"(?:vendam|venam)",
-    r"(?:exams?|wedding|function|marriage|flight|train|salary|interview|meeting|guests?|party|shift|appointment|difficult|closed|shut|nap|sleep|out of town|office|work|busy)", r"i (?:finish|open|sleep|told|said|will be back|return|leave|get paid)", r"(?:he|she|they|you) (?:told|said|came|promised)", r"(?:aa|a) gay[ae]", r"no cash", r"(?:cash|money) (?:nahi|nhi)",
+    r"(?:exams?|wedding|function|marriage|flight|train|salary|interview|meeting|guests?|party|shift|appointment|difficult|closed|shut|naps?|sleeps?|out of town|office|work|busy)", r"i (?:finish|open|sleep|told|said|will be back|return|leave|get paid)", r"(?:he|she|they|you) (?:told|said|came|promised)", r"(?:aa|a) gay[ae]", r"no cash", r"(?:cash|money) (?:nahi|nhi)",
     r"(?:shaa?di|pariksha|imtihan|tankhwah|tankhwa|lautunga|lautungi|laut\w*|aaunga|aaungi|jaunga|jaungi|jata|jati|jana|sota|soti|nikal\w*|bola|bahar|gaon|chutti|kaam|puja|pooja|rehta|rehti|hota|hoti)", r"(?:शादी|परीक्षा|एग्जाम|सैलरी|तनख्वाह|लौट\S*|आऊंगा|आऊंगी|जाऊंगा|जाऊंगी|जाता|जाती|जाना|सोता|सोती|निकल\S*|बाहर|गांव|छुट्टी|काम|पूजा|ऑफिस|मीटिंग)",
     r"(?:கஷ்ட|வேலை|ஊருக்கு|போறே|போகிறே|வருவே|திரும்பி|கல்யாண|பரீட்சை|எக்ஸாம்|மீட்டிங்|சம்பள|விசேஷ|தூங்கு)", r"(?:kashtam\w*|velai|vela|ooru?k+u|oorla|poren|pogiren|varuven|reach|thirumbi|kalya?nam|exam|meeting|sambalam|visesham|thoonguv\w*)",
 )  # fmt: skip
@@ -999,7 +1026,7 @@ def _wanted_part(t: str, today: date) -> tuple[str, bool, bool]:
             ):  # fmt: skip
                 slot = next((t[s:e] for s, e in _spans(t, False)), "")
                 return f"{part} {slot}", False, False
-            return part, not days, False
+            return part, two_days and not days, False
     return t, two_days, two_slots
 
 
@@ -1380,6 +1407,10 @@ def _read(
         return Intent(action="dispute")
     if _DISCOUNT.search(t):
         return Intent(action="discount")
+    if _TALK_TO.search(t):
+        return Intent(action="human")
+    if _ASKS_FACT.search(t) and not _ABOUT_US.search(t):
+        return Intent(action="off_topic")
     plain = _SAME_MIND.sub(" ", plain)
     changed = bool(agrees.CHANGED_MIND.search(plain))
     if changed or pending == "rto":  # what do they want now?

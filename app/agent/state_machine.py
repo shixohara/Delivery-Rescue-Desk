@@ -176,6 +176,9 @@ def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Ste
     if confirming_address and parts.only_number:  # "The flat number is 12"
         s.state["draft"]["line1"] = replace_number(line, parts.only_number) or line
         return _address(s, AddressParts(), ctx)
+    new_pin = parts.pincode and parts.pincode != s.state["draft"].get("pincode")
+    if confirming_address and intent.action == "deny" and new_pin:  # "pin galat hai, 302012"
+        return _address(s, parts, ctx)
     if (
         confirming_address
         and intent.action in ("deny", "unclear")

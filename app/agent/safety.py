@@ -44,6 +44,9 @@ def sure_return(t: str) -> bool:
     # "No, send it back": that no is to an earlier offer.
     rest = re.sub(r"^\W*(?:no|nahi|नहीं|illa|இல்ல)\s*,", " ", t)
     rest = re.sub(r"changed? (?:my|our) mind|மனசு மாறி\S*|(?<!\w)no worries(?!\w)", " ", rest)
+    rest = re.sub(
+        r"(?<!\w)(?:bol|keh|kah) (?:diya|di) na(?!\w)", " ", rest
+    )  # "I told you, didn't I"
     rest = _REFUSES_PARCEL.sub(" ", _BARE_VENDAM.sub(" ", rest))
     return not (_NOT.search(rest) or _KEEP.search(rest))
 

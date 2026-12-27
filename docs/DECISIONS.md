@@ -79,3 +79,4 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 27 Dec 2026 | Voice call for customers who don't reply: the chat page rings once after the reminder | Oviya asked by voice. Claude's choice: in the browser, because real phone calls cost money and need full phone numbers. |
 | 27 Dec 2026 | Chat windows, a history of chats people handled, richer green and gold, key facts stand out | Oviya asked for it. Claude's design: four windows at most; "resolved" means booked or closed. |
 | 27 Dec 2026 | A fix booked by staff takes the chat out of the desk queue once the TMS confirms it | It stayed under "Needs a human" for ever. Found while testing the history page. |
+| 27 Dec 2026 | The new holdout's misses were read and fixed too, so "never open it" no longer applies. 80 of 100, its blind first run, stays the honest number | Oviya asked for it. Fixed real bugs: the AI replaced a day we already knew, and a corrected pincode was ignored. |

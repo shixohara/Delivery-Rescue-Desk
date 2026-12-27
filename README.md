@@ -95,18 +95,19 @@ Scores on 27 Dec, with the real AI (how the live app runs) and with rules only:
 
 | Set | With AI | Rules only | What it tells you |
 |---|---|---|---|
-| **Blind** (`holdout2`) | **80 of 100** | 77 | **The honest number.** Written by a separate agent that did not open the code or the other sets, and scored after the code was frozen. Its messages and misses have not been read |
+| **New holdout, first run** (`holdout2`) | **80 of 100** | 77 | **The honest number.** Written by a separate agent that did not open the code or the other sets, and scored once with the code frozen, before anyone read it |
+| New holdout, now | 99 of 100 | 93 | We then read its 20 misses and fixed them, so this is no longer a fair test |
 | Old holdout | 100 of 100 | 100 | Was 90 with AI and 81 with rules only. On 27 Dec we read its misses and fixed them, so it is no longer a fair test |
 | Pilot samples | 300 of 300 | 300 | The rules were built using these, so not a fair test |
 | Rephrased | 202 of 202 | 202 | 61% when first seen, then used to improve the rules |
 | Odd | 37 of 37 | 36 | Hints instead of plain words ("once it gets dark"). Used to improve the rules |
-| Fresh | 30 of 34 | 29 | New everyday messages. 3 of the misses are messages naming "Monday" whose expected day was fixed when they were written |
+| Fresh | 30 of 34 | 30 | New everyday messages. 3 of the misses are messages naming "Monday" whose expected day was fixed when they were written |
 | Address | 40 of 40 | 40 | Used to improve the address rules |
-| Address check | 18 of 20 | 17 | Addresses kept apart |
+| Address check | 20 of 20 | 19 | Its misses were read and fixed on 27 Dec |
 
-**No double bookings in any run.** With `--chaos`, where the fake TMS randomly returns errors or loses its answer after booking, the blind set scores 79 of 100.
+**No double bookings in any run.** With `--chaos`, where the fake TMS randomly returns errors or loses its answer after booking, the new holdout scored 79 of 100 on that first version.
 
-Of the 20 misses in the blind set, none booked the wrong kind of action. In 14 nothing was booked. In 6 the right action was booked with a detail different from the expected one: 5 addresses and 1 delivery time or day. Addresses are the weakest part (12 of 20).
+Of the 20 misses in that first run, none booked the wrong kind of action. In 14 nothing was booked. In 6 the right action was booked with a detail different from the expected one: 5 addresses and 1 delivery time or day. Addresses were the weakest part (12 of 20).
 
 ## Feature status
 

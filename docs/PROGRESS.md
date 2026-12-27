@@ -1,14 +1,14 @@
 # Progress (27 Dec 2026)
 
 **Deadline:** Sun 27 Dec, 11:59 PM IST. The live link must stay up to 31 Jan.
-**Status:** live at https://delivery-rescue-desk.vercel.app. Repo is public. 3,328 tests pass locally.
+**Status:** live at https://delivery-rescue-desk.vercel.app. Repo is public. 3,317 tests pass locally.
 
 **Done 27 Dec**
 - Judge-style test on the live hooks: 17 customers, 4 languages. 16 ended right in the TMS, no double bookings. The one miss (a rate-limit wait that was too short) is fixed and proven live.
 - Staff can book the agreed slot, prepaid switch or return from the console. Handing back asks the customer again.
 - Everyday-wording branch merged.
 - Confusing chats go to the control team after one repeat question. The AI can't book a day the customer didn't name.
-- With AI: old holdout 100 (tuned on, not fair any more), new blind set 80. Weakest: addresses, 12 of 20. Never open `eval/holdout2.jsonl`.
+- With AI: old holdout 100 (tuned on, not fair any more), new holdout 80 on its blind first run (the honest number), 99 after reading and fixing its misses.
 - **Not live yet:** voice call that rings silent customers on the chat page, chat windows, history of human-handled chats, richer green and gold, staff bookings leave the queue.
 - Chats are kept 60 days, so nothing is erased before 31 Jan.
 - Pincodes are masked however they are written. Public docs corrected.

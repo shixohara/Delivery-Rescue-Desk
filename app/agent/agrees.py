@@ -22,6 +22,7 @@ _WHO_HI = r"(?:(?:मेरी|मेरा|मेरे) )?(?:पत्नी|�
 
 # A "no" or "sorry" that takes nothing back. Taken out before we look for doubts.
 _NO_HARM = words(
+    r"lock it in", r"(?:maine |mene )?(?:bol|keh|kah) (?:diya|di) na",
     r"(?:please )?call (?:me|us|my number|this number|on (?:this|my) number)?(?: ?if (?:needed|required|necessary|(?:you|he|they) (?:can'?t|cannot|don'?t) find(?: (?:it|the (?:house|place|address)))?|(?:you|he|they) get lost|(?:there is |there'?s )?any (?:problem|issue|trouble|confusion)))", r"(?:zaroorat (?:ho|pade)|(?:ghar |address )?na mile|koi (?:problem|dikkat) ho) (?:to|toh) (?:mujhe )?(?:call|phone) (?:kar|karna|karo|kar ?(?:lena|dena|dijiye|lijiye))", r"(?:जरूरत (?:हो|पड़े)|(?:घर |पता )?न मिले|कोई दिक्कत हो) तो (?:मुझे )?(?:कॉल|फोन) (?:करना|करो|करें|कीजिए|कर (?:लेना|देना|दीजिए|लीजिए))",
     r"no (?:more |other )?(?:changes?|problems?|issues?|mistakes?|errors?|corrections?|worries)(?: (?:needed|required|at all|now|there|from my side))*", r"nothing (?:else )?(?:to change|to correct|wrong)", r"not wrong(?: now)?", r"(?:don'?t|do not|no need to) change(?: (?:it|anything))?",
     r"(?:so |very |i'?m |i am )*sorry(?: (?:about|for) (?:that|this|(?:the|my) (?:confusion|trouble|mistake|error|delay|typo)))?", r"my (?:mistake|bad)", r"typo", r"thank god", r"at last",
@@ -32,6 +33,7 @@ _NONE_CASH = words(  # the reason they want to pay online
     r"(?:i |we )?(?:don'?t|do not|dont|have no|no|not|without|instead of|rather than)(?: (?:have|got|any|the|enough|much))* cash(?: (?:with me|now|right now|today|at home|ready))*", r"(?:mere paas |abhi )*(?:cash|nakad|paise) (?:abhi )?(?:nahi|nahin|nhi)(?: (?:hai|h|hain))?", r"(?:मेरे पास |अभी )*(?:कैश|नकद) नहीं(?: है)?", r"(?:என்கிட்ட |கையில )?(?:கேஷ்|காசு|பணம்) (?:இல்ல|கிடையாது)", r"(?:cash|kaasu) (?:illa|ille|illai)",
 )  # fmt: skip
 _NOBODY = words(  # nobody at home ordered it
+    r"(?:வீட்ல |வீட்டில் |வீட்டுல )?யாரும்? (?:ஆர்டர் )?(?:போடல|போடவில்லை)", r"கேட்டுட்டே",
     r"(?:no ?body|no ?one|none of us)(?: (?:here|at home|in (?:my|our|the) (?:family|house|home)|of us))*(?: (?:has |have |had |knows? |did ?)*(?:ordered|order|did|knows?|about|placed|bought)?(?: (?:about )?(?:it|this|that|anything))*)?", r"(?:it'?s |it is |this is |that is |that's )?not (?:mine|ours|my order|our order|my parcel|our parcel)",
     r"(?:i|we)(?: have|'ve)? (?:all )?(?:asked|checked)(?: (?:with|everyone|everybody|all|at home|my family|the family|in the house|them))*", r"(?:i|we)(?:'ve| have)? changed (?:my|our) mind", r"(?:i|we)(?: have|'ve)?(?: already)? (?:bought|got|purchased) (?:it |one |another(?: one)? )?(?:from |in |at )?(?:a |the |some )?(?:shop|store|market|else ?where|another)?",
     r"(?:ghar (?:pe|par|me|mein) (?:se )?)?kisi ne (?:bhi )?(?:order )?(?:nahi|nahin|nhi)(?: (?:kiya|mangaya|mangwaya|manga|kia))?(?: (?:hai|tha))?", r"(?:ghar (?:me|mein|pe) )?(?:sab ?se|sabko|sab) (?:poo?cha?h?|puch|pooch)\w*(?: (?:liya|lia))?", r"(?:ye |yeh )?(?:hamara|mera|humara) (?:nahi|nhi)(?: hai)?", r"m[ae]n (?:badal|change ho) (?:gaya|gya)",
@@ -69,7 +71,7 @@ _NOW = words(
 
 _ANY_QUESTION = (
     words(
-        r"that(?:'ll| will) do", r"(?:that(?:'s| is) )?(?:accurate|precise(?:ly)?|indeed|verified|checked|confirming)", r"(?:i |we )?(?:have )?(?:checked|verified)(?: (?:it|everything|the details))?", r"(?:that |it |this )?should (?:be (?:fine|ok|okay|good|correct|right)|work|do)", r"that'?s what i (?:meant|said|want|wanted|asked for)", r"(?:check|verify) (?:kar|kr) (?:liya|lia)",
+        r"lock it(?: in)?", r"आगे (?:बढ़िए|बढिए|बढ़ो|बढो|बढ़ें|बढें)", r"(?:बहुत )?(?:अच्छा|बढ़िया|बढिया)", r"that(?:'ll| will) do", r"(?:that(?:'s| is) )?(?:accurate|precise(?:ly)?|indeed|verified|checked|confirming)", r"(?:i |we )?(?:have )?(?:checked|verified)(?: (?:it|everything|the details))?", r"(?:that |it |this )?should (?:be (?:fine|ok|okay|good|correct|right)|work|do)", r"that'?s what i (?:meant|said|want|wanted|asked for)", r"(?:check|verify) (?:kar|kr) (?:liya|lia)",
         r"confirm (?:karta|karti|kar raha|kar rahi) (?:hu|hoon|hun)", r"कन्फर्म (?:करता|करती) हूं", r"(?:जांच|चेक कर) लिया", r"உறுதி செய்கிறே", r"(?:மிகச்?|முழுசா|சரியா) ?(?:சரி|சொன்னீங்க)", r"இதையே", r"வச்சுக்", r"confirm pann?r[ae]n",
         r"(?:thanks?|thank ?(?:you|u))(?: (?:so|very|a) (?:much|lot))?(?: sir| madam| ji)?", r"dhanyava?a?d", r"dhanyawa?a?d", r"(?:romba|mikka) nandri", r"(?:बहुत )?(?:बहुत )?(?:धन्यवाद|शुक्रिया)", r"(?:ரொம்ப|மிக்க) நன்றி",
         r"100 ?(?:%|percent)", _SOON, r"(?:please )?(?:be|come|reach|arrive|deliver) on time(?: please)?", rf"{_SOON} (?:aana|aao|aaiye|aa jana|bhej\w*(?: (?:do|dena|dijiye))?)", r"(?:जल्दी|समय पर|टाइम पर) (?:आना|आइए|आ जाना|भेजो|भेज (?:दो|देना|दीजिए))?",
@@ -132,6 +134,7 @@ _THERE = words(
     rf"(?:(?:naan|nan|naanga|{_WHO}) )?(?:veetla|veettla|veetula|vitla)(?: (?:dhan|than|{_WHO}))? (?:irupp?en|irukk?en|irupp?om|irupp?anga|irukk?om|irupp?ar)", rf"{_WHO} (?:vaa?ngipanga|vaa?ngippanga|vaa?ngikuvanga|vaa?ngipar)",
 )  # fmt: skip
 _TAKE_BACK = words(
+    r"(?:maine |mene )?(?:bol|keh|kah) (?:diya|di)(?: (?:hai|tha))*",
     r"laut[ae](?: ?(?:do|dena|dijiye|dein))?", r"(?:wapas|vapas|return)(?: (?:hi|bhi))?(?: (?:mangwa|karwa|kar|bhej|bhijwa|le|la|karna|bhejna))*(?: ?(?:lo|do|dijiye|lijiye|jao|jaiye|dena|hai))*", r"(?:le (?:jaiye|jao|lo|lijiye))", r"hata (?:do|dijiye)", r"cancel (?:hi )?(?:kar do|kar dijiye|karo)", r"mat bhej\w*", r"rehne do", r"(?:koi )?(?:zaroorat|zarurat|jarurat) (?:nahi|nahin|nhi)(?: hai)?", r"(?:mujhe |hume )?(?:nahi|nhi) (?:lena|chahiye)(?: (?:hai|mujhe))?", r"cancel pann?i?d?unga",
     r"लौटा (?:दो|दीजिए|देना)", r"(?:वापस|वापिस|रिटर्न)(?: (?:मंगवा|भिजवा|कर|भेज|ले))*(?: (?:लो|दो|दीजिए|लीजिए|जाओ|जाइए))?", r"रहने (?:दो|दीजिए)", r"मत (?:भेजो|भेजिए|भेजना)", r"(?:कैंसल|कैंसिल|रद्द) (?:ही )?कर (?:दो|दीजिए)", r"हटा (?:दो|दीजिए)", r"(?:अब )?(?:कोई )?(?:जरूरत|आवश्यकता) नहीं(?: है)?", r"(?:मुझे )?नहीं (?:चाहिए|लेना)(?: मुझे)?",
     r"(?:திருப்பி |திரும்ப |ரிட்டர்ன் )எடு(?:ங்க|த்துக்கோங்க)", r"(?:திருப்பி |திரும்ப |ரிட்டர்ன் )?(?:எடுத்துட்டு போங்க|எடுத்துக்கோ|அனுப்பிட|அனுப்பி விடு)", r"தேவை ?(?:யில்ல|இல்ல)", r"(?:எங்களுக்கு |எனக்கு )?(?:அனுப்ப )?(?:வேண்டாம்|வேணாம்)", r"(?:கேன்சல்|ரத்து) (?:பண்ணி|பண்ணு|செய்)", r"எடுத்து(?:ட்டு|க்கிட்டு)? (?:போயிடு|போயிரு|போங்க)", r"(?:thiruppi |return )?eduthu\w*(?: po(?:yi|i)?(?:du|ru)?nga)?", r"theva?i ?(?:illa|ille|illai)",
@@ -156,7 +159,7 @@ _ALL_FINE = re.compile(
 )  # fmt: skip
 _SAYS_YES = re.compile(  # short answers that can only mean yes here
     r"\W*(?:(?:it|that) is|indeed|yes indeed|verified|checked|confirming|(?:i|we) confirm(?: it)?|roger|aye|yahi hai|yehi hai|(?:main )?confirm kart[ai] (?:hu|hoon|hun)|यही है|(?:मैं )?कन्फर्म करत[ाी] हूं|உறுதி செய்கிறேன்"
-    r"|(?:that'?s |that is )?accurate|that(?:'?s| is) the one|(?:cool|great)(?:\W+(?:thanks?|thank you|thx))?|சரியா சொன்னீங்க|no changes?(?: (?:needed|required))?|nothing to change|koi change nahi(?: hai)?|sariya (?:iruku|irukku))\W*"
+    r"|(?:that'?s |that is )?accurate|that(?:'?s| is) the one|(?:(?:perfect|great|ok|okay|yes|sure)\W+)?lock it(?: in)?|(?:cool|great)(?:\W+(?:thanks?|thank you|thx))?|சரியா சொன்னீங்க|no changes?(?: (?:needed|required))?|nothing to change|koi change nahi(?: hai)?|sariya (?:iruku|irukku))\W*"
 )
 _SAVE_IT = re.compile(
     r"\W*(?:(?:please|pls|ok|ji|now|go ahead and)\s+)*(?:(?:save|update)(?:\s+(?:it|this|that|the address|this address|the new address))?|(?:isko |ise )?(?:save|update) (?:kar ?do|karo|kar dijiye|kardo|kar lo|kar lijiye|pann?unga|pann?idunga)"
