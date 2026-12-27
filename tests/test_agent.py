@@ -302,6 +302,27 @@ def test_a_tidied_address_is_still_fully_masked(text, private):
     assert not [word for word in private.split() if word in masked], masked
 
 
+@pytest.mark.parametrize(
+    "text, pin",
+    [
+        ("Flat 16, Gandhi Nagar, pin 400021", "400021"),
+        ("Flat 16, Gandhi Nagar, 400 021", "400021"),
+        ("Flat 16, Gandhi Nagar, 400-021", "400021"),
+        ("Flat 16, Gandhi Nagar, 40002", "40002"),
+    ],
+)
+def test_a_pincode_is_masked_however_it_is_written(text, pin):
+    hidden = address.hide(text, address.parse(text))
+    assert pin not in mask_text(hidden), hidden
+    assert "PINCODE" in mask_text(hidden), hidden
+
+
+def test_a_phone_country_code_is_not_read_as_a_house_number():
+    parts = address.parse("Plot no is 16, not 61, my number is +91 9876543210")
+    assert parts.numbers == ("16", "61")
+    assert parts.number_fix
+
+
 @pytest.mark.parametrize("current", ["en", "hinglish", "hi", "ta"])
 @pytest.mark.parametrize(
     "text",

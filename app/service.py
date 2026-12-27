@@ -348,6 +348,8 @@ def _note_message(s, conv: Conversation, text: str, parts: address.AddressParts)
         *_secrets(sh, conv.state),
         (parts.line1, "[ADDRESS]"),
         (parts.landmark or parts.landmark_guess, "[LANDMARK]"),
+        (parts.pincode, "[PINCODE]"),
+        (parts.bad_pincode, "[PINCODE]"),
     ]
     masked = mask_text(address.hide(text, parts), secrets)
     s.add(Message(conversation_id=conv.id, sender="customer", text_masked=masked))

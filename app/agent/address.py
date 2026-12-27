@@ -196,6 +196,9 @@ def join_street(line: str, street: str) -> str:
 def hide(text: str, parts: AddressParts) -> str:
     """Mask the address even where we tidied it, so it no longer matches the message exactly."""
     text = _ascii_digits(text)
+    for pin in (parts.pincode, parts.bad_pincode):
+        if pin:  # the pincode may be written "400 021" or "400-021"
+            text = re.sub(rf"(?<!\d){r'[\s-]?'.join(pin)}(?!\d)", "[PINCODE]", text)
     found = (
         (parts.line1, "[ADDRESS]"),
         (parts.street, "[ADDRESS]"),
@@ -386,8 +389,8 @@ def parse(text: str, expecting: frozenset[str] = frozenset()) -> AddressParts:
     """`expecting` lists what we just asked for: line1, landmark, pincode."""
     text = _ascii_digits(text)
     out = AddressParts(talks_about_address=bool(_COMPLAINT.search(norm(text))))
-    out.numbers = tuple(_NUMBER.findall(text))
     text = _NO_DOT.sub(r"\1", _PHONE.sub(" ", text))
+    out.numbers = tuple(_NUMBER.findall(text))  # after the phone is removed, so "+91" is ignored
     text = _SPELLED.sub(lambda m: f"{m[1]}{_ONES.index(m[2].lower()) + 1}", text)
     if _only_numbers(text):
         out.number_fix = len(set(out.numbers)) == 2
