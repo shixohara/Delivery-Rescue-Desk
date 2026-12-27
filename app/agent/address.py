@@ -268,6 +268,8 @@ def hide(text: str, parts: AddressParts) -> str:
         (parts.only_number, "[ADDRESS]"),
         *((n, "[ADDRESS]") for n in parts.numbers if parts.number_fix),
     )
+    # What the parser did not read still goes out masked: a piece with a street or area word.
+    text = re.sub(r"[^,.;:\n]+", lambda m: "[ADDRESS]" if _STREET.search(m[0]) else m[0], text)
     for value, label in found:
         if not value or (value in text and len(value) > 4):
             text = text.replace(value, label) if value else text

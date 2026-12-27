@@ -322,3 +322,21 @@ def test_days_and_times_people_type(text, day, slot):
 )
 def test_a_floor_or_a_late_reply_is_no_time(text):
     assert (read(text).day_offset, read(text).slot) == (None, None)
+
+
+# ----- privacy: an address the parser did not read is still masked before the AI or the log
+@pytest.mark.parametrize(
+    "text, leaked",
+    [
+        ("the street is Nehru Street", "Nehru"),
+        ("I'm on Gandhi Nagar, near the bank", "Gandhi"),
+        ("Sunset Heights, block B", "Sunset"),
+        ("ok it's the 3rd cross, Indiranagar", "Indiranagar"),
+    ],
+)
+def test_an_address_the_parser_does_not_read_is_masked(text, leaked):
+    from app.agent import address
+    from app.safety.mask import mask_text
+
+    masked = mask_text(address.hide(text, address.parse(text)))
+    assert leaked not in masked and "[ADDRESS]" in masked
