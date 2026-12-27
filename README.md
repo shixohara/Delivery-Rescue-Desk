@@ -91,21 +91,22 @@ uv run python -m eval.run --chaos   # same, while the fake TMS fails at random
 uv run --env-file .env python -m eval.run --ai   # same, with the real AI (needs the CF_ keys)
 ```
 
-Scores with **rules only, no AI** (27 Dec), and with the real AI (25 Dec, before the last round of rule improvements):
+Scores on 27 Dec, with the real AI (how the live app runs) and with rules only:
 
-| Set | Rules only | With AI | What it tells you |
+| Set | With AI | Rules only | What it tells you |
 |---|---|---|---|
-| Pilot samples | 300 of 300 | 300 | The rules were built using these, so this is not a fair test |
-| Rephrased | 202 of 202 | 202 | 61% when first seen. Then used to improve the rules, so no longer a fair test |
-| Holdout | 81 of 100 (first run: 70) | 91 | **The most honest number.** Its misses have not been looked at |
-| Odd | 36 of 37 (8 before the last round) | 31 | Hints instead of plain words ("once it gets dark"). Written to test the AI reader |
-| Fresh | 29 of 34 | 33 | New everyday messages |
-| Address | 40 of 40 | 39 | Used to improve the address rules, so not a fair test |
-| Address check | 16 of 20 | 17 | Addresses kept apart. Its misses have not been looked at |
+| **Blind** (`holdout2`) | **80 of 100** | 77 | **The honest number.** Written by a separate agent that did not open the code or the other sets, and scored after the code was frozen. Its messages and misses have not been read |
+| Old holdout | 100 of 100 | 100 | Was 90 with AI and 81 with rules only. On 27 Dec we read its misses and fixed them, so it is no longer a fair test |
+| Pilot samples | 300 of 300 | 300 | The rules were built using these, so not a fair test |
+| Rephrased | 202 of 202 | 202 | 61% when first seen, then used to improve the rules |
+| Odd | 37 of 37 | 36 | Hints instead of plain words ("once it gets dark"). Used to improve the rules |
+| Fresh | 30 of 34 | 29 | New everyday messages. 3 of the misses are messages naming "Monday" whose expected day was fixed when they were written |
+| Address | 40 of 40 | 40 | Used to improve the address rules |
+| Address check | 18 of 20 | 17 | Addresses kept apart |
 
-The scores are the same with `--chaos`, where the fake TMS randomly returns errors or loses its answer after booking. **No double bookings in any run.**
+**No double bookings in any run.** With `--chaos`, where the fake TMS randomly returns errors or loses its answer after booking, the blind set scores 79 of 100.
 
-Known gaps in the holdout set with rules only: English (18 of 25), Tamil (19 of 25), asking for a person (1 of 4), and some ways of saying STOP (6 of 8). The AI reader covers part of this.
+Of the 20 misses in the blind set, none booked the wrong kind of action. In 14 nothing was booked. In 6 the right action was booked with a detail different from the expected one: 5 addresses and 1 delivery time or day. Addresses are the weakest part (12 of 20).
 
 ## Feature status
 
@@ -137,7 +138,7 @@ Hindi and Tamil replies have not been checked by a native speaker.
 | Where | Tool | What it did |
 |---|---|---|
 | Building the project | Claude Code (Anthropic) | Wrote most of the code, tests, reply texts and documents. Oviya set the direction and made the product decisions |
-| Test messages | Claude Code | Wrote the rephrased and holdout sets, using a separate agent told not to open the app's code |
+| Test messages | Claude Code | Wrote the rephrased, holdout and blind sets, using separate agents told not to open the app's code |
 | Inside the app | Gemma on Cloudflare Workers AI | Turns an unclear, masked message into a structured intent. Never writes to customers. Runs live |
 
 ## Folders
