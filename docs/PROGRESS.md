@@ -1,7 +1,7 @@
 # Progress (27 Dec 2026)
 
 **Deadline:** Sun 27 Dec, 11:59 PM IST. The live link must stay up to 31 Jan.
-**Status:** live at https://delivery-rescue-desk.vercel.app. Repo is public. 3,387 tests pass. Last deploy: 27 Dec, commit 3bedf54.
+**Status:** live at https://delivery-rescue-desk.vercel.app. Repo is public. 3,387 tests pass. Last deploy: 27 Dec, commit f152b21.
 
 **Done 27 Dec**
 - Judge-style test on the live hooks: 17 customers, 4 languages. 16 ended right in the TMS, no double bookings. The one miss (a rate-limit wait that was too short) is fixed and proven live.
@@ -10,7 +10,8 @@
 - Confusing chats go to the control team after one repeat question. The AI can't book a day the customer didn't name.
 - With AI: old holdout 100 (tuned on, not fair any more), new holdout 80 on its blind first run (the honest number), 99 after reading and fixing its misses.
 - **Live 27 Dec:** voice call that rings silent customers on the chat page, chat windows, history of human-handled chats, richer green and gold, staff bookings leave the queue, one person per chat.
-- **Not live yet:** female voice on the call; "repeat that" gets the question again.
+- Also live: female voice on the call; "repeat that" gets the question again.
+- Final judge check on the live hooks with a fresh sandbox key: 13 of 13 chats behaved correctly, and the TMS showed each fix once.
 - Chats are kept 60 days, so nothing is erased before 31 Jan.
 - Pincodes are masked however they are written. Public docs corrected.
 
