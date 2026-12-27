@@ -125,7 +125,8 @@ Of the 20 misses in that first run, none booked the wrong kind of action. In 14 
 | Console: live list, timeline, take over, hand back, brand settings | Built and tested |
 | Console: resolve by hand, private notes, saved replies, waiting time, date filter, CSV download | Built and tested |
 | Console: staff book the agreed slot, prepaid switch or return for the customer, through the same once-only ledger | Built, tested, and checked on the real sandbox |
-| Desk login: limited tries with a lock, idle log-out, show password, settings page | Built and tested |
+| Desk login: idle log-out, show password, settings page | Built and tested |
+| Desk login: limited tries with a lock | Built and tested, but switched off for now (`LOCK_ON` in `app/web/sessions.py`) |
 | Graders' test hooks | Built, with a contract test |
 | Reminders and hand-over to the desk | Built and tested |
 | AI reader (Gemma) | Works live. On 25 Dec it picked the right action in 7 of 7 odd messages (English, Hinglish, Hindi, Tamil). Both indirect dates ("a day from now") came out a day late; the read-back lets the customer correct them |

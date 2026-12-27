@@ -16,6 +16,8 @@
 - Chats are kept 60 days, so nothing is erased before 31 Jan.
 - Pincodes are masked however they are written. Public docs corrected.
 
+**Login lock is OFF on the live site.** Turn it back on: `LOCK_ON = True` in `app/web/sessions.py`, then deploy.
+
 **Waiting on Oviya**
 1. Set cron-job.org to every 15 minutes, or Neon's free hours likely run out about 17 Jan.
 2. Hindi and Tamil speakers to read the replies.

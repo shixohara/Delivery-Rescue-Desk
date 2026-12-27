@@ -67,6 +67,9 @@ def recent_changes(s: Session) -> list[SettingChange]:
 
 # --- Wrong tries --------------------------------------------------------------
 
+# TEMPORARY, 27 Dec 2026: Oviya turned the lock off to log in. Set to True to bring it back.
+LOCK_ON = False
+
 
 @dataclass(frozen=True)
 class Try:
@@ -77,6 +80,8 @@ class Try:
 
 def count_try(client: str) -> Try:
     """Counts a try BEFORE the password is checked, so guesses sent together can't slip past."""
+    if not LOCK_ON:
+        return Try(True, 0, None)
     who = keyed_hash("login-client", client)
     for _ in range(3):
         try:

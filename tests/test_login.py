@@ -20,6 +20,12 @@ def web(env):
     return TestClient(app, follow_redirects=False)
 
 
+@pytest.fixture(autouse=True)
+def lock_on(env):
+    """The lock is switched off for now, but it must still work when it comes back."""
+    env.setattr(sessions, "LOCK_ON", True)
+
+
 @pytest.fixture
 def later(env):
     """Move the clock forward."""
@@ -62,6 +68,18 @@ def test_tries_count_down_then_lock_then_open_again(web, later):
     assert "Try again in 5 minutes" in answer.text
 
     later(minutes=5, seconds=1)
+    assert attempt(web, GOOD).status_code == 303
+
+
+def test_with_the_lock_off_nobody_waits_but_a_wrong_password_still_fails(web, env):
+    for _ in range(5):
+        attempt(web, BAD)
+    assert attempt(web, GOOD).status_code == 429  # locked out
+    env.setattr(sessions, "LOCK_ON", False)
+    for _ in range(12):
+        answer = attempt(web, BAD)
+        assert answer.status_code == 401
+        assert "left" not in answer.text
     assert attempt(web, GOOD).status_code == 303
 
 

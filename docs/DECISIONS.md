@@ -85,3 +85,4 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 27 Dec 2026 | "Repeat that" gets the same question again, up to 3 times, then a person | Oviya asked the call to repeat and it handed the chat to the desk. The limit of 3 is Claude's choice. |
 | 27 Dec 2026 | Console gets "Call customer" (rings the open chat page) and "Open customer page". The page link shows only while EVAL_HOOKS_ENABLED=true | Judges had no way to reach the chat page or the voice call. The link was removed on 25 Dec because staff could type as the customer, so it stays off on a real site. |
 | 27 Dec 2026 | Register the TMS webhook on the live site | Oviya asked for it. Polling stays the source of truth. |
+| 27 Dec 2026 | Login lock switched off for now: unlimited password tries | Oviya was locked out and could not wait 15 minutes. They were told anyone could then keep guessing. Turn it back on soon. |

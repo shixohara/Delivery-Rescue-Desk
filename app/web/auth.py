@@ -233,6 +233,8 @@ def login(request: Request, form: FormBody) -> Response:
     if not _same(form.get("password", [""])[0], get_settings().console_password):
         if attempt.locked_until:
             error, status = _locked_message(attempt.locked_until), 429
+        elif not sessions.LOCK_ON:
+            error, status = "That password is not right.", 401
         else:
             tries = "try" if attempt.left == 1 else "tries"
             error, status = f"That password is not right. {attempt.left} {tries} left.", 401
