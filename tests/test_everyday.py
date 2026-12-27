@@ -466,7 +466,7 @@ def test_a_wish_is_booked_after_a_yes_and_waits_for_the_desk(chat, lang):
         assert chat.cid in [c.id for c in queries.desk_queue(s, True)[0]]
 
     service.take_over(chat.cid, "Asha")
-    service.hand_back(chat.cid)
+    service.hand_back(chat.cid, "Asha")
     with session() as s:
         assert queries.desk_queue(s, True)[0] == []
 

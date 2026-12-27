@@ -51,7 +51,7 @@ def test_page_shows_who_and_how_it_ended(desk):
     login(desk)
     page = desk.get("/console/history").text
     assert all(f"AWB00{n}" in page for n in (1, 2, 3, 4)) and "AWB005" not in page
-    assert "Priya, Arun" in page and "Sorted by phone" in page and "Arun is on it" in page
+    assert "Priya, Arun" in page and "Sorted by phone" in page and "Being resolved by Arun" in page
     assert "Kavya" not in page and "Civil Lines" not in page
 
 
@@ -76,7 +76,7 @@ def test_a_handed_back_chat_stays_in_the_history(tms):
     cid, _ = service.start_conversation(service.save_shipment(tenant, tms.events[0]))
     service.handle_customer_message(cid, "I want to talk to a person")
     service.take_over(cid, "Priya")
-    service.hand_back(cid)
+    service.hand_back(cid, "Priya")
     with session() as s:
         (row,) = history.handled(s)
         assert (row.state, row.staff) == ("open", ["Priya"])
@@ -123,7 +123,7 @@ def test_only_the_chat_window_may_be_framed_and_only_by_us(desk):
     login(desk)
     window = desk.get("/console/c/c3/window")
     assert "frame-ancestors 'self'" in window.headers["Content-Security-Policy"]
-    assert 'id="staff-text"' in window.text and 'class="topbar"' not in window.text
+    assert 'id="composer"' in window.text and 'class="topbar"' not in window.text
     for path in ("/console", "/console/c/c3", "/console/history", "/c/token3"):
         assert "frame-ancestors 'none'" in desk.get(path).headers["Content-Security-Policy"]
     assert desk.get("/console/c/nope/window").status_code == 404

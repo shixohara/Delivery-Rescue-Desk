@@ -32,6 +32,7 @@ from app.ledger.models import (
 from app.safety.mask import mask_phone, mask_text
 from app.safety.promise_guard import breaks_promise_rule
 from app.tms.client import TmsClient, TmsError, TmsRejected
+from app.web import sessions
 
 log = logging.getLogger(__name__)
 MAX_TEXT = 1000
@@ -613,26 +614,40 @@ def finish_booking(booking_id: int, conversation_id: str | None = None) -> list[
 
 
 # ----------------------------------------------------------------------------- staff
+def _must_hold(conv: Conversation, staff: str) -> None:
+    """One person per chat: only whoever took it over may act in it."""
+    if not conv.taken_over_by:
+        raise Blocked("Take over the conversation first.")
+    if not sessions.same_person(conv.taken_over_by, staff):
+        raise Blocked(f"{conv.taken_over_by} is resolving this chat, so nothing was done.")
+
+
 def take_over(conversation_id: str, staff: str) -> None:
+    """Refused while someone else has it, unless they logged out or went idle."""
     with session() as s:
-        conv = s.get(Conversation, conversation_id)
-        if conv is None:
-            raise NotFound(conversation_id)
+        conv = _locked(s, conversation_id)  # two clicks at once: the second sees the first
+        before = conv.taken_over_by
+        if sessions.same_person(before, staff):
+            return
+        if before and sessions.is_here(s, before):
+            raise Blocked(f"{before} is already resolving this chat.")
         if conv.status == "opted_out":
             raise Blocked("This customer opted out. Nobody may message them.")
         if conv.desk_closed_at and conv.status == "closed":
             _back_to_desk(s, conv, "the desk opened it again")
         conv.taken_over_by = staff[:80]
         conv.desk_since = conv.desk_since or clock.now()
-        timeline.add(conv.shipment.tenant_id, conv.shipment.awb, "taken_over", s, staff=staff)
+        taken_from = {"taken_from": before} if before else {}
+        timeline.add(
+            conv.shipment.tenant_id, conv.shipment.awb, "taken_over", s, staff=staff, **taken_from
+        )
 
 
-def hand_back(conversation_id: str) -> None:
+def hand_back(conversation_id: str, staff: str) -> None:
     """The agent takes over again. If nothing is booked it starts from a clean question."""
     with session() as s:
-        conv = s.get(Conversation, conversation_id)
-        if conv is None:
-            raise NotFound(conversation_id)
+        conv = _locked(s, conversation_id)
+        _must_hold(conv, staff)
         if conv.status != "opted_out":
             if conv.desk_closed_at:
                 raise Blocked("The desk closed this one before, so the agent can't book for it.")
@@ -681,8 +696,7 @@ def resolve(conversation_id: str, reason: str, staff: str) -> None:
         with _one_at_a_time(conversation_id, wait_s=3), session() as s:
             conv = s.get(Conversation, conversation_id)
             sh = conv.shipment
-            if not conv.taken_over_by:
-                raise Blocked("Take over the conversation first.")
+            _must_hold(conv, staff)
             if conv.status not in ("waiting", "active", "desk"):
                 raise Blocked("Only an open conversation can be marked as resolved.")
             unfinished = s.scalar(
@@ -729,8 +743,7 @@ def book_for_customer(
                 sh = conv.shipment
                 if _opted_out(s, sh):
                     raise Blocked("This customer opted out. Nobody may message them.")
-                if not conv.taken_over_by:
-                    raise Blocked("Take over the conversation first.")
+                _must_hold(conv, staff)
                 if conv.status not in ("waiting", "active", "desk") or conv.desk_closed_at:
                     raise Blocked("Only an open conversation can be booked.")
                 ctx = _context(s, conv)
@@ -799,14 +812,11 @@ def send_staff_message(conversation_id: str, text: str, staff: str) -> None:
     if not text:
         raise Blocked("The message is empty.")
     with session() as s:
-        conv = s.get(Conversation, conversation_id)
-        if conv is None:
-            raise NotFound(conversation_id)
+        conv = _locked(s, conversation_id)
         sh = conv.shipment
         if _opted_out(s, sh):
             raise Blocked("This customer opted out. Nobody may message them.")
-        if not conv.taken_over_by:
-            raise Blocked("Take over the conversation first.")
+        _must_hold(conv, staff)
         blocked = breaks_promise_rule(text)
         if blocked:
             timeline.add(sh.tenant_id, sh.awb, "staff_message_blocked", s, staff=staff)

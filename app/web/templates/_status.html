@@ -1,1 +1,9 @@
-{% macro chip(c) %}<span class="chip is-{{ c.status }}">{{ STATUSES.get(c.status, c.status) }}</span>{% endmacro %}
+{% macro chip(c) %}
+{%- if c.taken_over_by and c.status not in ("closed", "opted_out") -%}
+<span class="chip is-held" title="Being resolved by {{ c.taken_over_by }}">Being resolved by {{ c.taken_over_by }}</span>
+{%- elif c.status == "closed" and c.desk_closed_by -%}
+<span class="chip is-booked" title="Resolved by {{ c.desk_closed_by }}">Resolved by {{ c.desk_closed_by }}</span>
+{%- else -%}
+<span class="chip is-{{ c.status }}">{{ STATUSES.get(c.status, c.status) }}</span>
+{%- endif -%}
+{% endmacro %}

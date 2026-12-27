@@ -141,6 +141,7 @@ templates.env.globals.update(
     SAVED_REPLIES=SAVED_REPLIES,
     DESK_ACTIONS=service.DESK_ACTIONS,
     bookable_days=bookable_days,
+    same_person=sessions.same_person,
 )
 
 
@@ -199,6 +200,7 @@ def _list_view(s, f: Filters) -> dict:
         "pages": max(1, -(-total // queries.PAGE_SIZE)),
         "queue": queue,
         "queue_total": queue_total,
+        "held_total": queries.held_total(s, f.test_runs),
         "m": queries.metrics(s, f),
         "about": [{**REASONS, **LANGUAGES, **DAYS}.get(value, value) for value in f.about],
         "version": queries.list_version(s),
@@ -320,8 +322,23 @@ def _load(s, conversation_id: str) -> Conversation:
     return conversation
 
 
+def _holder_away(s, c: Conversation) -> bool:
+    """Whoever took it over logged out or went idle, so a colleague may take it from them."""
+    return bool(c.taken_over_by) and not sessions.is_here(s, c.taken_over_by)
+
+
+def _version(s, c: Conversation) -> str:
+    return f"{queries.conversation_version(s, c)}-{int(_holder_away(s, c))}"
+
+
+def _in_charge(c: Conversation, away: bool) -> str:
+    """The message box is redrawn only when this changes."""
+    return f"{c.taken_over_by or ''}|{c.status == 'opted_out'}|{away}"
+
+
 def _conversation_view(s, conversation_id: str) -> dict:
     c = _load(s, conversation_id)
+    away = _holder_away(s, c)
     messages = queries.messages(s, c.id)
     events = queries.timeline(s, c.shipment)
     bookings = queries.bookings(s, c.id)
@@ -331,7 +348,9 @@ def _conversation_view(s, conversation_id: str) -> dict:
         "events": events,
         "bookings": bookings,
         "receipt": receipts.build(c, messages, events, bookings),
-        "version": queries.conversation_version(s, c),
+        "version": _version(s, c),
+        "away": away,
+        "in_charge": _in_charge(c, away),
     }
 
 
@@ -390,18 +409,17 @@ def conversation_live(
 ) -> Response:
     with db.session() as s:
         c = _load(s, conversation_id)
-        if v == queries.conversation_version(s, c):
+        if v == _version(s, c):
             return Response(status_code=204, headers=SECURITY_HEADERS)
         view = _conversation_view(s, conversation_id)
     # The message box is replaced only when who is in charge changed, so a half-written
     # message is never lost.
-    now_by = f"{c.taken_over_by or ''}|{c.status == 'opted_out'}"
     return render(
         request,
         "_conversation_live.html",
         staff=staff,
         oob=True,
-        with_composer=by != now_by,
+        with_composer=by != view["in_charge"],
         error="",
         draft="",
         **view,
@@ -421,7 +439,7 @@ def take_over(request: Request, conversation_id: str, staff: StaffPost) -> Respo
 @router.post("/c/{conversation_id}/hand-back")
 def hand_back(request: Request, conversation_id: str, staff: StaffPost) -> Response:
     return _staff_action(
-        request, staff, conversation_id, lambda: service.hand_back(conversation_id)
+        request, staff, conversation_id, lambda: service.hand_back(conversation_id, staff.name)
     )
 
 

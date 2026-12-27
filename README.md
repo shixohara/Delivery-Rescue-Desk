@@ -127,6 +127,7 @@ Of the 20 misses in that first run, none booked the wrong kind of action. In 14 
 | Graders' test hooks | Built, with a contract test |
 | Reminders and hand-over to the desk | Built and tested |
 | AI reader (Gemma) | Works live. On 25 Dec it picked the right action in 7 of 7 odd messages (English, Hinglish, Hindi, Tamil). Both indirect dates ("a day from now") came out a day late; the read-back lets the customer correct them |
+| Console: one person per chat. Colleagues see "Being resolved by ..." and cannot take over, reply, book or close | Built and tested |
 | Console: chat windows (up to four at once, or popped out) | Built. Tested in a browser on test data |
 | Console: history of every chat a person handled, with how many were resolved | Built and tested |
 | Browser voice call. The chat page also rings once for a customer who has not replied to the reminder | Built. Ringing, answering and booking tested in a browser with simulated speech; not yet tried with a real voice. It is not a phone call: the customer must have the chat page open |

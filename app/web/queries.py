@@ -158,6 +158,12 @@ def desk_queue(s: Session, test_runs: bool) -> tuple[list[Conversation], int]:
     return list(s.scalars(query)), total
 
 
+def held_total(s: Session, test_runs: bool) -> int:
+    """How many of the queue a person is already resolving."""
+    query = _in_scope(select(func.count(Conversation.id)), test_runs)
+    return s.scalar(query.where(_needs_a_person(), Conversation.taken_over_by.is_not(None))) or 0
+
+
 def filter_choices(s: Session, test_runs: bool) -> dict[str, list[str]]:
     def distinct(column):
         query = (

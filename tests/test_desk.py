@@ -81,7 +81,7 @@ def test_the_agent_never_books_after_the_desk_closed(tms, words):
     assert not tms.applied
     service.take_over(cid, "Asha")
     with pytest.raises(service.Blocked):
-        service.hand_back(cid)
+        service.hand_back(cid, "Asha")
 
 
 def test_thanks_after_closing_stays_closed(tms):
@@ -160,7 +160,7 @@ def test_waiting_time_does_not_restart_when_the_customer_writes(tms):
     service.handle_customer_message(cid, "hello? anyone?")
     assert get(cid).desk_since == since
     service.take_over(cid, "Priya")
-    service.hand_back(cid)
+    service.hand_back(cid, "Priya")
     assert get(cid).desk_since is None
 
 
@@ -182,9 +182,9 @@ def test_a_silent_chat_cannot_be_handed_back(tms):
         service._no_reply(s, c)
     service.take_over(cid, "Priya")
     with pytest.raises(service.Blocked, match="not replied"):
-        service.hand_back(cid)
+        service.hand_back(cid, "Priya")
     service.handle_customer_message(cid, "hi, I am here")
-    service.hand_back(cid)
+    service.hand_back(cid, "Priya")
     assert get(cid).status == "active"
 
 
@@ -333,5 +333,5 @@ def test_handing_back_asks_the_customer_again(tms):
     service.handle_customer_message(cid, "nobody came")
     service.take_over(cid, "Priya")
     before = said(cid)
-    service.hand_back(cid)
+    service.hand_back(cid, "Priya")
     assert (get(cid).status, said(cid)) == ("active", before + 1)

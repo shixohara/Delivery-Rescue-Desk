@@ -149,6 +149,22 @@ def start(name: str, client: str) -> str:
     return token
 
 
+def is_here(s: Session, name: str) -> bool:
+    """Is anyone logged in under this name and not idle? Capitals don't matter."""
+    now = clock.now()
+    idle = timedelta(minutes=limits(s).idle_minutes) + GRACE
+    names = s.scalars(
+        select(StaffSession.name).where(
+            StaffSession.last_seen_at > now - idle, StaffSession.created_at > now - LONGEST
+        )
+    )
+    return any(same_person(name, other) for other in names)
+
+
+def same_person(a: str | None, b: str | None) -> bool:
+    return bool(a and b) and a.strip().casefold() == b.strip().casefold()
+
+
 def read(token: str | None, *, active: bool = True) -> Staff | None:
     """`active=False` for the page's own refresh: it obeys the idle limit but never extends it."""
     if not token:

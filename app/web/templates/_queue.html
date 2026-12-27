@@ -1,5 +1,5 @@
 <section id="queue" class="queue" aria-labelledby="queue-title"{% if oob %} hx-swap-oob="true"{% endif %}>
-  <h2 id="queue-title">Needs a human <span class="count">{{ queue_total }}</span></h2>
+  <h2 id="queue-title">Needs a human <span class="count">{{ queue_total - held_total }}</span>{% if held_total %} <span class="held">{{ held_total }} being resolved</span>{% endif %}</h2>
   {% if queue %}
   <ol>
     {% for c in queue %}
@@ -9,7 +9,7 @@
         <span class="who">{{ c.shipment.brand }}, {{ c.shipment.city }}</span>
         <span class="why">{{ c.desk_reason|humanize or "Needs a person" }}</span>
         <span class="meta quiet">{{ c.shipment.awb }}, {{ c.shipment.attempt_no }} failed {{ "attempt" if c.shipment.attempt_no == 1 else "attempts" }}</span>
-        {% if c.taken_over_by %}<span class="wait quiet">{{ c.taken_over_by }} is on it</span>
+        {% if c.taken_over_by %}<span class="wait quiet">Being resolved by {{ c.taken_over_by }}</span>
         {% else %}<span class="wait {{ 'late' if since|waited > LONG_WAIT_S else 'quiet' }}">Waiting {{ since|waited|duration }}</span>{% endif %}
         <span class="cash num">{% if c.shipment.cod_amount %}₹{{ "{:,}".format(c.shipment.cod_amount) }}{% endif %}</span>
       </a>

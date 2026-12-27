@@ -182,6 +182,12 @@ th:first-child, td:first-child { padding-left: 1rem; }
 .seal { display: inline-block; padding: 0.05rem 0.6rem; border-radius: 6px; background: var(--good-pale); }
 .is-bad .seal { background: var(--bad-pale); }
 
+/* A colleague has this chat */
+.chip.is-held { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; background: var(--emerald); color: #fff; }
+.held-by { margin: -1rem; padding: 1rem; border-left: 4px solid var(--brand); background: var(--brand-pale); }
+.held-by > * + * { margin-top: 0.5rem; }
+.queue .held { font: 600 0.9375rem/1.2 var(--font); letter-spacing: 0; color: var(--brand); }
+
 /* Stepping in is the main thing a person can do here */
 .step-in { margin: -1rem; padding: 1rem; background: var(--tape-pale); }
 .step-in .hint { color: var(--tape-ink); }

@@ -2,9 +2,19 @@
   {% if error %}<p class="error" role="alert" id="composer-error">{{ error }}</p>{% endif %}
   {% if c.status == "opted_out" %}
   <p class="quiet">This customer opted out. Nobody can message them.</p>
-  {% if c.taken_over_by %}<button class="button" hx-post="/console/c/{{ c.id }}/hand-back" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="this">Hand back to the agent</button>{% endif %}
+  {% if same_person(c.taken_over_by, staff.name) %}<button class="button" hx-post="/console/c/{{ c.id }}/hand-back" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="this">Hand back to the agent</button>{% endif %}
+  {% elif c.taken_over_by and not same_person(c.taken_over_by, staff.name) %}
+  <div class="held-by">
+    <p><strong>Being resolved by {{ c.taken_over_by }}</strong></p>
+    {% if away %}
+    <p class="hint">{{ c.taken_over_by }} logged out or has been away for a while, so you can take this chat from them.</p>
+    <button class="button primary" hx-post="/console/c/{{ c.id }}/take-over" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="this">Take over from {{ c.taken_over_by }}</button>
+    {% else %}
+    <p class="hint">You can read along and add a private note. Only {{ c.taken_over_by }} can reply, book or close this chat. If they hand it back or log out, you can take over.</p>
+    {% endif %}
+  </div>
   {% elif c.taken_over_by %}
-  <p><strong>{{ c.taken_over_by }}</strong> is handling this. The agent is paused.</p>
+  <p><strong>You</strong> are resolving this chat. The agent is paused, and nobody else can take over.</p>
   <form hx-post="/console/c/{{ c.id }}/messages" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button">
     <div class="saved-replies" role="group" aria-label="Saved replies">
       {% for reply in SAVED_REPLIES.get(c.language, SAVED_REPLIES.en) %}<button class="button small" type="button" data-fill="{{ reply }}" lang="{{ reply|text_lang }}" title="{{ reply }}">{{ reply }}</button>{% endfor %}

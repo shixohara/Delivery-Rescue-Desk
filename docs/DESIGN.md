@@ -315,6 +315,7 @@ The unique key on `bookings.idempotency_key` is the database-level guarantee tha
 - Filters: status, reason, brand, language, city.
 - Opening a shipment shows the conversation beside its timeline.
 - Takeover: one click pauses the agent for that conversation; a second click hands it back.
+- One person per chat, checked on the server: while someone has it, nobody else can take over, reply, book, close or hand back. Colleagues see "Being resolved by ..." and can still add a private note. If that person logs out or goes idle, a colleague can take it from them, and the timeline records it. People are told apart by the name they log in with, so two people must not use the same name.
 - Staff messages go through the promise guard and the opt-out check.
 - Staff can book a slot, prepaid switch or return the customer agreed to, through the same ledger. Handing back makes the agent ask again.
 - Metrics: contacted, resolved, rescued %, median and p90 time to resolve, RTO confirmed, no reply, opted out, INR per rescued shipment.

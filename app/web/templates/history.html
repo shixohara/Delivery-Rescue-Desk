@@ -35,7 +35,7 @@
       </a>
       <p class="by"><strong>{{ h.staff|join(", ") or "Desk" }}</strong><span class="quiet">{{ h.did|join(", ") }}</span></p>
       <p class="end"><span class="ending-chip">{{ ENDINGS[h.state] }}</span>
-        <span class="quiet">{% if c.desk_closed_reason %}{{ CLOSE_REASONS.get(c.desk_closed_reason, c.desk_closed_reason) }}{% elif h.state == "open" %}{{ c.taken_over_by ~ " is on it" if c.taken_over_by else STATUSES.get(c.status, c.status) }}{% else %}{{ OUTCOMES.get(c.outcome, "") }}{% endif %}</span></p>
+        <span class="quiet">{% if c.desk_closed_reason %}{{ CLOSE_REASONS.get(c.desk_closed_reason, c.desk_closed_reason) }}{% elif h.state == "open" %}{{ "Being resolved by " ~ c.taken_over_by if c.taken_over_by else STATUSES.get(c.status, c.status) }}{% else %}{{ OUTCOMES.get(c.outcome, "") }}{% endif %}</span></p>
       <p class="when quiet num">{{ h.last_at|ist }}{% if h.took_s is not none %}<span>Took {{ h.took_s|duration }}</span>{% endif %}</p>
       {% include "_window_button.html" %}
     </li>
