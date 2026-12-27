@@ -773,3 +773,11 @@ def test_no_cash_with_more_to_say_goes_to_the_ai(env):
     assert more.day_offset == 3 and not more.yes and len(asked) == 1
     env.setattr(interpret, "_ask_ai", lambda *_: None)  # the AI is down
     assert understand("I have no cash, the bank opens only after the holidays are over").no_cash
+
+
+def test_a_new_place_asks_for_the_new_address(chat, tms):
+    chat.start()
+    chat.say("tomorrow morning")
+    chat.say("deliver to my office instead")  # before the yes: asks for the new address
+    assert chat.now.status == "active"
+    assert chat.said[-1] == "ask_address_parts", chat.said
