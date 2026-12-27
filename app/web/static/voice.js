@@ -14,6 +14,7 @@
   let recognition = null;
   let silences = 0;
   let spokenUpTo = 0;
+  let speaking = []; // kept here, or Chrome may drop them before they finish
   panel.hidden = false;
 
   const replies = () => [...log.querySelectorAll(".from-agent p, .from-staff p")];
@@ -26,6 +27,25 @@
     const start = document.getElementById("chat").dataset.lang;
     return start === "hinglish" ? "hi-IN" : "en-IN";
   }
+
+  // A female voice where the browser has one. Browsers don't label this, so we go by the names
+  // that Windows, Apple, Android and Google use. Voices on the device come before online ones.
+  const FEMALE = /\b(female|zira|heera|neerja|kalpana|swara|pallavi|veena|isha|lekha|vani|kajal|aditi|raveena|aria|jenny|hazel|susan|libby|sonia|samantha|karen|moira|tessa|kate|serena)\b|^google (us english|\u0939\u093f\u0928\u094d\u0926\u0940)/i;
+  const MALE = /\b(male|david|mark|ravi|hemant|madhur|prabhat|valluvar|george|james|ryan|guy|daniel|alex|fred|rishi|aaron|arthur|oliver|thomas)\b/i;
+
+  function voiceFor(lang) {
+    const code = (voice) => voice.lang.replace("_", "-").toLowerCase();
+    const score = (voice) =>
+      (FEMALE.test(voice.name) ? 8 : MALE.test(voice.name) ? 0 : 4) +
+      (code(voice) === lang.toLowerCase() ? 2 : 0) +
+      (voice.localService ? 1 : 0);
+    const same = speechSynthesis.getVoices().filter((v) => code(v).slice(0, 2) === lang.slice(0, 2));
+    return same.sort((a, b) => score(b) - score(a))[0] || null;
+  }
+  speechSynthesis.getVoices(); // Chrome loads the list only after the first time it is asked for
+
+  // Online voices stop after about 15 seconds, so we speak one sentence at a time.
+  const sentences = (text) => text.match(/[^.!?\u0964]+(?:[.!?\u0964]+(?=\s|$)|$|[.!?\u0964])/g) || [text];
 
   function end(message = "") {
     onCall = false;
@@ -45,10 +65,18 @@
     recognition?.abort(); // don't let the microphone hear our own voice
     recognition = null;
     status.textContent = panel.dataset.speaking;
-    const speech = new SpeechSynthesisUtterance(fresh.map((p) => p.textContent).join(" "));
-    speech.lang = language();
-    speech.onend = speech.onerror = () => onCall && !speechSynthesis.pending && listen();
-    speechSynthesis.speak(speech);
+    const lang = language();
+    const voice = voiceFor(lang);
+    const parts = fresh.flatMap((p) => sentences(p.textContent.trim()));
+    speaking = parts.map((part) => {
+      const speech = new SpeechSynthesisUtterance(part.trim());
+      speech.lang = voice?.lang.replace("_", "-") || lang;
+      if (voice) speech.voice = voice;
+      return speech;
+    });
+    const last = speaking.at(-1);
+    last.onend = last.onerror = () => onCall && speaking.at(-1) === last && listen();
+    speaking.forEach((speech) => speechSynthesis.speak(speech));
   }
 
   function listen() {

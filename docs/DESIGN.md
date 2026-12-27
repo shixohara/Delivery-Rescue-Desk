@@ -268,9 +268,11 @@ delivery-rescue-desk/
 
 **Abuse** (for example "You people are useless idiots"): close politely with the desk's contact. Write nothing. Do not argue.
 
+**"Repeat that" / "samajh nahi aaya"** (chat or call, any language): the same question again, at most 3 times, then the desk. It never books anything and does not count as a confusing answer.
+
 **No reply:** send exactly one reminder. If still silent, hand to the desk.
 
-**Voice call to silent customers:** after the reminder and before the desk hand-over, the chat page rings if the customer has it open or opens it. Once per conversation, 30 seconds, never after a STOP, a reply or a take-over. Answering reads the question aloud and listens; what it hears is handled as a normal chat message, so nothing is booked without a yes. Declined or missed: nothing is sent, and the chat goes to the desk as usual. It is not a phone call. The timeline shows ringing, answered, declined or missed.
+**Voice call to silent customers:** after the reminder and before the desk hand-over, the chat page rings if the customer has it open or opens it. Once per conversation, 30 seconds, never after a STOP, a reply or a take-over. Answering reads the question aloud and listens; what it hears is handled as a normal chat message, so nothing is booked without a yes. Declined or missed: nothing is sent, and the chat goes to the desk as usual. It is not a phone call. It speaks in a female voice when the customer's browser has one for that language; otherwise the browser's own voice. The timeline shows ringing, answered, declined or missed.
 
 **"Nobody came" or "I already have it":** mark as disputed for the desk. Write nothing.
 

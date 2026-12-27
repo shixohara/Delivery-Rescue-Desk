@@ -48,7 +48,7 @@ class Intent(BaseModel):
     in_hours: float | None = Field(default=None, ge=0, le=400)  # "in 3 hours": from now
     not_day: bool = False  # they ruled out a day, or a time of day, and named no other
     not_slot: bool = False
-    about: Literal["", "who", "order", "pay"] = ""  # what a "question" is about
+    about: Literal["", "who", "order", "pay", "again"] = ""  # what a "question" is about
     # A wish for the courier that we can't book. The desk sees it; we promise nothing.
     request: Literal["", "call before coming", "give it to a guard or neighbour"] = ""
     two_times: bool = False  # two different days or times, and we can't tell which they want

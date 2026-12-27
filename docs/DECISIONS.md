@@ -81,3 +81,5 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 27 Dec 2026 | A fix booked by staff takes the chat out of the desk queue once the TMS confirms it | It stayed under "Needs a human" for ever. Found while testing the history page. |
 | 27 Dec 2026 | The new holdout's misses were read and fixed too, so "never open it" no longer applies. 80 of 100, its blind first run, stays the honest number | Oviya asked for it. Fixed real bugs: the AI replaced a day we already knew, and a corrected pincode was ignored. |
 | 27 Dec 2026 | Only one person can handle a chat at a time; others see "Being resolved by ..." | Oviya: several people will work the desk. Claude's addition: if that person logs out or goes idle, a colleague can take it, so no chat gets stuck. |
+| 27 Dec 2026 | The voice call uses a female voice | Oviya asked by voice. Browsers don't label voices, so we choose by name; a phone without one uses its own voice. |
+| 27 Dec 2026 | "Repeat that" gets the same question again, up to 3 times, then a person | Oviya asked the call to repeat and it handed the chat to the desk. The limit of 3 is Claude's choice. |

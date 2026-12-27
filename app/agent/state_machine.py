@@ -21,6 +21,7 @@ from app.agent.validate import MAX_DAYS_AHEAD, SLOT_ENDS, check_day
 from app.domain import SHIPMENT_ACTIONS, Intent, Lang
 
 OFF_TOPIC_TRIES = 3
+AGAIN_TRIES = 3  # times we repeat a question for someone who asks us to
 UNCLEAR_TRIES = 1  # ask once more; still confusing, a person decides
 ADDRESS_FIELDS = ("line1", "landmark", "pincode")
 
@@ -152,7 +153,7 @@ def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Ste
     if stage == "closed":  # they came back after a polite close
         s.state["stage"] = stage = "open"
 
-    if intent.action not in ("off_topic", "unclear"):
+    if intent.action not in ("off_topic", "unclear") and intent.about != "again":
         s.state["unclear"] = 0
     if intent.action == "dispute":
         s.disputed = True
@@ -205,6 +206,11 @@ def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Ste
         s.say.append(("off_topic", {}))
         return _ask_again(s, ctx)
     if intent.action == "request":  # step() adds the reply about it
+        return _ask_again(s, ctx)
+    if intent.about == "again":  # they didn't hear or follow us: the same question once more
+        s.state["again"] = s.state.get("again", 0) + 1
+        if s.state["again"] > AGAIN_TRIES:
+            return _to_desk(s, "customer could not follow the question")
         return _ask_again(s, ctx)
     if intent.action == "question":
         if intent.about == "pay" and not ctx.amount:
@@ -344,6 +350,9 @@ def _after_booking(s: Step, intent: Intent, ctx: Context) -> Step:
             return _to_desk(s, "customer asks what to pay")
         if not intent.about:
             return _to_desk(s, "customer has a question after booking", change)
+        if intent.about == "again":
+            s.say.append((all_set, {}))
+            return s
         s.say += [(f"about_{intent.about}", {}), (all_set, {})]
         return s
     if intent.action == "discount":

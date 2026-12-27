@@ -7,7 +7,7 @@ and only then abuse and small talk. An angry customer who names a day still gets
 import re
 from datetime import date
 
-from app.agent import address, agrees, meaning, safety
+from app.agent import address, again, agrees, meaning, safety
 from app.agent.words import norm, words
 from app.domain import Intent, Slot
 
@@ -1329,6 +1329,8 @@ def _read(
             if other.action == "unclear":
                 other = Intent(action="request")
             return other.model_copy(update={"request": other.request or request})
+    if again.asked(t):  # "repeat that, I didn't get it"
+        return Intent(action="question", about="again")
     if kept := _unless_cancel(t, today):
         text = t = kept
     parts = address.parse(text, expecting)
