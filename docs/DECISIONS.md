@@ -87,3 +87,4 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 27 Dec 2026 | Register the TMS webhook on the live site | Oviya asked for it. Polling stays the source of truth. |
 | 27 Dec 2026 | Login lock switched off for now: unlimited password tries | Oviya was locked out and could not wait 15 minutes. They were told anyone could then keep guessing. Turn it back on soon. |
 | 27 Dec 2026 | A link can fill in the login form: `/login#password=...`, so judges only click Log in | Oviya asked by voice; it is a demo with test data. The part after # is not sent to the server or logged. The real link goes in the submission form, never in the repo. |
+| 27 Dec 2026 | A "Demo access" button on the login page opens the console without a password | Oviya wants judges to get in from the plain link. Test data only; they were told anyone can use it. Off with `DEMO_ACCESS=false`. |

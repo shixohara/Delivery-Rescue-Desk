@@ -17,6 +17,7 @@
 - Pincodes are masked however they are written. Public docs corrected.
 
 **Login lock is OFF on the live site.** Turn it back on: `LOCK_ON = True` in `app/web/sessions.py`, then deploy.
+**Demo access is ON:** anyone can open the live console without a password. After 31 Jan set `DEMO_ACCESS=false` in Vercel and redeploy.
 
 **Waiting on Oviya**
 1. Set cron-job.org to every 15 minutes, or Neon's free hours likely run out about 17 Jan.

@@ -28,5 +28,5 @@
     // A password with a bare % in it: use it as written.
   }
   field.value = password;
-  if (!name.value) name.value = "Judge";
+  if (!name.value) name.value = "Demo user";
 })();

@@ -47,6 +47,7 @@ class Settings:
     retention_days: int
     desk_contact: str
     secure_cookies: bool
+    demo_access: bool
 
 
 @lru_cache
@@ -74,4 +75,6 @@ def get_settings() -> Settings:
         retention_days=_int("RETENTION_DAYS", 60),
         desk_contact=os.getenv("DESK_CONTACT", "").strip(),
         secure_cookies=_bool("SECURE_COOKIES", True),
+        # Lets anyone into the console without a password. On by default only on a test site.
+        demo_access=_bool("DEMO_ACCESS", _bool("EVAL_HOOKS_ENABLED")),
     )

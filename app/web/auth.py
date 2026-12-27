@@ -6,6 +6,7 @@ import ipaddress
 import math
 import os
 import re
+import secrets
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated
@@ -188,6 +189,7 @@ def _login_page(
         "login.html",
         status,
         ready=console_ready(),
+        demo=get_settings().demo_access,
         error=error,
         next_path=_safe_next(next_path),
         name=name,
@@ -239,6 +241,22 @@ def login(request: Request, form: FormBody) -> Response:
             tries = "try" if attempt.left == 1 else "tries"
             error, status = f"That password is not right. {attempt.left} {tries} left.", 401
         return _login_page(request, next_path, error, status, name)
+    return _let_in(name, client, next_path)
+
+
+@router.post("/login/demo")
+def demo_login(request: Request, form: FormBody) -> Response:
+    """Demo access: no password, only while the setting is on."""
+    if not get_settings().demo_access:
+        raise HTTPException(404, "Not found.")
+    if not console_ready():
+        return _login_page(request, first(form, "next"))
+    # Staff are told apart by name, so two visitors must not share one.
+    name = f"Demo user {secrets.randbelow(9000) + 1000}"
+    return _let_in(name, client_address(request), first(form, "next"))
+
+
+def _let_in(name: str, client: str, next_path: str) -> Response:
     response = RedirectResponse(_safe_next(next_path), 303)
     response.set_cookie(
         COOKIE,

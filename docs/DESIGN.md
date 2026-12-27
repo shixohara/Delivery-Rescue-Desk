@@ -292,6 +292,7 @@ delivery-rescue-desk/
 - Logs and timeline store masked text only.
 - The console masks phone numbers by default and requires a login.
 - Logins and wrong tries are kept in the database (`app/web/sessions.py`). Tries, lock time and idle time are on the Settings page, within fixed safe ranges. A login ends on log-out, when idle, after 12 hours, or when the desk password changes.
+- Demo access (27 Dec 2026): on a test site the login page also has a button that opens the console without a password. Off with `DEMO_ACCESS=false`; it must be off for real customers.
 - No secrets in the repo. Keys live in `.env` on the server.
 - The server accepts HTTPS only (Caddy handles it).
 - India's Digital Personal Data Protection Act 2023 applies. The discovery note should cover consent wording, a retention period for chat logs and a way to delete a customer's data on request.

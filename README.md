@@ -61,6 +61,7 @@ Open http://127.0.0.1:8000. With no database set, the app uses a local SQLite fi
 | `WEBHOOK_SECRET` | The TMS webhook at `/api/webhooks/tms` |
 | `EVAL_HOOKS_ENABLED=true` | The graders' test hooks |
 | `STOP_SEND_CONFIRMATION=false` | Silence after STOP. The default is one "we won't message you again" |
+| `DEMO_ACCESS=false` | Removes the **Demo access** button, which opens the console without a password. It is on by default when the test hooks are on. Must be off for real customers |
 
 Every name is in [.env.example](.env.example). Never commit `.env`.
 
@@ -69,7 +70,7 @@ Every name is in [.env.example](.env.example). Never commit `.env`.
 | Where | Login |
 |---|---|
 | Console on your laptop, `/console` | Any name, plus the `CONSOLE_PASSWORD` you set |
-| Live console, https://delivery-rescue-desk.vercel.app/console | Any name. The password is sent with the submission |
+| Live console, https://delivery-rescue-desk.vercel.app/console | Click **Demo access**. No password needed, because the site holds test data only. Staff log in with any name and the desk password |
 | Customer chat, `/c/<private link>` | No login. Each customer has their own link. On a test site, open any chat in the console and click **Open customer page** |
 
 **For graders:** chats started with your own TMS key are listed in the console when you tick **Test runs**. To try the voice call, open a chat whose status is Talking or Waiting, click **Open customer page**, then **Call customer** in the console, and answer in Chrome with a microphone. **Talk instead** on the customer page starts a call too.

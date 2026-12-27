@@ -25,6 +25,7 @@ No secret values in this file, only where each one lives.
 | `SCHEDULER_ENABLED` | `false` (the outside timer does this job) |
 | `EVAL_HOOKS_ENABLED` | `true` (the judges' test needs it) |
 | `STOP_SEND_CONFIRMATION` | `true` |
+| `DEMO_ACCESS` | Leave out while judging: the **Demo access** button is on. Set `false` after 31 Jan |
 
 **After changing any setting:** Vercel, Deployments, latest one, Redeploy. Until then the old value is used.
 

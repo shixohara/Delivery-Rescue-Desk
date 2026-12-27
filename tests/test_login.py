@@ -83,6 +83,32 @@ def test_with_the_lock_off_nobody_waits_but_a_wrong_password_still_fails(web, en
     assert attempt(web, GOOD).status_code == 303
 
 
+def test_demo_access_opens_the_console_without_a_password(web):
+    assert "Demo access" in web.get("/login").text
+    answer = web.post("/login/demo", data={"next": "https://evil.example"})
+    assert answer.status_code == 303
+    assert answer.headers["location"] == "/console"
+    assert is_in(web)
+
+
+def test_two_demo_visitors_get_different_names(web, env):
+    numbers = iter((1, 2))
+    env.setattr(auth.secrets, "randbelow", lambda _: next(numbers))
+    web.post("/login/demo")
+    TestClient(app, follow_redirects=False).post("/login/demo")
+    with db.session() as s:
+        assert set(s.scalars(select(StaffSession.name))) == {"Demo user 1001", "Demo user 1002"}
+
+
+@pytest.mark.parametrize("off", ["DEMO_ACCESS", "EVAL_HOOKS_ENABLED"])
+def test_demo_access_can_be_switched_off(web, env, off):
+    env.setenv(off, "false")
+    config.get_settings.cache_clear()
+    assert "Demo access" not in web.get("/login").text
+    assert web.post("/login/demo").status_code == 404
+    assert not is_in(web)
+
+
 def test_the_lock_is_in_the_database_not_in_memory(web):
     for _ in range(5):
         attempt(web, BAD)

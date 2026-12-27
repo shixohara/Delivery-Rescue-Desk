@@ -23,6 +23,13 @@
       </div>
       <button class="button primary">Log in</button>
     </form>
+    {% if demo %}
+    <form method="post" action="/login/demo" class="stack">
+      <input type="hidden" name="next" value="{{ next_path }}">
+      <p class="hint">Just looking? This is a demo with test data, so you can go in without a password.</p>
+      <button class="button">Demo access</button>
+    </form>
+    {% endif %}
     {% endif %}
   </main>
 </body>
