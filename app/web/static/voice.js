@@ -151,6 +151,7 @@
     if (ringBox.hidden) return;
     clearTimeout(ringTimer);
     ringBox.hidden = true;
+    asked = false; // the desk may call again; the server still decides
     report(result).catch(() => {});
     if (result !== "answered") return;
     rang = true;

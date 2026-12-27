@@ -70,7 +70,9 @@ Every name is in [.env.example](.env.example). Never commit `.env`.
 |---|---|
 | Console on your laptop, `/console` | Any name, plus the `CONSOLE_PASSWORD` you set |
 | Live console, https://delivery-rescue-desk.vercel.app/console | Any name. The password is sent with the submission |
-| Customer chat, `/c/<private link>` | No login. Each customer has their own link |
+| Customer chat, `/c/<private link>` | No login. Each customer has their own link. On a test site, open any chat in the console and click **Open customer page** |
+
+**For graders:** chats started with your own TMS key are listed in the console when you tick **Test runs**. To try the voice call, open a chat whose status is Talking or Waiting, click **Open customer page**, then **Call customer** in the console, and answer in Chrome with a microphone. **Talk instead** on the customer page starts a call too.
 
 ## Test hooks
 
@@ -130,7 +132,7 @@ Of the 20 misses in that first run, none booked the wrong kind of action. In 14 
 | Console: one person per chat. Colleagues see "Being resolved by ..." and cannot take over, reply, book or close | Built and tested |
 | Console: chat windows (up to four at once, or popped out) | Built. Tested in a browser on test data |
 | Console: history of every chat a person handled, with how many were resolved | Built and tested |
-| Browser voice call. The chat page also rings once for a customer who has not replied to the reminder | Built. Ringing, answering, repeating the question and booking tested in a browser with simulated speech. In one short try with a real voice it heard the words correctly. It is not a phone call: the customer must have the chat page open |
+| Browser voice call. The chat page also rings once for a customer who has not replied to the reminder, and whenever the desk clicks **Call customer** | Built. Ringing, answering, repeating the question and booking tested in a browser with simulated speech. In one short try with a real voice it heard the words correctly. It is not a phone call: the customer must have the chat page open |
 | Real TMS sandbox | **Works.** On 27 Dec, 17 test customers in four languages were played through the live hooks. New slot, address fix, prepaid, return and STOP each landed once. One return was left waiting after a rate-limit answer; that bug is fixed. Paths are in [app/tms/contract.py](app/tms/contract.py) |
 | Postgres | Runs on Neon |
 | Live site | Deployed on Vercel. Setup: [docs/HOSTING.md](docs/HOSTING.md) |

@@ -61,6 +61,8 @@ The desk queue puts the last chance first: most failed attempts, then most cash,
 - One click pauses the agent. Staff see the chat, the receipt, the timeline and private notes.
 - Staff can book the agreed slot, prepaid switch or return. It uses the same rules, ledger and key as the agent, so it can't double-book.
 - Staff messages pass the promise check and the opt-out check.
+- **Call customer** makes the customer's open chat page ring. The agent does the talking, with the same rules as in text.
+- **Open customer page** appears only while the test hooks are on, because whoever opens it can write as the customer. On a real site it stays hidden.
 - Handing back makes the agent ask the customer again, unless a booking exists.
 
 ## Rate limit

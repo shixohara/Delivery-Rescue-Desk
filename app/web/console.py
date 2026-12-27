@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 
 from app import clock, db, service
+from app.config import get_settings
 from app.domain import LANGS, SHIPMENT_ACTIONS
 from app.ledger.models import Conversation
 from app.web import history, queries, sessions
@@ -93,6 +94,7 @@ EVENTS = {
     "ndr_received": "Failed delivery reported",
     "message_sent": "Message sent",
     "message_received": "Customer wrote",
+    "call_requested": "Voice call asked for by the desk",
     "call_ringing": "Voice call rang on the chat page",
     "call_answered": "Voice call answered",
     "call_declined": "Voice call declined",
@@ -351,6 +353,8 @@ def _conversation_view(s, conversation_id: str) -> dict:
         "version": _version(s, c),
         "away": away,
         "in_charge": _in_charge(c, away),
+        # Whoever opens it can write as the customer, so only on a test site, never a real one.
+        "customer_page": get_settings().eval_hooks_enabled,
     }
 
 
@@ -433,6 +437,13 @@ def take_over(request: Request, conversation_id: str, staff: StaffPost) -> Respo
         staff,
         conversation_id,
         lambda: service.take_over(conversation_id, staff.name),
+    )
+
+
+@router.post("/c/{conversation_id}/call")
+def call_customer(request: Request, conversation_id: str, staff: StaffPost) -> Response:
+    return _staff_action(
+        request, staff, conversation_id, lambda: service.request_call(conversation_id, staff.name)
     )
 
 

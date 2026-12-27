@@ -114,6 +114,7 @@ th:first-child, td:first-child { padding-left: 1rem; }
 .conversation-head > * + * { margin-top: 0.75rem; }
 .receipt .tape { border-left: 4px solid var(--tape); background: var(--tape-pale); color: var(--tape-ink); }
 .conversation-head .tape { padding: 0; background: none; color: var(--tape); font-size: 1.0625rem; }
+.head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .head-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.75rem; margin-bottom: 0; }
 .facts dd { font-weight: 600; font-size: 0.9375rem; }

@@ -853,12 +853,31 @@ def remind_or_hand_over(conversation_id: str) -> None:
             _no_reply(s, conv)
 
 
+def request_call(conversation_id: str, staff: str) -> None:
+    """The desk asks for a voice call: the customer's chat page rings once more."""
+    with session() as s:
+        conv = _locked(s, conversation_id)
+        sh = conv.shipment
+        if _opted_out(s, sh):
+            raise Blocked("This customer opted out. Nobody may contact them.")
+        if conv.taken_over_by:
+            raise Blocked("Hand the chat back first. The agent does the talking on a call.")
+        if conv.status not in ("waiting", "active"):
+            raise Blocked("Only an open chat with the agent can be called.")
+        if (conv.state or {}).get("call") == "requested":
+            return
+        conv.state = {**(conv.state or {}), "call": "requested"}
+        timeline.add(sh.tenant_id, sh.awb, "call_requested", s, staff=staff)
+
+
 def should_ring(conv: Conversation) -> bool:
-    """Still silent after the reminder, and not called yet: their chat page may ring, once."""
+    """The desk asked for a call, or they are still silent after the reminder (then only once)."""
+    if conv.status not in ("waiting", "active") or conv.taken_over_by:
+        return False
+    if (conv.state or {}).get("call") == "requested":
+        return True
     return (
-        conv.status in ("waiting", "active")
-        and not conv.taken_over_by
-        and conv.reminded_at is not None
+        conv.reminded_at is not None
         and (conv.last_customer_at is None or conv.last_customer_at < conv.reminded_at)
         and "call" not in (conv.state or {})
     )

@@ -422,3 +422,18 @@ def test_every_button_is_understood_without_ai(lang):
     assert read(chat.RETURN_IT[lang][1]).action == "rto"
     assert read(chat.NOT_MINE[lang][1]).never_ordered
     assert read(chat.PERSON[lang][1]).action == "human"
+
+
+def test_test_site_console_opens_the_customer_page_and_calls(web, monkeypatch):
+    monkeypatch.setenv("EVAL_HOOKS_ENABLED", "true")
+    config.get_settings.cache_clear()
+    add(1)
+    page = web.get("/console/c/c1")
+    assert page.status_code == 303 and "token1" not in page.text  # never without a login
+    assert web.post("/console/c/c1/call").status_code in (303, 401, 403)
+    headers = login(web)
+    page = web.get("/console/c/c1").text
+    assert 'href="/c/token1"' in page and "Call customer" in page
+    answer = web.post("/console/c/c1/call", headers=headers)
+    assert answer.status_code == 200 and "Call requested" in answer.text
+    assert "data-ring" in web.get("/c/token1").text

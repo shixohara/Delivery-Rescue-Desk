@@ -110,3 +110,32 @@ def test_an_answered_call_can_book(chat, tms):
 def test_bad_requests(chat):
     assert post(chat[1], "hello") == 422
     assert post("wrong", "ringing") == 404
+
+
+def test_the_desk_can_ask_for_a_call_without_a_reminder(chat):
+    cid, token = chat
+    service.request_call(cid, "Priya")
+    service.request_call(cid, "Priya")  # a double click asks once
+    assert page_rings(token)
+    assert post(token, "ringing") == 204
+    assert not page_rings(token)
+    post(token, "answered")
+    assert calls() == ["call_requested", "call_ringing", "call_answered"]
+    service.request_call(cid, "Priya")  # a new click may ring again
+    assert page_rings(token)
+
+
+def test_the_desk_cannot_call_after_stop(chat):
+    cid, token = chat
+    service.handle_customer_message(cid, "STOP")
+    with pytest.raises(service.Blocked):
+        service.request_call(cid, "Priya")
+    assert not page_rings(token)
+
+
+def test_the_desk_cannot_call_while_a_person_has_the_chat(chat):
+    cid, token = chat
+    service.take_over(cid, "Priya")
+    with pytest.raises(service.Blocked):
+        service.request_call(cid, "Priya")
+    assert not page_rings(token)

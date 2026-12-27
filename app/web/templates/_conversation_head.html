@@ -18,4 +18,11 @@
     <div><dt>Phone</dt><dd class="num">{{ c.shipment.phone_masked or "-" }}</dd></div>
     <div><dt>Delivery tried</dt><dd class="num">{{ c.shipment.attempted_at|ist }}</dd></div>
   </dl>
+  <div class="head-actions">
+    {% if customer_page %}<a class="button on-dark" href="/c/{{ c.token }}" target="_blank" rel="noopener noreferrer">Open customer page</a>{% endif %}
+    {% if c.status in ("waiting", "active") and not c.taken_over_by %}
+    {% if (c.state or {}).get("call") == "requested" %}<span class="quiet" role="status">Call requested. It rings when the customer page is open.</span>
+    {% else %}<button class="button on-dark" type="button" hx-post="/console/c/{{ c.id }}/call" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="this">Call customer</button>{% endif %}
+    {% endif %}
+  </div>
 </header>
