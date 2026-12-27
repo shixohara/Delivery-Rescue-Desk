@@ -495,6 +495,13 @@ _DAY_WORDS: list[tuple[re.Pattern[str], int]] = [
             r"நாளன்னிக்கு",
             r"naalai ?marunaa?l\w*",
             r"nalanaiku",
+            r"naa?la+n+(?:ai|a|i)?k+[iu]\w*",
+            r"நாளான்னைக்கு",
+            r"நாளைக்கழிச்சு",
+            r"(?:naa?laikk?u|naa?lai|nalaikk?u) (?:adutha|maru) ?naal\w*",
+            r"நாளைக்கு (?:அடுத்த|மறு) ?நாள்",
+            r"(?:naa?la|naa?lai) ?maru ?naal\w*",
+            r"(?:rendu|2) naal (?:kal[iy]\w*|kazh?i\w*|apparam)",
         ),
         2,
     ),
@@ -514,6 +521,11 @@ _DAY_WORDS: list[tuple[re.Pattern[str], int]] = [
             r"kal",
             r"kl",
             r"next day",
+            r"to?m+a?r+a?ow",
+            r"2moro",
+            r"tomm?or?row?",
+            r"tmo?rrow",
+            r"na+li?kk?u",
             r"कल",
             r"நாளை",
             r"நாளைக்",
@@ -529,6 +541,8 @@ _DAY_WORDS: list[tuple[re.Pattern[str], int]] = [
             r"2day",
             r"tonight",
             r"tdy",
+            r"tody",
+            r"toda",
             r"aaj",
             r"aj",
             r"आज",
@@ -560,8 +574,9 @@ _BUSY = words(
     r"(?:i'?m|i am|am|we are) (?:very |so |a bit |little |quite |still )?(?:busy|occupied|driving|in (?:a |the )?(?:meeting|class))", r"^\W*(?:very )?busy\W*$", r"busy (?:hu|hoon|hun)", r"(?:meeting|class) (?:me|mein) (?:hu|hoon|hun)", r"(?:व्यस्त|बिजी|मीटिंग में) (?:हूं|हूँ)", r"பிஸியா", r"(?:busy ?(?:ya|yaa|ah)?|meeting ?la) (?:iruk\w+)",
 )  # fmt: skip  # fmt: skip
 _WEEKDAYS = [
-    (r"mon(?:day)?", r"som[vw]aa?r", "सोमवार", "திங்கள்", "திங்கட்கிழமை"), (r"tue(?:s|sday)?", r"mangal[vw]aa?r", "मंगलवार", "செவ்வாய்"), (r"wed(?:nesday)?", r"budh[vw]aa?r", "बुधवार", "புதன்"), (r"thu(?:rs?|rsday)?", r"guru[vw]aa?r", r"veer[vw]aa?r", "गुरुवार", "வியாழ"),
-    (r"fri(?:day)?", r"shukr?a?[vw]aa?r", "शुक्रवार", "வெள்ளி"), (r"sat(?:urday)?", r"shani[vw]aa?r", "शनिवार", "சனி"), (r"sun(?:day)?", r"ravi[vw]aa?r", r"it[vw]aa?r", "रविवार", "इतवार", "ஞாயிறு", "ஞாயிற்று"),
+    (r"mon(?:day)?", r"monda?y?", r"som[vw]aa?r", "सोमवार", "திங்கள்", "திங்கட்கிழமை", "திங்கக்கிழமை", r"thing[ak]\w*(?: ?k[ie](?:zh|l)a?mai)?"), (r"tue(?:s|sday)?", r"tues?da?y", r"tusday", r"mangal[vw]aa?r", r"mangal ko", "मंगलवार", "செவ்வாய்", r"sevv?ai\w*(?: ?k[ie](?:zh|l)a?mai)?"),
+    (r"wed(?:nesday)?", r"wedn?e?sda?y", r"wensday", r"budh[vw]aa?r", r"budh ko", "बुधवार", "புதன்", r"budhan(?: ?k[ie](?:zh|l)a?mai)?", r"pudhan(?: ?k[ie](?:zh|l)a?mai)?"), (r"thu(?:rs?|rsday)?", r"thr?u?r?sda?y", r"guru[vw]aa?r", r"veer[vw]aa?r", r"b[ir]+ih?aspati(?:[vw]aa?r)?", "गुरुवार", "बृहस्पतिवार", "वीरवार", "வியாழ", r"viya[zl]h?[ae]n(?: ?k[ie](?:zh|l)a?mai)?"),
+    (r"fri(?:day)?", r"fri?da?y", r"firday", r"shukr?a?[vw]aa?r", r"jumm?[ae](?: ko| ke din)?", "शुक्रवार", "जुम्मे", "வெள்ளி", r"vell?i(?: ?k[ie](?:zh|l)a?mai)?"), (r"sat(?:urday)?", r"sat[eu]?r?da?y", r"shani[vw]aa?r", r"shanichar", "शनिवार", "शनिचर", "சனி", r"sani(?: ?k[ie](?:zh|l)a?mai)?"), (r"sun(?:day)?", r"ravi[vw]aa?r", r"it[vw]aa?r", "रविवार", "इतवार", "ஞாயிறு", "ஞாயிற்று", "ஞாயித்து", r"n[yj]a+yi[rt]\w*(?: ?k[ie](?:zh|l)a?mai)?"),
 ]  # fmt: skip
 _WEEKEND = words(r"weekends?", r"week end")
 _WEEKDAY_RE = [words(*names) for names in _WEEKDAYS]
@@ -592,20 +607,27 @@ _DATE_WORD = re.compile(
     + r"\s+(\d{1,2})(?!\d)"
 )
 _DATE_NUM = re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})(?:/\d{2,4})?(?![\d/])")
-_DATE_TH = re.compile(r"(?<!\d)(\d{1,2})\s*(?:st|nd|rd|th|tarikh|tareekh|तारीख|தேதி)(?!\w)")
+_NO_DATE = r"(?!\s*(?:floor|flr|cross|main|street|st|road|rd|lane|block|stage|phase|manzil|man?jil|maa?la|avenue|ave|sector|gali|galli|gate|house|flat|मंजिल|माला|मंज़िल|மாடி|தளம்|maadi|building|tower|wing)(?!\w))"
+_DATE_TH = re.compile(
+    r"(?<![\d/])(\d{1,2})\s*(?:st|nd|rd|th|tarikh|tareekh|तारीख|தேதி|thedhi|thethi)(?!\w)"
+    + _NO_DATE
+    + r"|(?<![\d/:.])(1[3-9]|2\d|3[01])\s*(?:ko|ki|को|की)(?=\s*(?:$|[,.]|\w*\s*(?:subah|sha+m|dopahar|raat|bhej|aana|aao|aa|सुबह|शाम|दोपहर|भेज|आ)))"
+)
 
 _DATE_SLOT = re.compile(
     r"(?<![\d:/.-])(1[3-9]|2\d|3[01])\s+(?:morn|after|even|night|subah|dopahar|sha+m|सुबह|दोपहर|शाम|காலை|மதிய|மாலை)"
 )
 _SLOT_WORDS: list[tuple[re.Pattern[str], Slot]] = [
-    (words(r"before (?:it (?:gets|is|goes) )?dark", r"before (?:the )?(?:evening|sun ?set)"), "afternoon"),
+    (words(r"before (?:noon|lunch|12(?! ?pm))", r"b4 (?:noon|12|lunch)"), "morning"),
+    (words(r"before (?:it (?:gets|is|goes) )?dark", r"before (?:the )?(?:evening|sun ?set)", r"sha+m (?:se|ke|hone se) (?:pehle|pahle)", r"शाम (?:से|के|होने से) पहले", r"early afternoon"), "afternoon"),
+    (words(r"early evening", r"late afternoon"), "evening"),
     (words(r"(?:after|once|when|gets?|getting|goes|is|turns?|till|until) (?:(?:it|it's|it is|gets?|getting|goes|is) )*dark", r"dark (?:outside|ho)", r"(?:the )?sun (?:sets?|goes down|has set|has gone down|is down|down)", r"(?:at|by|after|around|near|till|until|during|post) (?:the )?sun ?set(?: time)?", r"sun ?set (?:time|ke|ko|par|pe)", r"(?:lamps?|street ?lights?) (?:are |come |get )?(?:lit|on)", r"after (?:my |the )?(?:duty|shift)(?: (?:ends|is over|gets over))?", r"andhera", r"andhere (?:me|mein|ke)", r"(?:suraj|sooraj|surya) (?:ke )?(?:dhal|dub|doob|dhul)\w*", r"(?:duty|kaam|office) se (?:laut|aa|wapas|vapas|ghar)\w*(?: \w+){0,2} (?:baad|bad)", r"(?:अंधेरा|अंधेरे)", r"(?:सूरज|सूर्य) (?:के )?(?:ढल|डूब|अस्त)\S*", r"(?:ड्यूटी|काम|ऑफिस|दफ्तर) से (?:लौट|आ|वापस|घर)\S*(?: \S+){0,2} बाद", r"இருட்ட", r"இருட்டி", r"இருட்டு", r"(?:சூரியன்|சூரிய) (?:மறை|அஸ்தம|இறங்)", r"iruttu", r"irutt?[ia]\w*", r"(?:suriyan|sooriyan) (?:marai|marain|erang)\w*"), "evening"),
     (words(r"(?:the )?sun(?: is|'s)? (?:right |directly )?(?:overhead|high|on top|above)(?: \w+)?", r"mid ?day", r"(?:suraj|sooraj) (?:bilkul )?(?:sir|sar)(?: (?:ke upar|par|pe))?", r"(?:sir|sar) (?:ke upar|par|pe) (?:suraj|sooraj)", r"(?:सूरज|सूर्य) (?:बिल्कुल )?(?:सिर|सर)(?: (?:के ऊपर|पर|पे))?", r"(?:सिर|सर) (?:के ऊपर|पर) (?:सूरज|सूर्य)", r"(?:சூரியன்|வெயில்) (?:உச்சி|தலைக்கு|தலை)", r"உச்சி (?:வெயில்|நேரம்|வேளை|வெய்யில்)", r"சாப்பாட்டு (?:நேரம்|டைம்|வேளை)", r"uchi (?:veyil|neram|vela)\w*"), "afternoon"),
     (words(r"(?:the )?sun (?:rises?|comes up|is up|has risen|up)(?! \w*(?:apart|height|tower|build|resid|villa|enclave|nagar|colony|complex))", r"(?:at|by|after|around|till|until|during|post|before) (?:the )?sun ?rise(?! (?:apart|height|tower|build|resid|villa|enclave|nagar|colony|complex)\w*)", r"day ?break", r"(?:at|by|after|around|before) dawn", r"break ?fast", r"(?:suraj|sooraj|surya) (?:ke )?(?:nikal|ug|uug)\w*", r"(?:nashta|naashta|nasta|nashte|naashte)", r"(?:सूरज|सूर्य) (?:के )?(?:निकल|उग|उदय)\S*", r"(?:नाश्ता|नाश्ते)", r"(?:சூரியன்|சூரிய) (?:உதி|உதய|வந்த|வரும்)", r"விடிஞ்ச", r"விடிய", r"(?:டிபன்|டிஃபன்)", r"tiff?in", r"(?:suriyan|sooriyan) (?:udhi|uthi)\w*", r"vidinj\w*"), "morning"),
     (words(r"after dinner", r"(?:dinner|raat|night)(?: \w+){0,3} (?:baad|bad)", r"रात (?:का|के|को)(?: \S+){0,2} बाद"), "evening"),
-    (words(r"(?:second|2nd|latter) half", r"dop[aeh]+r", r"(?:lunch|kha+na|khane|khana khane) (?:ke|k|karne ke) (?:baad|bad)", r"(?:खाना )?खाने के बाद", r"लंच के बाद", r"(?:சாப்பாட்டுக்கு|சாப்பிட்ட|சாப்பாடு)\S* (?:அப்புறம்|பிறகு|பின்)", r"sa+p+[ao]*[dt]+u?(?:ku|ku?ku)? (?:app?[ua]r[au]m|piragu)", r"(?:after|post) lunch", r"before (?:evening|sunset)", r"after ?noon\w*", r"aftern?oo?n", r"aftrnoon", r"noon", r"dopah?[ae]r", r"dopehar", r"dophar", r"dupahar", r"duphar", r"lunch ?time", r"दोपहर", r"दुपहर", r"மதிய", r"மத்தியான", r"பிற்பகல்", r"madh?iyam"), "afternoon"),
-    (words(r"(?:first|1st) half", r"morn\w*", r"subha", r"mornings?", r"mrng", r"mornin", r"mng", r"early", r"before (?:noon|lunch)", r"forenoon", r"subah?", r"subeh", r"savere", r"sawere", r"सुबह", r"सवेरे", r"காலை", r"காலையில", r"kaa?lai\w*"), "morning"),
-    (words(r"to ?night", r"(?:end of (?:the )?day|eod)", r"office (?:se )?(?:\w+ ){0,2}(?:ke|k) (?:baad|bad)", r"ऑफिस (?:से )?(?:\S+ ){0,2}के बाद", r"(?:ஆபீஸ்|ஆபிஸ்|ஆஃபீஸ்|வேலை)\S* (?:முடிஞ்ச|முடித்த|விட்டு|முடிந்த)", r"(?:office|velai|vela) (?:mudinj\w*|mudich\w*|vittu)", r"ராத்திரி", r"நைட்", r"ra+th?i?ri", r"evenings?", r"evng", r"evening?", r"eve", r"evn?ing", r"nights?", r"late", r"after (?:work|office)", r"sha+m", r"sham", r"raat", r"office ke baad", r"शाम", r"रात", r"sa+ya+ngaa?lam", r"மாலை", r"சாயங்கால", r"சாயந்திர", r"இரவு", r"ஈவ்னிங்", r"maa?lai\w*"), "evening"),
+    (words(r"(?:second|2nd|latter) half", r"dop[aeh]+r", r"(?:lunch|kha+na|khane|khana khane) (?:ke|k|karne ke) (?:baad|bad)", r"(?:खाना )?खाने के बाद", r"लंच के बाद", r"(?:சாப்பாட்டுக்கு|சாப்பிட்ட|சாப்பாடு)\S* (?:அப்புறம்|பிறகு|பின்)", r"sa+p+[ao]*[dt]+u?(?:ku|ku?ku)? (?:app?[ua]r[au]m|piragu)", r"(?:after|post) lunch", r"before (?:evening|sunset)", r"after ?noon\w*", r"aftern?oo?n", r"aftrnoon", r"noon", r"dopah?[ae]r", r"dopehar", r"dophar", r"dupahar", r"duphar", r"lunch ?time", r"दोपहर", r"दुपहर", r"மதிய", r"மத்தியான", r"பிற்பகல்", r"madh?iyam", r"ma[dt]h?i?y[ae]+m\w*", r"ma[dt]h?y[ae]+n[ae]+m\w*", r"aftr?n?oon", r"aft"), "afternoon"),
+    (words(r"(?:first|1st) half", r"morn\w*", r"subha", r"mornings?", r"mrng", r"mornin", r"mng", r"early(?! (?:evening|afternoon|dinner|sleep))(?<!sleep\x20early)", r"before (?:noon|lunch|12)", r"b4 (?:noon|12|lunch)", r"முற்பகல்", r"kaa?thaa?la\w*", r"sbh", r"forenoon", r"subah?", r"subeh", r"savere", r"sawere", r"सुबह", r"सवेरे", r"காலை", r"காலையில", r"kaa?lai\w*"), "morning"),
+    (words(r"to ?night", r"(?:end of (?:the )?day|eod)", r"office (?:se )?(?:\w+ ){0,2}(?:ke|k) (?:baad|bad)", r"ऑफिस (?:से )?(?:\S+ ){0,2}के बाद", r"(?:ஆபீஸ்|ஆபிஸ்|ஆஃபீஸ்|வேலை)\S* (?:முடிஞ்ச|முடித்த|விட்டு|முடிந்த)", r"(?:office|velai|vela) (?:mudinj\w*|mudich\w*|vittu)", r"ராத்திரி", r"நைட்", r"ra+th?i?ri", r"evenings?", r"evng", r"evening?", r"eve", r"evn?ing", r"nights?", r"late(?! (?:reply|response|answer|message|msg|delivery|ho|mat|na|pann))(?<!too\x20late)(?<!be\x20late)(?<!come\x20late)", r"sandhya", r"संध्या", r"sa+y[ao]?nda?h?a?ra?m\w*", r"sa+y[ao]n?ka+l\w*", r"சாயந்தர", r"evn?in?g", r"evening?s?", r"after (?:work|office)", r"sha+m", r"sham", r"raat", r"office ke baad", r"शाम", r"रात", r"sa+ya+ngaa?lam", r"மாலை", r"சாயங்கால", r"சாயந்திர", r"இரவு", r"ஈவ்னிங்", r"maa?lai\w*"), "evening"),
 ]  # fmt: skip
 _ANYTIME = words(r"any ?time", r"whenever(?= (?:you|u|possible|is (?:ok|fine|convenient)|works|suits)(?!\w)|\W*$)", r"whole day", r"all day", r"any slot", r"kabhi bhi", r"kisi bhi (?:time|samay|waqt)", r"kabhi b", r"पूरे दिन", r"कभी भी", r"किसी भी समय", r"எப்போ வேணா", r"எப்போது வேண்டுமானாலும்", r"எந்த நேர")  # fmt: skip
 _CLOCK = re.compile(
@@ -740,6 +762,7 @@ def _rule_out(c: str) -> tuple[str, set[bool], list[str]]:
 
 
 def _find_day(t: str, today: date) -> int | None:
+    t = _THE_SUN.sub(" ", t)  # "when the sun sets" is not Sunday
     if (after := _day_after(t, today)) is not None:
         return after
     if m := _IN_DAYS.search(t):
@@ -752,7 +775,7 @@ def _find_day(t: str, today: date) -> int | None:
     if m and (found := _offset(int(m[1]), int(m[2]), today)) is not None:
         return found
     if m := _DATE_TH.search(t):
-        day = int(m[1])
+        day = int(m[1] or m[2])
         month = today.month if day >= today.day else today.month % 12 + 1
         return _offset(day, month, today)
     for pattern, offset in _DAY_WORDS:
@@ -854,7 +877,117 @@ def find_when(text: str, today: date) -> tuple[int | None, Slot | None]:
     current = _IN_HOURS.sub(" ", _current(text))
     if False in _read_times(text)[1]:  # "any time except morning" is not the morning
         current = _ANYTIME.sub(" ", current)
+    current = _wanted_part(current, today)[0]
     return _find_day(current, today), _find_slot(current)
+
+
+_CORRECTS = words(
+    r"no,? wait", r"wait,? no", r"wait", r"sorry", r"actually", r"i mean(?:t)?", r"oops", r"no no", r"nahi nahi", r"arre? (?:nahi|rehne do)", r"rehne do", r"illa illa", r"नहीं नहीं", r"सॉरी", r"रहने दो", r"இல்ல இல்ல", r"சாரி"
+)  # fmt: skip
+_ONE_OF = re.compile(  # "tomorrow or Friday", "Friday to Saturday": any of them will do
+    r"\s*(?:(?:morning|afternoon|evening|subah|dopahar|sha+m|ko|ke|the|on|in|is|at)\s+)*(?:or|ya|or else|and|aur|to|till|se|tak|also|bhi|both|/|-|&|या|और|से|அல்லது|illa|illana|இல்ல|இல்லனா)(?!\w)"
+)
+_REQUEST = words(
+    r"(?:re-?)?deliver\w*", r"send", r"bring", r"come(?! (?:home|back))", r"resend", r"re-?schedule\w*", r"make it", r"try", r"please", r"pls", r"plz", r"(?:is|works|will be|be) (?:\w+ )?(?:ok|okay|fine|best|better|good)", r"works", r"(?:any ?time|any slot)", r"slot",
+    r"bhej\w*", r"bhijwa\w*", r"aa ?(?:jao|jana|jaiye|jaao|jaana)", r"aana", r"aao", r"aaiye", r"aaye", r"la(?:o| ?(?:do|dijiye|dena|na))", r"le ?aa\w*", r"kar ?(?:do|dena|dijiye)", r"theek", r"thik", r"chalega", r"rakh ?(?:do|lo)", r"milega", r"mil jayega", r"de ?(?:do|dena|jao|jana)",
+    r"भेज\S*", r"आ(?:ना|ओ|इए|ए)", r"आ (?:जाओ|जाना|जाइए)", r"ला(?:ओ|ना)", r"कर (?:दो|देना|दीजिए)", r"दे (?:दो|देना|जाना|जाओ)", r"ठीक", r"चलेगा",
+    r"(?:வாங்க|வாருங்க|வந்துடு|வரலாம்|வரவும்|அனுப்பு|அனுப்பி|கொண்டு|டெலிவரி|கொடு|குடு)", r"(?:vaanga|vaa?ng?a|vandhu\w*|varalaa?m|varavum|anupp\w*|kondu\w*|kudu\w*|kodu\w*|deliver\w*)",
+)  # fmt: skip
+_BUSY_THEN = words(  # said about a day: not the day they want
+    r"(?:nahi|nahin|nhi) (?:chahiye|chaiye)", r"नहीं चाहिए", r"(?:வேண்டாம்|வேணாம்)", r"(?:vendam|venam)",
+    r"(?:exams?|wedding|function|marriage|flight|train|salary|interview|meeting|guests?|party|shift|appointment|difficult|closed|shut|nap|sleep|out of town|office|work|busy)", r"i (?:finish|open|sleep|told|said|will be back|return|leave|get paid)", r"(?:he|she|they|you) (?:told|said|came|promised)", r"(?:aa|a) gay[ae]", r"no cash", r"(?:cash|money) (?:nahi|nhi)",
+    r"(?:shaa?di|pariksha|imtihan|tankhwah|tankhwa|lautunga|lautungi|laut\w*|aaunga|aaungi|jaunga|jaungi|jata|jati|jana|sota|soti|nikal\w*|bola|bahar|gaon|chutti|kaam|puja|pooja|rehta|rehti|hota|hoti)", r"(?:शादी|परीक्षा|एग्जाम|सैलरी|तनख्वाह|लौट\S*|आऊंगा|आऊंगी|जाऊंगा|जाऊंगी|जाता|जाती|जाना|सोता|सोती|निकल\S*|बाहर|गांव|छुट्टी|काम|पूजा|ऑफिस|मीटिंग)",
+    r"(?:கஷ்ட|வேலை|ஊருக்கு|போறே|போகிறே|வருவே|திரும்பி|கல்யாண|பரீட்சை|எக்ஸாம்|மீட்டிங்|சம்பள|விசேஷ|தூங்கு)", r"(?:kashtam\w*|velai|vela|ooru?k+u|oorla|poren|pogiren|varuven|reach|thirumbi|kalya?nam|exam|meeting|sambalam|visesham|thoonguv\w*)",
+)  # fmt: skip
+_PARTS = re.compile(
+    r"[,.;:!?\u0964\n]+|(?<!\S)(?:so|then|but|and|because|to(?=h)|toh|isliye|phir|aur|lekin|magar|par(?= )|तो|इसलिए|और|लेकिन|फिर|मगर|ஆனா|அதனால|அதனால்|adhanala)(?!\S)"
+)
+
+
+def _spans(t: str, day: bool) -> list[tuple[int, int]]:
+    patterns = (
+        (_IN_DAYS, _DATE_WORD, _DATE_NUM, _DATE_TH, *(p for p, _ in _DAY_WORDS), *_WEEKDAY_RE)
+        if day
+        else (*(p for p, _ in _SLOT_WORDS), _CLOCK, _CLOCK_BARE, _CLOCK_AT)
+    )
+    if day:
+        t = _THE_SUN.sub(lambda m: " " * len(m[0]), t)
+    found: list[tuple[int, int]] = []
+    for m in (m for p in patterns for m in p.finditer(t)):
+        if all(m.end() <= s or m.start() >= e for s, e in found):
+            found.append(m.span())
+    return sorted(found)
+
+
+def _values(t: str, today: date, day: bool) -> list:
+    """Every different day (or time of day) named, unless they say any of them will do."""
+    if day and (after := _day_after(t, today)) is not None:
+        return [after]  # "the day after Friday"
+    out, last = [], None
+    for start, end in _spans(t, day):
+        value = _find_day(t[start:end], today) if day else _find_slot(t[start:end])
+        near = last is not None and not t[last:start].strip(" ,")
+        if not day and near and re.search(r"\d", t[start:end]):
+            last = end  # "raat 9 baje": the word says which 9
+            continue
+        if value is None:
+            continue
+        either = last is not None and _ONE_OF.match(t, last) and start - last < 25
+        if value not in out and not either:
+            out.append(value)
+        last = end
+    return out
+
+
+def _wanted_part(t: str, today: date) -> tuple[str, bool, bool]:
+    """When two days or two times are named: the part that asks for the delivery, if exactly one
+    does ("exam kal hai, friday ko bhejna"). Otherwise the whole, and what we can't choose."""
+    two_days, two_slots = len(_values(t, today, True)) > 1, len(_values(t, today, False)) > 1
+    if not (two_days or two_slots):
+        return t, False, False
+    if fix := list(_CORRECTS.finditer(t)):  # "tomorrow, no wait, day after": the last word counts
+        before, after = t[: fix[-1].start()], t[fix[-1].end() :]
+        kept = [after]
+        for d in (True, False):
+            found = _values(after, today, d) or _values(before, today, d)
+            if len(found) != 1:
+                break
+            if not _values(after, today, d):
+                kept += [before[s:e] for s, e in _spans(before, d)][:1]
+        else:
+            return " , ".join(kept), False, False
+    parts = [p for p in _PARTS.split(t) if p and p.strip()]
+    timed = [p for p in parts if _values(p, today, True) or _values(p, today, False)]
+    asks = [p for p in timed if not _BUSY_THEN.search(p)]
+    both = " , ".join(asks)  # "you said Friday. Friday evening, come": the same day twice
+    if asks and all(len(_values(both, today, d)) == 1 for d in (True, False)):
+        return both, False, False
+    if len(asks) != 1:
+        asks = [p for p in asks or timed if _REQUEST.search(p)]
+    if len(asks) == 1 and not _BUSY_THEN.search(asks[0]):
+        part = asks[0]
+        days, slots = _values(part, today, True), _values(part, today, False)
+        if len(days) < 2 and len(slots) < 2:
+            if days and slots:
+                return part, False, False
+            # "Tomorrow I'm at the ATM in the morning, come in the evening": the day is shared.
+            every = _values(t, today, True)
+            if not days and len(every) == 1:
+                rest = " , ".join(p for p in timed if _values(p, today, True))
+                day = next(rest[s:e] for s, e in _spans(rest, True))
+                return f"{day} {part}", False, False
+            if not slots and len(_values(t, today, False)) < 2 and not any(
+                _BUSY_THEN.search(p) and _values(p, today, False) for p in timed
+            ):  # fmt: skip
+                slot = next((t[s:e] for s, e in _spans(t, False)), "")
+                return f"{part} {slot}", False, False
+            return part, not days, False
+    return t, two_days, two_slots
+
+
+def two_times(text: str, today: date) -> tuple[bool, bool]:
+    """Two different days, or two times of day, and nothing says which one they want."""
+    return _wanted_part(_IN_HOURS.sub(" ", _current(text)), today)[1:]
 
 
 def _day_after_that(t: str, today: date) -> tuple[int, Slot | None] | None:
@@ -1146,6 +1279,7 @@ def _read(
         text = t = kept
     parts = address.parse(text, expecting)
     day, slot = find_when(text, today)
+    which_day, which_slot = two_times(text, today)
     if (
         "line1" in expecting
         and parts.line1
@@ -1153,9 +1287,10 @@ def _read(
         and not (_CLOCK.search(t) or _DATE_WORD.search(t))
     ):  # "22/4 Temple Street", "3rd Street": those numbers are the address, not a date
         day, slot = find_when(re.sub(r"\S*\d\S*", " ", text), today)
+        which_day = which_slot = False
     if meaning.only_asking(t) and not parts.is_strong and not _DISCOUNT.search(t):
         return Intent(action="question")
-    agreed = bool(pending) and _yes_to(pending, text, t, asked)
+    agreed = not (which_day or which_slot) and bool(pending) and _yes_to(pending, text, t, asked)
     if agreed and pending == "reattempt" and (day is not None or slot is not None):
         return Intent(action="reattempt", day_offset=day, slot=slot, yes=True)
     if agreed:
@@ -1258,6 +1393,15 @@ def _read(
         return Intent(action="off_topic")
     if in_hours is not None:
         return Intent(action="reattempt", in_hours=in_hours)
+    if which_day or which_slot:  # never pick one: the AI reads the whole message, or we ask
+        return Intent(
+            action="reattempt",
+            day_offset=None if which_day else day,
+            slot=None if which_slot else slot,
+            not_day=which_day,
+            not_slot=which_slot,
+            two_times=True,
+        )
     if day is not None or slot is not None:
         return Intent(action="reattempt", day_offset=day, slot=slot, yes=clear, **ruled_out)
     for about, asks in _QUESTIONS:  # who, which order, how much

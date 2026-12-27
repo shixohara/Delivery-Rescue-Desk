@@ -5,7 +5,7 @@ Every list has its opposite: a brake that stops wrong actions must not stop the 
 
 import pytest
 
-from tests.test_meaning import answer, read, said
+from tests.test_meaning import answer, read
 
 
 def opposite(bad, good):
@@ -215,3 +215,110 @@ def test_yes_but_is_never_a_yes(text, books, kind):
     if books and "aana" in text and kind != "slot":
         pytest.skip("'yes, come' answers only the delivery question")
     assert bool(answer(text, kind).book) == books
+
+
+# ----- two days or two times: the one they ask for, or else we ask. Never a guess.
+@pytest.mark.parametrize(
+    "text, day, slot",
+    [
+        ("main abhi Delhi me hu, shukravar raat ko lautunga, shanivar subah bhej do", 4, "morning"),
+        ("maine bola tha friday, phir bhi aaj aa gaye! friday shaam ko hi aana", 3, "evening"),
+        ("kal nikal raha hu gaon ke liye, aaj hi bhej do shaam se pehle", 0, "afternoon"),
+        ("कल घर में शादी है, शुक्रवार सुबह भेजो", 3, "morning"),
+        ("salary friday ko aayegi, saturday subah aana", 4, "morning"),
+        ("parso shaadi me jana hai, kal subah hi bhej do", 1, "morning"),
+        ("thursday ko exam hai, friday ko dopahar me bhejna", 3, "afternoon"),
+        ("kal mat bhejna, shukravar subah bhej do", 3, "morning"),
+        ("subah office jata hu, kal shaam ko bhejna", 1, "evening"),
+        ("सुबह ऑफिस जाता हूँ, कल शाम को भेजना", 1, "evening"),
+        ("dopahar me sota hu, kal shaam ko bhejna", 1, "evening"),
+        ("subah ghar pe koi nahi hota, kal shaam ko bhejna", 1, "evening"),
+        ("வெள்ளிக்கிழமை திரும்பி வருவேன், சனிக்கிழமை மாலை வாங்க", 4, "evening"),
+        ("நாளைக்கு ஊருக்கு போறேன், வெள்ளிக்கிழமை மாலை வாங்க", 3, "evening"),
+        ("வெள்ளிக்கிழமை வேலை இருக்கு, சனிக்கிழமை காலை வாங்க", 4, "morning"),
+        ("naalaikku office iruku, friday kaalaila vaanga", 3, "morning"),
+        ("tomorrow is difficult, friday evening vaanga", 3, "evening"),
+        ("My exam is tomorrow, please deliver on Friday evening", 3, "evening"),
+        ("Salary comes on Friday, please come Saturday evening", 4, "evening"),
+        ("No cash today but I will have it Friday evening", 3, "evening"),
+        ("Today my shop is closed, Friday morning please", 3, "morning"),
+        ("He told me tomorrow morning. Please make it Friday evening", 3, "evening"),
+        ("I'm travelling tomorrow. Friday afternoon works", 3, "afternoon"),
+        ("Early evening tomorrow please", 1, "evening"),
+        ("Reception was shut for lunch. Try tomorrow before noon", 1, "morning"),
+        ("The kids nap in the afternoon, tomorrow morning is best", 1, "morning"),
+        ("I finish my morning shift at 2, come tomorrow evening", 1, "evening"),
+        ("I open the shop at 10 am. Tomorrow at 5 pm is good", 1, "evening"),
+        ("tomorrow or Friday evening", 1, "evening"),
+        ("day after tomorrow evening", 2, "evening"),
+        ("tomorrow morning", 1, "morning"),
+    ],
+)
+def test_the_day_they_ask_for(text, day, slot):
+    intent = read(text)
+    assert (intent.action, intent.day_offset, intent.slot) == ("reattempt", day, slot)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "tomorrow my cousin lands, friday we rest",
+        "friday evening tomorrow morning",
+        "kal didi, friday bhaiya",
+        "நாளைக்கு அக்கா, வெள்ளிக்கிழமை அண்ணா",
+    ],
+)
+def test_two_days_and_no_telling_which_asks(text):
+    assert read(text).day_offset is None and read(text).two_times
+    step = answer(text, "slot")  # even over a day we had read back
+    assert step.book is None and step.state["pending"] is None
+
+
+@pytest.mark.parametrize(
+    "text", ["yes, tomorrow or friday?", "yes friday evening tomorrow morning"]
+)
+def test_two_days_beside_a_yes_never_book(text):
+    assert answer(text, "slot").book is None
+
+
+# ----- days and times in Roman letters, short dates, typos; a floor is never a date
+@pytest.mark.parametrize(
+    "text, day, slot",
+    [
+        ("24 ko shaam", 2, "evening"),
+        ("25 ko subah bhejna", 3, "morning"),
+        ("velli kelamai kaalaila", 3, "morning"),
+        ("sani kizhamai maalai", 4, "evening"),
+        ("naalanaikku kaalaila anuppunga", 2, "morning"),
+        ("naalaikku adutha naal kaalaila", 2, "morning"),
+        ("நாளைக்கு அடுத்த நாள் காலை", 2, "morning"),
+        ("naalaikku mathiyam", 1, "afternoon"),
+        ("naalaikku saayndharam", 1, "evening"),
+        ("Thrusday evening", 2, "evening"),
+        ("frday evening", 3, "evening"),
+        ("saterday morning", 4, "morning"),
+        ("jumme ko subah", 3, "morning"),
+        ("shanichar shaam", 4, "evening"),
+        ("बृहस्पतिवार सुबह", 2, "morning"),
+        ("2nd floor pe rehta hu, kal shaam bhejo", 1, "evening"),
+    ],
+)
+def test_days_and_times_people_type(text, day, slot):
+    intent = read(text)
+    assert (intent.day_offset, intent.slot) == (day, slot)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "mera ghar 2nd floor pe hai",
+        "1st floor pe aana, lift nahi hai",
+        "25th floor pe hu",
+        "4th cross road pe hu",
+        "it's on the 3rd floor",
+        "add 3rd floor also",
+        "sorry for the late reply",
+    ],
+)
+def test_a_floor_or_a_late_reply_is_no_time(text):
+    assert (read(text).day_offset, read(text).slot) == (None, None)

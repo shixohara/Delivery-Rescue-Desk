@@ -634,6 +634,7 @@ def test_a_change_while_booking_stays_with_the_desk(chat, tms):
     chat.say("make it evening")
     assert chat.now.status == "desk"
     tms.error_rate = 0.0
+    tms.events = tms.events[:60]  # the poll reads the whole feed: a short one does here
     jobs.tick()
     jobs.tick()  # the second round must not tell them twice
     assert [a for a, _ in chat.writes] == ["reattempt"] and chat.said == [
