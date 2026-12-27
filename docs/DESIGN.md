@@ -1,5 +1,7 @@
 # Delivery Rescue Desk: design and build spec
 
+> **This is the plan written before the build.** Some of it changed: the app runs on Vercel and Neon (not Oracle, Caddy or DuckDNS), pages check for updates every 3 seconds (no WebSocket or live events), and GitHub Actions and Playwright tests were not built. What was really built is in [ARCHITECTURE.md](../ARCHITECTURE.md), the reasons in [DECISIONS.md](DECISIONS.md).
+
 Give this file to Claude Code as the source of truth. Read it fully before writing any code. If it conflicts with a chat instruction, stop and ask.
 
 ## 1. What we are building
@@ -307,6 +309,7 @@ The unique key on `bookings.idempotency_key` is the database-level guarantee tha
 - Opening a shipment shows the conversation beside its timeline.
 - Takeover: one click pauses the agent for that conversation; a second click hands it back.
 - Staff messages go through the promise guard and the opt-out check.
+- Staff can book a slot, prepaid switch or return the customer agreed to, through the same ledger. Handing back makes the agent ask again.
 - Metrics: contacted, resolved, rescued %, median and p90 time to resolve, RTO confirmed, no reply, opted out, INR per rescued shipment.
 - The numbers follow the brand, city, reason, language and date filters.
 - Mark as resolved: needs a take-over and a reason. Sends and books nothing, never counts as rescued, refused while a booking is unfinished. Afterwards the agent never books for that chat; new messages go back to the desk.

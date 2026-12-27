@@ -56,9 +56,16 @@ Each parcel has a plain-language receipt at the top of its console page: what th
 
 The desk queue puts the last chance first: most failed attempts, then most cash, then longest wait.
 
+## When a person takes over
+
+- One click pauses the agent. Staff see the chat, the receipt, the timeline and private notes.
+- Staff can book the agreed slot, prepaid switch or return. It uses the same rules, ledger and key as the agent, so it can't double-book.
+- Staff messages pass the promise check and the opt-out check.
+- Handing back makes the agent ask the customer again, unless a booking exists.
+
 ## Rate limit
 
-The TMS allows 30 calls a minute per key. We stop at 25, and settings cannot raise it above 29. The count is kept in the database, so it holds across several copies of the app. Each key has its own limit. Polling leaves 8 places free for bookings and other live calls. After a 429, every call on that key waits.
+The TMS allows 30 calls a minute per key. We stop at 25, and settings cannot raise it above 29. The count is kept in the database, so it holds across several copies of the app. Each key has its own limit. Polling leaves 8 places free for bookings and other live calls. After a 429, every call on that key waits. A booking waits out a full minute before it gives up.
 
 ## Privacy and opt-out
 
@@ -78,6 +85,7 @@ The TMS allows 30 calls a minute per key. We stop at 25, and settings cannot rai
 | `bookings` | The ledger: key, action, status, attempts |
 | `timeline_events` | Messages, decisions, TMS calls and read-backs for a shipment |
 | `opt_outs` | Hashes of customers who said STOP |
+| `staff_sessions`, `login_guards`, `login_settings`, `setting_changes` | Desk logins, wrong tries, limits, and who changed them |
 | `usage`, `brand_settings` | AI use and cost; tone, actions and languages per brand |
 
 ## What breaks, and what happens

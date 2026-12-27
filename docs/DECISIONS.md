@@ -47,3 +47,6 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 25 Dec 2026 | New premium look: font, colours, important things first | Oviya asked by voice. The brief sets no colour; blue was Claude's choice. |
 | 25 Dec 2026 | "Later" with no time: ask which day and time. "In 3 hours": count from now in India time | Oviya asked by voice. One spare hour is added so the courier is not early; late at night it asks about the next day. |
 | 26 Dec 2026 | Take over is one click: tick box removed, wording made clearer | Oviya asked by voice. DESIGN.md already says one click, and handing back undoes it. |
+| 27 Dec 2026 | A booking waits up to 70 seconds for a rate-limit answer, not 40 | The live judge test showed a return left unbooked when the TMS asked us to wait longer. |
+| 27 Dec 2026 | Staff can book the agreed slot, prepaid switch or return from the console; handing back asks the customer again | Oviya asked by voice for more effort on the handover. Claude's design: same rules and ledger, with a "customer agreed" tick. |
+| 27 Dec 2026 | Push the finished work and correct outdated facts in the public repo | Oviya asked by voice. |
