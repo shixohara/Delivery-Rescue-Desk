@@ -61,3 +61,8 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 26 Dec 2026 | "Don't send me anything again" is a STOP; "don't send it again" is about the parcel | STOP in any wording (CLAUDE.md). |
 | 26 Dec 2026 | "Not before 4" means after 4. "No cash" with more to say goes to the AI, which may suggest a day or online payment | The rule stopped too early and lost the day. Still read back, still needs a yes. |
 | 26 Dec 2026 | Holdout, fresh and address_check misses stay unread, addresses included | Oviya, by voice: keeps the score honest. Fix from the sets we can read (odd, address, everyday). |
+| 27 Dec 2026 | A return books only on a clear yes; any "don't / keep / bring again / why" blocks it | Testers booked returns the customer refused |
+| 27 Dec 2026 | STOP in any wording means all messages (every channel, person and time); a limited STOP reads the rest of the message | A STOP is permanent |
+| 27 Dec 2026 | Two different days or two times with no way to tell which: rules never pick one; the AI reads the whole masked message; unsure or AI down → we ask | Never book from a guess |
+| 27 Dec 2026 | "Yes, but …" in any language, including Roman "aana", is never a clear yes | The yes is not a yes |
+| 27 Dec 2026 | A street or area piece the address parser misses is masked before the AI or log | Privacy: unrecognised address text must not leave unmasked |
