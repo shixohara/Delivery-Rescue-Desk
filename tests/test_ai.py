@@ -66,6 +66,17 @@ def test_ai_down_becomes_unclear(ai):
     assert read().action == "unclear"
 
 
+def test_the_ai_says_a_new_place(ai):
+    ai('{"action":"address_update","new_place":true,"never_ordered":false}')
+    intent = read("deliver to my office instead")
+    assert intent.action == "address_update" and intent.new_place
+
+
+def test_no_ai_means_no_new_place(ai):
+    ai("", status=500)
+    assert read("deliver to my office instead").action == "unclear"
+
+
 def test_clear_messages_never_reach_the_ai(ai):
     sent = ai("")
     assert read("tomorrow evening", "tomorrow evening").action == "reattempt"

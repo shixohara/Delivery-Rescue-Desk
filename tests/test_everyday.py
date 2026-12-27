@@ -775,7 +775,13 @@ def test_no_cash_with_more_to_say_goes_to_the_ai(env):
     assert understand("I have no cash, the bank opens only after the holidays are over").no_cash
 
 
-def test_a_new_place_asks_for_the_new_address(chat, tms):
+def test_a_new_place_asks_for_the_new_address(chat, tms, monkeypatch):
+    from app.agent import interpret
+    from app.domain import Intent
+
+    monkeypatch.setattr(
+        interpret, "_ask_ai", lambda *a, **k: Intent(action="address_update", new_place=True)
+    )  # the AI says it is a new place
     chat.start()
     chat.say("tomorrow morning")
     chat.say("deliver to my office instead")  # before the yes: asks for the new address

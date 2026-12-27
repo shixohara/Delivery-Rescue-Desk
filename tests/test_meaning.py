@@ -8,6 +8,7 @@ from datetime import datetime
 import pytest
 
 from app.agent import address, rules, state_machine
+from app.domain import Intent
 
 NOW = datetime(2026, 12, 22, 10)  # a Tuesday
 NEW = {"line1": "Flat 12, MG Road", "landmark": "City Mall", "pincode": "400013"}
@@ -40,6 +41,20 @@ def answer(text, kind="", reason="CUSTOMER_NOT_REACHABLE", stage=""):
         reason=reason, brand="B", item="I", lang="en", now=NOW, pincode_ok=lambda _pin: True, amount=9
     )  # fmt: skip
     return state_machine.step(state, intent, address.parse(text, asked), context)
+
+
+def answer_new_place(text, kind="", stage=""):
+    """What the AI says for a new place: the rules do not decide it any more."""
+    reason, pending, payload = PENDING[kind] if kind else ("CUSTOMER_NOT_REACHABLE", "", {})
+    state = state_machine.new_state(reason)
+    if kind:
+        wait = {"action": pending, "payload": payload, "template": f"confirm_{pending}"}
+        state.update(stage=stage or "confirming", asked=[], pending=wait, draft=dict(payload))
+    intent = Intent(action="address_update", new_place=True, source="ai")
+    context = state_machine.Context(
+        reason=reason, brand="B", item="I", lang="en", now=NOW, pincode_ok=lambda _pin: True, amount=9
+    )  # fmt: skip
+    return state_machine.step(state, intent, address.parse(text), context)
 
 
 def said(step):
@@ -244,14 +259,22 @@ office ku anuppunga"""
 @pytest.mark.parametrize("kind", ["", "slot", "address"])
 @pytest.mark.parametrize("text", NEW_PLACE.split("\n"))
 def test_a_new_place_asks_for_the_new_address(text, kind):
-    step = answer(text, kind)
+    step = answer_new_place(text, kind)
     assert said(step) == ["ask_address_parts"] and step.book is None
     assert step.say[0][1]["missing"] == ["line1", "landmark", "pincode"]
 
 
 @pytest.mark.parametrize("text", NEW_PLACE.split("\n"))
 def test_a_new_place_after_booking_goes_to_the_desk(text):
-    assert answer(text, "slot", stage="done").desk
+    assert answer_new_place(text, "slot", stage="done").desk
+
+
+@pytest.mark.parametrize("text", NEW_PLACE.split("\n"))
+def test_the_rules_leave_a_new_place_to_the_ai(text):
+    if rules._MOVED.search(text):  # "I moved to ...": plain enough for the rules
+        assert read(text).action == "address_update"
+    else:  # "deliver to my office instead": the AI reads it; with the AI down we ask
+        assert read(text).action == "unclear"
 
 
 @pytest.mark.parametrize(

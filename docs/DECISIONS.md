@@ -66,3 +66,4 @@ Every change Oviya confirms in chat, newest at the bottom. These override `DESIG
 | 27 Dec 2026 | Two different days or two times with no way to tell which: rules never pick one; the AI reads the whole masked message; unsure or AI down → we ask | Never book from a guess |
 | 27 Dec 2026 | "Yes, but …" in any language, including Roman "aana", is never a clear yes | The yes is not a yes |
 | 27 Dec 2026 | A street or area piece the address parser misses is masked before the AI or log | Privacy: unrecognised address text must not leave unmasked |
+| 27 Dec 2026 | The AI recognises "a new place" wording ("deliver to my office instead", "I don't live there anymore"); the rules keep only plain "I moved / shifted" and read the address itself. AI down → we ask | Oviya chose it by voice. Real AI check: 4/4 on the four phrases. Rules-only everyday score: 924 of 932 right; the 8 misses are those four phrases with no AI. |

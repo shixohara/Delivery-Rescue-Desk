@@ -709,6 +709,12 @@ _NOT_THEN = words(  # about the time before it, or else the one that follows
 )  # fmt: skip
 _NOT_HERE = words(r"i'?ll", r"we", r"i", r"koi", r"ghar", r"mat", r"कोई", r"घर", r"मत", r"யாரும்?", r"வீட்", r"yaarum", r"veetla", r"no ?body", r"no ?one", r"\w+'t", r"not", r"am", r"i'?m", r"be")  # fmt: skip
 _OTHER_THING = words(r"cash", r"paise", r"upi", r"online", r"card", r"cod", r"calls?", r"phone", r"messages?", r"pata", r"कैश", r"पैसे", r"ऑनलाइन", r"कॉल", r"फोन", r"पता", r"காசு", r"பணம்", r"போன்", r"kaasu", r"panam")  # fmt: skip
+_MOVED = re.compile(
+    r"\b(?:i'?ve|i have|we'?ve|we have|has|have|i|we)?\s*(?:shifted|moved)\b"
+    r"|shift(?:ed)? (?:kar|ho) (?:liya|gaya|diya|gaye)|badal gaya|shift ho gaya|moved (?:to|out)",
+    re.IGNORECASE,
+)
+
 _ASKS = words(r"come", r"deliver", r"send", r"bring", r"fine", r"ok(?:ay)?", r"better", r"aana", r"aao", r"aa jao", r"bhej\w*", r"theek", r"thik", r"chalega", r"आना", r"आओ", r"आइए", r"भेज\S*", r"ठीक", r"வாங்க", r"வரவும்", r"அனுப்பு", r"vaanga", r"anupp?unga")  # fmt: skip
 _ASKS_AFTER = words(r"is (?:fine|ok|okay|better|good)", r"aana", r"aao", r"aa jao", r"bhej\w*", r"theek", r"आना", r"आओ", r"आइए", r"भेज\S*", r"ठीक", r"வாங்க", r"வரவும்", r"vaanga")  # fmt: skip
 _LINKS = re.compile(r"\s*(?:(?:ko|me|mein|ke|ki|the|in|on|at|for|la|को|में|के|की)(?:\s+|$))*")
@@ -1296,7 +1302,11 @@ def _read(
     if agreed:
         return Intent(action="confirm", yes=True)
     if not parts.is_strong and meaning.new_place(t):
-        return Intent(action="address_update", new_place=True)
+        # "I moved to Bangalore" is plain enough for the rules; "deliver to my office instead" is
+        # for the AI to read, and with the AI down we ask.
+        if _MOVED.search(t):
+            return Intent(action="address_update", new_place=True)
+        return Intent(action="unclear")
     in_hours = find_hours(_current(text))
     if in_hours is not None and slot and day is None:
         day, in_hours = 0, None  # "back in 3 hours, come in the evening": today
