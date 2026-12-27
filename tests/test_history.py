@@ -4,11 +4,11 @@ from datetime import timedelta
 
 import pytest
 
-from app import service
+from app import clock, service
 from app.db import session
 from app.ledger.models import Booking, Conversation, TimelineEvent
 from app.web import history, queries
-from tests.test_web import START, add, login, web  # noqa: F401  (web is a fixture)
+from tests.test_web import add, login, web  # noqa: F401  (web is a fixture)
 
 
 def acted(n, type_, minutes=0, **detail):
@@ -25,7 +25,7 @@ def desk(web):  # noqa: F811
     add(1, status="booked", outcome="reattempt", minutes=30)
     acted(1, "taken_over", 10, staff="Priya")
     acted(1, "desk_booked", 30, staff="Priya", action="reattempt")
-    start = START  # the same clock reading add() uses
+    start = clock.now() - timedelta(hours=5)
     closed = start + timedelta(minutes=20)
     add(2, status="closed", desk_closed_at=closed, desk_closed_by="Arun",
         desk_closed_reason="phone")  # fmt: skip
