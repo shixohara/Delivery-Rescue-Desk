@@ -3,8 +3,9 @@
   {% if receipt.mismatch %}<p class="tape">Stories don't match. The courier and the customer say different things. Check before you decide.</p>{% endif %}
   <dl>
     {% for line in receipt.lines %}
-    <div{% if line.tone %} class="is-{{ line.tone }}"{% endif %}><dt>{{ line.label }}</dt><dd>{{ line.text }}</dd>{% if line.at %}<dd class="when num">{{ line.at|ist }}</dd>{% endif %}</div>
+    {% set ending = line.label in ("What happened", "After that", "We booked it", "Not booked", "Not confirmed") %}
+    <div class="{% if line.tone %}is-{{ line.tone }}{% endif %}{% if ending %} ending{% if c.status == "desk" and not line.tone %} is-waiting{% endif %}{% endif %}"><dt>{{ line.label }}</dt><dd>{{ line.text }}</dd>{% if line.at %}<dd class="when num">{{ line.at|ist }}</dd>{% endif %}</div>
     {% endfor %}
-    <div class="{{ 'is-bad' if receipt.double_bookings else 'is-good' }}"><dt>Double bookings</dt><dd>{{ receipt.double_bookings }}</dd></div>
+    <div class="{{ 'is-bad' if receipt.double_bookings else 'is-good' }}"><dt>Double bookings</dt><dd><span class="seal">{{ receipt.double_bookings }}{% if not receipt.double_bookings %} (none){% endif %}</span></dd></div>
   </dl>
 </section>

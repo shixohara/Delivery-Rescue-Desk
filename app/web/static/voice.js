@@ -1,5 +1,6 @@
-// Optional voice call: speaks each reply, listens, and sends what it heard as a normal message.
-// Uses only the browser's own speech tools, and only after the customer presses the button.
+// Voice call: speaks each reply, listens, and sends what it heard as a normal message.
+// The customer starts it, or the page rings once when they have not replied to the reminder.
+// Uses only the browser's own speech tools; the microphone opens only after a button press.
 (() => {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const panel = document.getElementById("voice");
@@ -79,15 +80,64 @@
     current.start();
   }
 
-  button.addEventListener("click", () => {
-    if (onCall) return end();
+  function start() {
     onCall = true;
     silences = 0;
     button.textContent = panel.dataset.end;
     button.setAttribute("aria-pressed", "true");
     spokenUpTo = Math.max(0, replies().length - 1); // start by reading the last reply aloud
+    // A bare reminder asks nothing, so on our own call read the question before it too.
+    if (rang) spokenUpTo = Math.max(0, spokenUpTo - 1);
+    rang = false;
     replies().length ? speakNew() : listen();
+  }
+
+  button.addEventListener("click", () => {
+    if (onCall) return end();
+    if (!ringBox.hidden) return hangUp("answered");
+    start();
   });
+
+  // --- The one call to a customer who has not replied. The server decides if it may ring. ---
+  const RING_MS = 30000;
+  const ringBox = document.getElementById("ring");
+  let rang = false;
+  let asked = false;
+  let ringTimer;
+
+  const report = (event) =>
+    fetch(ringBox.dataset.url, { method: "POST", body: new URLSearchParams({ event }), keepalive: true });
+
+  async function ringIfDue() {
+    if (asked || onCall || document.hidden || !document.querySelector("[data-ring]")) return;
+    asked = true;
+    const allowed = await report("ringing").then((r) => r.ok, () => false);
+    if (!allowed) return;
+    if (onCall || window.rescueChat.isWaiting()) return report("declined"); // already talking to us
+    ringBox.hidden = false;
+    document.getElementById("ring-answer").focus();
+    ringTimer = setTimeout(() => hangUp("missed"), RING_MS);
+  }
+
+  function hangUp(result) {
+    if (ringBox.hidden) return;
+    clearTimeout(ringTimer);
+    ringBox.hidden = true;
+    report(result).catch(() => {});
+    if (result !== "answered") return;
+    rang = true;
+    start();
+  }
+
+  document.getElementById("ring-answer").addEventListener("click", () => hangUp("answered"));
+  document.getElementById("ring-decline").addEventListener("click", () => hangUp("declined"));
+  ringBox.addEventListener("keydown", (e) => e.key === "Escape" && hangUp("declined"));
+  document.addEventListener("visibilitychange", ringIfDue);
+  document.body.addEventListener("htmx:afterSettle", ringIfDue);
+  document.body.addEventListener("htmx:beforeRequest", (e) => {
+    if (e.detail.requestConfig.verb === "post") hangUp("declined"); // they typed instead
+  });
+  ringIfDue();
 
   document.body.addEventListener("htmx:afterSettle", () => {
     if (!onCall) return;
@@ -100,5 +150,8 @@
     // No new reply came back (a person is handling it), so go on listening.
     setTimeout(() => onCall && !recognition && !speechSynthesis.speaking && listen(), 300);
   });
-  window.addEventListener("pagehide", () => end());
+  window.addEventListener("pagehide", () => {
+    hangUp("missed");
+    end();
+  });
 })();

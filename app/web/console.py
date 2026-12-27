@@ -13,10 +13,11 @@ from fastapi.responses import RedirectResponse, Response
 from app import clock, db, service
 from app.domain import LANGS, SHIPMENT_ACTIONS
 from app.ledger.models import Conversation
-from app.web import queries, sessions
+from app.web import history, queries, sessions
 from app.web import receipt as receipts
 from app.web.auth import (
     SECURITY_HEADERS,
+    WINDOW_HEADERS,
     FormBody,
     LoggedIn,
     Staff,
@@ -92,6 +93,10 @@ EVENTS = {
     "ndr_received": "Failed delivery reported",
     "message_sent": "Message sent",
     "message_received": "Customer wrote",
+    "call_ringing": "Voice call rang on the chat page",
+    "call_answered": "Voice call answered",
+    "call_declined": "Voice call declined",
+    "call_missed": "Voice call not answered",
     "understood": "Message understood",
     "customer_said_yes": "Customer said yes",
     "booking_saved": "Booking saved, not sent yet",
@@ -274,6 +279,37 @@ def export(f: ListFilters, staff: LoggedIn) -> Response:
     )
 
 
+# --- Chats handled by people ---------------------------------------------------
+
+
+ENDINGS = {"resolved": "Resolved", "open": "Still open", "opted_out": "Opted out"}
+
+
+@router.get("/history")
+def history_page(
+    request: Request, staff: LoggedIn, days: str = "", person: str = "", ended: str = ""
+) -> Response:
+    days = days if days in DAYS else ""
+    with db.session() as s:
+        everything = history.handled(s)
+        rows = history.handled(s, days, person) if days or person else everything
+        people = sorted({name for row in everything for name in row.staff})
+        shown = [row for row in rows if not ended or row.state == ended]
+    return render(
+        request,
+        "history.html",
+        staff=staff,
+        t=history.totals(rows),
+        rows=shown[: history.SHOWN],
+        total=len(shown),
+        people=people,
+        days=days,
+        person=person,
+        ended=ended,
+        ENDINGS=ENDINGS,
+    )
+
+
 # --- One conversation -----------------------------------------------------------
 
 
@@ -322,12 +358,26 @@ def _conversation_update(
 
 
 @router.get("/c/{conversation_id}")
-def conversation_page(request: Request, conversation_id: str, staff: LoggedIn) -> Response:
+def open_conversation(request: Request, conversation_id: str, staff: LoggedIn) -> Response:
+    return conversation_page(request, conversation_id, staff)
+
+
+def conversation_page(request, conversation_id, staff, *, windowed: bool = False) -> Response:
     with db.session() as s:
         if s.get(Conversation, conversation_id) is None:
             return render(request, "not_found.html", 404)
         view = _conversation_view(s, conversation_id)
-    return render(request, "conversation.html", staff=staff, error="", draft="", **view)
+    return render(
+        request, "conversation.html", staff=staff, error="", draft="", windowed=windowed, **view
+    )
+
+
+@router.get("/c/{conversation_id}/window")
+def conversation_window(request: Request, conversation_id: str, staff: LoggedIn) -> Response:
+    """The same chat without the menu, for a window on top of the console or a pop-out."""
+    answer = conversation_page(request, conversation_id, staff, windowed=True)
+    answer.headers.update(WINDOW_HEADERS)
+    return answer
 
 
 @router.get("/c/{conversation_id}/live")

@@ -69,6 +69,15 @@ SECURITY_HEADERS = {
 }
 
 
+# The console may show its own chat windows in a frame. Every other page refuses to be framed.
+WINDOW_HEADERS = {
+    **SECURITY_HEADERS,
+    "Content-Security-Policy": SECURITY_HEADERS["Content-Security-Policy"].replace(
+        "frame-ancestors 'none'", "frame-ancestors 'self'"
+    ),
+}
+
+
 def render(request: Request, template: str, status: int = 200, /, **context) -> HTMLResponse:
     return templates.TemplateResponse(
         request, template, context, status_code=status, headers=SECURITY_HEADERS

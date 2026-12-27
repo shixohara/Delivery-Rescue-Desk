@@ -48,6 +48,26 @@
       : "That did not go through. Reload the page and check before you try again.";
   });
 
+  // In a chat window: tell the console when the customer writes, and guard a half-written message.
+  if (document.body.classList.contains("in-window")) {
+    document.body.classList.toggle("framed", window.parent !== window);
+    const heard = () => document.querySelectorAll("#log .from-customer").length;
+    let count = heard();
+    document.body.addEventListener("htmx:afterSettle", () => {
+      if (heard() > count && window.parent !== window) {
+        window.parent.postMessage({ desk: "customer-wrote" }, location.origin);
+      }
+      count = heard();
+    });
+    addEventListener("beforeunload", (e) => {
+      const text = document.getElementById("staff-text");
+      if (text?.value.trim() && !window.top.deskLeaving) e.preventDefault();
+    });
+  }
+
+  // The share bar on the history page. Set here because the page allows no inline styles.
+  document.querySelectorAll("[data-share]").forEach((part) => (part.style.flexGrow = part.dataset.share));
+
   let atBottom = true;
   document.body.addEventListener("htmx:beforeSwap", () => {
     if (scroller) atBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;

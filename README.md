@@ -126,7 +126,9 @@ Of the 20 misses in the blind set, none booked the wrong kind of action. In 14 n
 | Graders' test hooks | Built, with a contract test |
 | Reminders and hand-over to the desk | Built and tested |
 | AI reader (Gemma) | Works live. On 25 Dec it picked the right action in 7 of 7 odd messages (English, Hinglish, Hindi, Tamil). Both indirect dates ("a day from now") came out a day late; the read-back lets the customer correct them |
-| Browser voice call | Built, not tested |
+| Console: chat windows (up to four at once, or popped out) | Built. Tested in a browser on test data |
+| Console: history of every chat a person handled, with how many were resolved | Built and tested |
+| Browser voice call. The chat page also rings once for a customer who has not replied to the reminder | Built. Ringing, answering and booking tested in a browser with simulated speech; not yet tried with a real voice. It is not a phone call: the customer must have the chat page open |
 | Real TMS sandbox | **Works.** On 27 Dec, 17 test customers in four languages were played through the live hooks. New slot, address fix, prepaid, return and STOP each landed once. One return was left waiting after a rate-limit answer; that bug is fixed. Paths are in [app/tms/contract.py](app/tms/contract.py) |
 | Postgres | Runs on Neon |
 | Live site | Deployed on Vercel. Setup: [docs/HOSTING.md](docs/HOSTING.md) |

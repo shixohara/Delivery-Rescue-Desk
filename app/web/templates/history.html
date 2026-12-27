@@ -1,0 +1,50 @@
+{% set section = "history" %}
+{% extends "console_base.html" %}
+{% from "_status.html" import chip with context %}
+{% block title %}History - Rescue Desk{% endblock %}
+{% macro options(choices, chosen) %}{% for value, label in choices %}<option value="{{ value }}"{% if value == chosen %} selected{% endif %}>{{ label }}</option>{% endfor %}{% endmacro %}
+{% block main %}
+<section class="metrics" aria-labelledby="history-title">
+  <h1 id="history-title">Chats handled by people</h1>
+  <dl class="headline">
+    <div title="Booked with the courier, or closed by the desk"><dt>Resolved, of {{ t.handled }} handled</dt><dd>{{ t.resolved }}</dd></div>
+    <div><dt>Resolved rate</dt><dd>{{ "-" if t.resolved_pct is none else "%.0f%%"|format(t.resolved_pct) }}</dd></div>
+    <div><dt>Ended in a booking</dt><dd>{{ t.booked }}</dd></div>
+    <div><dt>Still open</dt><dd>{{ t.open }}</dd></div>
+    <div><dt>Opted out</dt><dd>{{ t.opted_out }}</dd></div>
+    <div title="From the first staff action to the end"><dt>Typical time to resolve</dt><dd>{{ t.median_s|duration }}</dd></div>
+  </dl>
+  {% if t.handled %}<div class="meter" aria-hidden="true"><i class="m-good" data-share="{{ t.resolved }}"></i><i class="m-open" data-share="{{ t.open }}"></i><i class="m-out" data-share="{{ t.opted_out }}"></i></div>{% endif %}
+</section>
+<form class="filters history-filters" method="get" action="/console/history" id="filters">
+  <div><label for="h-ended">Ended</label><select id="h-ended" name="ended"><option value="">Any</option>{{ options(ENDINGS.items(), ended) }}</select></div>
+  <div><label for="h-person">Handled by</label><select id="h-person" name="person"><option value="">Anyone</option>{% for p in people %}<option{% if p == person %} selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+  <div><label for="h-days">When</label><select id="h-days" name="days"><option value="">Any time</option>{{ options(DAYS.items(), days) }}</select></div>
+  <button class="button">Apply</button>
+  {% if ended or person or days %}<a href="/console/history">Clear filters</a>{% endif %}
+</form>
+<section class="results" aria-label="Handled chats">
+  <div class="results-top"><p class="total">{{ total }} {{ "chat" if total == 1 else "chats" }}{% if total > rows|length %}, newest {{ rows|length }} shown{% endif %}</p></div>
+  {% if rows %}
+  <ol class="handled">
+    {% for h in rows %}{% set c = h.c %}
+    <li class="ended-{{ h.state }}">
+      <a href="/console/c/{{ c.id }}">
+        <span class="who">{{ c.shipment.brand }}, {{ c.shipment.city }}</span>
+        <span class="quiet num">{{ c.shipment.awb }}</span>
+      </a>
+      <p class="by"><strong>{{ h.staff|join(", ") or "Desk" }}</strong><span class="quiet">{{ h.did|join(", ") }}</span></p>
+      <p class="end"><span class="ending-chip">{{ ENDINGS[h.state] }}</span>
+        <span class="quiet">{% if c.desk_closed_reason %}{{ CLOSE_REASONS.get(c.desk_closed_reason, c.desk_closed_reason) }}{% elif h.state == "open" %}{{ c.taken_over_by ~ " is on it" if c.taken_over_by else STATUSES.get(c.status, c.status) }}{% else %}{{ OUTCOMES.get(c.outcome, "") }}{% endif %}</span></p>
+      <p class="when quiet num">{{ h.last_at|ist }}{% if h.took_s is not none %}<span>Took {{ h.took_s|duration }}</span>{% endif %}</p>
+      {% include "_window_button.html" %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% elif ended or person or days %}
+  <p class="empty">No handled chat matches these filters.</p>
+  {% else %}
+  <p class="empty">Nobody has stepped into a chat yet. Take one over and it appears here, even after it is finished.</p>
+  {% endif %}
+</section>
+{% endblock %}

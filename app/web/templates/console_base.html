@@ -4,14 +4,17 @@
   <script src="{{ asset('htmx.min.js') }}" defer></script>
   <script src="{{ asset('console.js') }}" defer></script>
   <script src="{{ asset('idle.js') }}" defer></script>
+  {% if not windowed %}<script src="{{ asset('dock.js') }}" defer></script>{% endif %}
 {% endblock %}
 {% block body %}
-<body class="console" data-idle-minutes="{{ staff.idle_minutes }}" data-csrf="{{ staff.csrf }}" hx-headers='{"X-CSRF-Token": "{{ staff.csrf }}"}'>
+<body class="console{% if windowed %} in-window{% endif %}" data-idle-minutes="{{ staff.idle_minutes }}" data-csrf="{{ staff.csrf }}" hx-headers='{"X-CSRF-Token": "{{ staff.csrf }}"}'>
+  {% if not windowed %}
   <a class="skip" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="home" href="/console"><img src="{{ asset('icon.svg') }}" alt="" width="24" height="24"> Rescue Desk</a>
     <nav aria-label="Main">
       <a href="/console"{% if section == "list" %} aria-current="page"{% endif %}>Conversations</a>
+      <a href="/console/history"{% if section == "history" %} aria-current="page"{% endif %}>History</a>
       <a href="/console/brands"{% if section == "brands" %} aria-current="page"{% endif %}>Brands</a>
       <a href="/console/settings"{% if section == "settings" %} aria-current="page"{% endif %}>Settings</a>
     </nav>
@@ -21,11 +24,13 @@
       <button class="button on-dark">Log out</button>
     </form>
   </header>
+  {% endif %}
   <p id="problem" class="error banner" role="alert" hidden></p>
   <div id="idle" class="idle" role="alertdialog" aria-labelledby="idle-text" hidden>
     <p id="idle-text">You will be logged out in less than a minute.</p>
     <button class="button primary" type="button">Stay logged in</button>
   </div>
   <main id="main">{% block main %}{% endblock %}</main>
+  {% if not windowed %}<div id="dock" class="dock" role="region" aria-label="Open chat windows"></div>{% endif %}
 </body>
 {% endblock %}

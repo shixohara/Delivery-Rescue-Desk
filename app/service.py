@@ -760,6 +760,10 @@ def book_for_customer(
                 with session() as s:
                     conv = _locked(s, conversation_id)
                     conv.taken_over_by = conv.desk_reason = conv.desk_since = None
+                    if conv.status == "desk":  # the fix is booked, so nobody is needed any more
+                        conv.status, conv.outcome = "booked", action
+                        conv.resolved_at = clock.now()
+                        conv.state = state_machine.booked(conv.state)
     except Busy:
         raise Blocked("The agent is answering right now. Try again in a moment.") from None
 
@@ -837,6 +841,39 @@ def remind_or_hand_over(conversation_id: str) -> None:
                 _say(s, conv, [("reminder", {})])
         elif now - conv.reminded_at >= timedelta(minutes=st.desk_after_reminder_min):
             _no_reply(s, conv)
+
+
+def should_ring(conv: Conversation) -> bool:
+    """Still silent after the reminder, and not called yet: their chat page may ring, once."""
+    return (
+        conv.status in ("waiting", "active")
+        and not conv.taken_over_by
+        and conv.reminded_at is not None
+        and (conv.last_customer_at is None or conv.last_customer_at < conv.reminded_at)
+        and "call" not in (conv.state or {})
+    )
+
+
+def ring(conversation_id: str) -> bool:
+    """Claim the one call. False means the page must stay quiet."""
+    with session() as s:
+        conv = _locked(s, conversation_id)
+        sh = conv.shipment
+        if not should_ring(conv) or _opted_out(s, sh):
+            return False
+        conv.state = {**conv.state, "call": "ringing"}
+        timeline.add(sh.tenant_id, sh.awb, "call_ringing", s)
+        return True
+
+
+def call_ended(conversation_id: str, result: str) -> None:
+    """What the customer did with the call: answered, declined or missed. Noted once."""
+    with session() as s:
+        conv = _locked(s, conversation_id)
+        if (conv.state or {}).get("call") != "ringing":
+            return
+        conv.state = {**conv.state, "call": result}
+        timeline.add(conv.shipment.tenant_id, conv.shipment.awb, f"call_{result}", s)
 
 
 def _no_reply(s, conv: Conversation) -> None:

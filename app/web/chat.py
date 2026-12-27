@@ -36,6 +36,9 @@ UI = {
         "listening": "Listening",
         "speaking": "Speaking",
         "voice_note": "Your browser's own speech service processes the audio.",
+        "ringing": "is calling about your delivery",
+        "answer": "Answer",
+        "decline": "Not now",
         "voice_error": "The microphone is not available. You can type instead.",
         "booking": "Booking in progress",
         "booked": "Booked",
@@ -60,6 +63,9 @@ UI = {
         "listening": "Sun rahe hain",
         "speaking": "Bol rahe hain",
         "voice_note": "Audio aapke browser ki apni speech service process karti hai.",
+        "ringing": "aapki delivery ke baare mein call kar raha hai",
+        "answer": "Call uthayein",
+        "decline": "Abhi nahi",
         "voice_error": "Microphone nahi chal raha. Aap type kar sakte hain.",
         "booking": "Booking ho rahi hai",
         "booked": "Book ho gaya",
@@ -84,6 +90,9 @@ UI = {
         "listening": "सुन रहे हैं",
         "speaking": "बोल रहे हैं",
         "voice_note": "ऑडियो आपके ब्राउज़र की अपनी स्पीच सेवा प्रोसेस करती है।",
+        "ringing": "आपकी डिलीवरी के बारे में कॉल कर रहा है",
+        "answer": "कॉल उठाएँ",
+        "decline": "अभी नहीं",
         "voice_error": "माइक्रोफ़ोन नहीं चल रहा। आप लिखकर भेज सकते हैं।",
         "booking": "बुकिंग हो रही है",
         "booked": "बुक हो गया",
@@ -108,6 +117,9 @@ UI = {
         "listening": "கேட்கிறோம்",
         "speaking": "பேசுகிறோம்",
         "voice_note": "ஆடியோவை உங்கள் பிரவுசரின் பேச்சு சேவை செயலாக்குகிறது.",
+        "ringing": "உங்கள் டெலிவரி பற்றி அழைக்கிறது",
+        "answer": "பதிலளி",
+        "decline": "இப்போது வேண்டாம்",
         "voice_error": "மைக்ரோஃபோன் கிடைக்கவில்லை. நீங்கள் எழுதி அனுப்பலாம்.",
         "booking": "பதிவு செய்கிறோம்",
         "booked": "பதிவாகிவிட்டது",
@@ -220,7 +232,9 @@ def _view(s, c: Conversation) -> dict:
         "c": c,
         "ui": UI.get(c.language, UI["en"]),
         "quick": quick_replies(c, brand.allowed_actions if brand else None),
-        "version": f"{c.status}-{_stage(c)}-{c.language}-{int(bool(c.taken_over_by))}",
+        "version": f"{c.status}-{_stage(c)}-{c.language}-{int(bool(c.taken_over_by))}"
+        f"-{int(service.should_ring(c))}",
+        "ring": service.should_ring(c),
         "max_chars": MAX_CHARS,
     }
 
@@ -280,6 +294,21 @@ def send_message(request: Request, token: str, form: FormBody) -> Response:
         now=clock.now(),
         last_id=max([after, *(m.id for m in saved)]),
     )
+
+
+@router.post("/{token}/call")
+def call(token: str, form: FormBody) -> Response:
+    """The page asks before it rings, then says how the call ended."""
+    event = form.get("event", [""])[-1]
+    if event not in ("ringing", "answered", "declined", "missed"):
+        raise HTTPException(422, "Unknown call event")
+    with db.session() as s:
+        c = _find(s, token)
+    if event != "ringing":
+        service.call_ended(c.id, event)
+    elif not service.ring(c.id):
+        raise HTTPException(409, "No call is due")
+    return Response(status_code=204, headers=SECURITY_HEADERS)
 
 
 @router.get("/{token}/updates")

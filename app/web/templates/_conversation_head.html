@@ -8,11 +8,11 @@
   {% if c.status == "desk" or (c.status == "booked" and c.desk_reason) %}<p class="tape">{{ c.desk_reason|humanize or "Needs a person" }}</p>{% endif %}
   {% if c.desk_closed_at %}<p class="quiet">Resolved by {{ c.desk_closed_by }}, {{ c.desk_closed_at|ist }}: {{ CLOSE_REASONS.get(c.desk_closed_reason, c.desk_closed_reason) }}</p>{% endif %}
   <dl class="facts">
-    <div><dt>Result</dt><dd>{{ OUTCOMES.get(c.outcome, c.outcome or "None yet") }}</dd></div>
-    <div><dt>Reason</dt><dd>{{ REASONS.get(c.shipment.reason_code, c.shipment.reason_code) }}</dd></div>
+    <div class="key"><dt>Result</dt><dd>{{ OUTCOMES.get(c.outcome, c.outcome or "None yet") }}</dd></div>
+    <div class="key"><dt>Reason</dt><dd>{{ REASONS.get(c.shipment.reason_code, c.shipment.reason_code) }}</dd></div>
     <div><dt>Brand</dt><dd>{{ c.shipment.brand }}</dd></div>
     <div><dt>Item</dt><dd>{{ c.shipment.item_name or "-" }}</dd></div>
-    <div><dt>Payment</dt><dd>{{ c.shipment.payment_mode }}{% if c.shipment.cod_amount %} ₹{{ "{:,}".format(c.shipment.cod_amount) }}{% endif %}</dd></div>
+    <div class="key"><dt>Payment</dt><dd>{{ c.shipment.payment_mode }}{% if c.shipment.cod_amount %} ₹{{ "{:,}".format(c.shipment.cod_amount) }}{% endif %}</dd></div>
     <div><dt>City</dt><dd>{{ c.shipment.city }}</dd></div>
     <div><dt>Language</dt><dd>{{ LANGUAGES.get(c.language, c.language) }}</dd></div>
     <div><dt>Phone</dt><dd class="num">{{ c.shipment.phone_masked or "-" }}</dd></div>

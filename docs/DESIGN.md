@@ -268,7 +268,9 @@ delivery-rescue-desk/
 
 **Abuse** (for example "You people are useless idiots"): close politely with the desk's contact. Write nothing. Do not argue.
 
-**No reply:** send exactly one reminder. If still silent, hand to the desk. A voice call is a bonus if enabled.
+**No reply:** send exactly one reminder. If still silent, hand to the desk.
+
+**Voice call to silent customers:** after the reminder and before the desk hand-over, the chat page rings if the customer has it open or opens it. Once per conversation, 30 seconds, never after a STOP, a reply or a take-over. Answering reads the question aloud and listens; what it hears is handled as a normal chat message, so nothing is booked without a yes. Declined or missed: nothing is sent, and the chat goes to the desk as usual. It is not a phone call. The timeline shows ringing, answered, declined or missed.
 
 **"Nobody came" or "I already have it":** mark as disputed for the desk. Write nothing.
 
@@ -319,6 +321,9 @@ The unique key on `bookings.idempotency_key` is the database-level guarantee tha
 - The numbers follow the brand, city, reason, language and date filters.
 - Mark as resolved: needs a take-over and a reason. Sends and books nothing, never counts as rescued, refused while a booking is unfinished. Afterwards the agent never books for that chat; new messages go back to the desk.
 - Private notes (masked, in the timeline, erased with the chat), saved replies, waiting time (red after 2 hours), CSV without personal data.
+- Chat windows: any chat can open in a window on top of the console, up to four at once, or pop out into its own browser window. Same page and same rules as the full view.
+- History: every chat a person stepped into, who, what they did, how it ended, and totals (handled, resolved, booked, still open, typical time). Resolved means booked with the TMS or closed. Built from the timeline.
+- A fix booked by staff takes the chat out of the queue once the TMS confirms it.
 - Brand settings: tone, allowed actions and languages per brand.
 
 ## 11. Customer chat

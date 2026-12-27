@@ -6,7 +6,7 @@
   </div>
   {% if rows %}
   <table class="rows">
-    <thead><tr><th scope="col">AWB</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Reason</th><th scope="col">Brand</th><th scope="col">City</th><th scope="col">Language</th><th scope="col">Phone</th><th scope="col">Updated</th></tr></thead>
+    <thead><tr><th scope="col">AWB</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Reason</th><th scope="col">Brand</th><th scope="col">City</th><th scope="col">Language</th><th scope="col">Phone</th><th scope="col">Updated</th><th scope="col"><span class="sr-only">Window</span></th></tr></thead>
     <tbody>
       {% for c in rows %}
       <tr>
@@ -19,6 +19,7 @@
         <td class="soft wide-only">{{ LANGUAGES.get(c.language, c.language) }}</td>
         <td class="num soft wide-only">{{ c.shipment.phone_masked }}</td>
         <td class="num soft">{{ c.updated_at|ist }}</td>
+        <td class="cell-window wide-only">{% include "_window_button.html" %}</td>
       </tr>
       {% endfor %}
     </tbody>

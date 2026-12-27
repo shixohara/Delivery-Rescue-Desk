@@ -13,6 +13,7 @@
         {% else %}<span class="wait {{ 'late' if since|waited > LONG_WAIT_S else 'quiet' }}">Waiting {{ since|waited|duration }}</span>{% endif %}
         <span class="cash num">{% if c.shipment.cod_amount %}₹{{ "{:,}".format(c.shipment.cod_amount) }}{% endif %}</span>
       </a>
+      {% include "_window_button.html" %}
     </li>
     {% endfor %}
   </ol>

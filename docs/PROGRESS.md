@@ -1,7 +1,7 @@
 # Progress (27 Dec 2026)
 
 **Deadline:** Sun 27 Dec, 11:59 PM IST. The live link must stay up to 31 Jan.
-**Status:** live at https://delivery-rescue-desk.vercel.app. Repo is public. 3,308 tests pass.
+**Status:** live at https://delivery-rescue-desk.vercel.app. Repo is public. 3,328 tests pass locally.
 
 **Done 27 Dec**
 - Judge-style test on the live hooks: 17 customers, 4 languages. 16 ended right in the TMS, no double bookings. The one miss (a rate-limit wait that was too short) is fixed and proven live.
@@ -9,6 +9,7 @@
 - Everyday-wording branch merged.
 - Confusing chats go to the control team after one repeat question. The AI can't book a day the customer didn't name.
 - With AI: old holdout 100 (tuned on, not fair any more), new blind set 80. Weakest: addresses, 12 of 20. Never open `eval/holdout2.jsonl`.
+- **Not live yet:** voice call that rings silent customers on the chat page, chat windows, history of human-handled chats, richer green and gold, staff bookings leave the queue.
 - Chats are kept 60 days, so nothing is erased before 31 Jan.
 - Pincodes are masked however they are written. Public docs corrected.
 
@@ -16,6 +17,8 @@
 1. Set cron-job.org to every 15 minutes, or Neon's free hours likely run out about 17 Jan.
 2. Hindi and Tamil speakers to read the replies.
 3. Try the voice call by speaking to it in Chrome.
+4. OK to put the new console and voice call live.
+5. Decide: grey "No reply" label, and customers who replied first in the queue?
 
 **Not built:** GitHub Actions, Playwright tests, sending the chat link by WhatsApp or SMS. The webhook is not registered; polling finds everything.
 

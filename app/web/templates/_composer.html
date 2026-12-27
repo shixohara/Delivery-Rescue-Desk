@@ -42,7 +42,7 @@
   </div>
   <p class="hint">Marking as resolved sends nothing and books nothing.{% if not c.desk_closed_at %} After you hand back, the agent carries on with the customer.{% endif %}</p>
   {% else %}
-  <form hx-post="/console/c/{{ c.id }}/take-over" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button">
+  <form class="step-in" hx-post="/console/c/{{ c.id }}/take-over" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button">
     <p class="hint">The agent will stop replying in this chat. You reply instead, until you hand it back.</p>
     <button class="button primary">Take over</button>
   </form>

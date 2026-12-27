@@ -28,6 +28,18 @@
       <p id="problem" class="error" role="alert" data-text="{{ ui.error }}" hidden></p>
     </div>
 
+    {% if c.status != "opted_out" %}
+    <section id="ring" class="ring" role="alertdialog" aria-labelledby="ring-title" aria-describedby="ring-note"
+             data-url="/c/{{ c.token }}/call" hidden>
+      <h2 id="ring-title">{{ c.shipment.brand or ui.parcel }}</h2>
+      <p>{{ ui.ringing }}</p>
+      <div class="ring-actions">
+        <button type="button" class="button primary" id="ring-answer">{{ ui.answer }}</button>
+        <button type="button" class="button" id="ring-decline">{{ ui.decline }}</button>
+      </div>
+      <small id="ring-note">{{ ui.assistant }}. {{ ui.voice_note }}</small>
+    </section>
+    {% endif %}
     {% set oob = false %}
     {% include "_chat_state.html" %}
     {% if c.status != "opted_out" %}

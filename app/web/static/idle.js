@@ -29,6 +29,7 @@
     const idle = Date.now() - lastActive();
     if (idle >= limit && !leaving) {
       leaving = true;
+      window.top.deskLeaving = true; // a half-written message must not keep the page open
       try { await post("/logout"); } catch { /* the server ends it anyway */ }
       location.href = "/login?why=idle";
       return;
