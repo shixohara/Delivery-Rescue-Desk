@@ -91,21 +91,21 @@ uv run python -m eval.run --chaos   # same, while the fake TMS fails at random
 uv run --env-file .env python -m eval.run --ai   # same, with the real AI (needs the CF_ keys)
 ```
 
-Scores with **rules only, no AI** (27 Dec), and with the real AI (25 Dec):
+Scores with **rules only, no AI** (27 Dec), and with the real AI (25 Dec, before the last round of rule improvements):
 
 | Set | Rules only | With AI | What it tells you |
 |---|---|---|---|
 | Pilot samples | 300 of 300 | 300 | The rules were built using these, so this is not a fair test |
 | Rephrased | 202 of 202 | 202 | 61% when first seen. Then used to improve the rules, so no longer a fair test |
-| Holdout | 80 of 100 (first run: 70) | 91 | **The most honest number.** Its misses have not been looked at |
-| Odd | 8 of 37 | 31 | Hints instead of plain words ("once it gets dark"). Written to test the AI reader |
+| Holdout | 81 of 100 (first run: 70) | 91 | **The most honest number.** Its misses have not been looked at |
+| Odd | 36 of 37 (8 before the last round) | 31 | Hints instead of plain words ("once it gets dark"). Written to test the AI reader |
 | Fresh | 29 of 34 | 33 | New everyday messages |
-| Address | 39 of 40 | 39 | Used to improve the address rules, so not a fair test |
+| Address | 40 of 40 | 39 | Used to improve the address rules, so not a fair test |
 | Address check | 16 of 20 | 17 | Addresses kept apart. Its misses have not been looked at |
 
 The scores are the same with `--chaos`, where the fake TMS randomly returns errors or loses its answer after booking. **No double bookings in any run.**
 
-Known gaps in the holdout set with rules only: Tamil (17 of 25), asking for a person (1 of 4), and some ways of saying STOP (5 of 8). The AI reader covers part of this.
+Known gaps in the holdout set with rules only: English (18 of 25), Tamil (19 of 25), asking for a person (1 of 4), and some ways of saying STOP (6 of 8). The AI reader covers part of this.
 
 ## Feature status
 

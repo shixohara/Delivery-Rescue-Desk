@@ -79,10 +79,14 @@ def _since(days: str) -> datetime:
 
 
 def _needs_a_person():
-    """Handed to the desk, stuck in a booking, or held by staff (the agent is paused)."""
+    """Handed to the desk, stuck in a booking, booked with a request for the courier, or held
+    by staff (the agent is paused)."""
     return or_(
         Conversation.status == "desk",
-        and_(Conversation.status == "booking", Conversation.desk_reason.is_not(None)),
+        and_(
+            Conversation.status.in_(("booking", "booked")),
+            Conversation.desk_reason.is_not(None),
+        ),
         and_(
             Conversation.taken_over_by.is_not(None),
             Conversation.status.not_in(("closed", "opted_out")),

@@ -71,7 +71,7 @@ def get_settings() -> Settings:
         stop_send_confirmation=_bool("STOP_SEND_CONFIRMATION", True),
         reminder_after_min=_int("REMINDER_AFTER_MIN", 45),
         desk_after_reminder_min=_int("DESK_AFTER_REMINDER_MIN", 45),
-        retention_days=_int("RETENTION_DAYS", 30),
+        retention_days=_int("RETENTION_DAYS", 60),
         desk_contact=os.getenv("DESK_CONTACT", "").strip(),
         secure_cookies=_bool("SECURE_COOKIES", True),
     )

@@ -34,6 +34,8 @@ class Context:
     item: str
     lang: Lang
     now: datetime  # India time
+    amount: int = 0  # cash to pay on delivery; 0 when there is none or we don't know
+    booked: bool = True  # after a yes: has the TMS confirmed it yet?
     allowed: tuple[str, ...] = SHIPMENT_ACTIONS
     # Asks the TMS about a pincode. True/False, or None when it could not answer.
     pincode_ok: Callable[[str], bool | None] = lambda _pin: None
@@ -84,10 +86,36 @@ def params(ctx: Context, extra: dict) -> dict:
     if "missing" in out:
         out["missing"] = replies.parts_label(out["missing"], ctx.lang)
     out["last_day"] = replies.day_label(last_open_day(today), today, ctx.lang)
-    return {**out, "brand": ctx.brand, "item": ctx.item}
+    return {**out, "brand": ctx.brand, "item": ctx.item, "amount": f"{ctx.amount:,}"}
 
 
 def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step:
+    """Decide, and when we end up at the very question we asked, ask it as a yes or no."""
+    s = _step(state, intent, parts, ctx)
+    if intent.request and not (s.book or s.opt_out or s.desk):
+        s.state["request_told"] = True
+        s.say.insert(0, ("request_noted", {}))
+    asked_again = (
+        state["stage"] == s.state["stage"] == "confirming"
+        and s.state["pending"] == state["pending"]
+        and s.book is None
+        and not s.opt_out
+        and intent.action not in ("off_topic", "question")  # they have their own reply
+        and not intent.request
+    )
+    if not asked_again:
+        return s
+    s.state["unclear"] = state["unclear"] + 1
+    if s.state["unclear"] > UNCLEAR_TRIES:
+        s.say = []
+        return _to_desk(s, "no clear yes or no from the customer")
+    # Keep the reason if they asked again for a day we can't do ("No Sundays").
+    why = [x for x in s.say if x[0].startswith("bad_")] or [("not_a_clear_yes", {})]
+    s.say = [*why, (s.state["pending"]["template"], s.state["pending"]["payload"])]
+    return s
+
+
+def _step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step:
     s = Step(copy.deepcopy(state))
     stage = s.state["stage"]
 
@@ -95,7 +123,7 @@ def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step
         s.opt_out = True
         return s
     if stage == "done":
-        return _after_booking(s, intent)
+        return _after_booking(s, intent, ctx)
     if stage == "desk":
         s.say.append(("with_desk", {}))
         return s
@@ -114,6 +142,8 @@ def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step
         s.close = True
         s.say.append(("close_politely", {}))
         return s
+    if stage == "confirming" and _is_yes(s.state["pending"], intent, ctx):
+        return _book(s, ctx)
     line = s.state["draft"].get("line1")
     confirming_address = stage == "confirming" and s.state["pending"]["action"] == "address_update"
     if line and (confirming_address or parts.number_fix):
@@ -138,8 +168,6 @@ def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step
             if ruled_out:
                 draft.pop(name, None)
         return _reattempt(s, intent, ctx)
-    if stage == "confirming" and _is_yes(s.state["pending"], intent, ctx):
-        return _book(s, ctx)
 
     if intent.action == "discount":
         _drop_pending(s)
@@ -150,6 +178,14 @@ def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step
         if s.state["off"] > OFF_TOPIC_TRIES:
             return _to_desk(s, "off-topic too many times")
         s.say.append(("off_topic", {}))
+        return _ask_again(s, ctx)
+    if intent.action == "request":  # step() adds the reply about it
+        return _ask_again(s, ctx)
+    if intent.action == "question":
+        if intent.about == "pay" and not ctx.amount:
+            return _to_desk(s, "customer asks what to pay")
+        if intent.about:  # "can I return it later?": we have no answer, so repeat our question
+            s.say.append((f"about_{intent.about}", {}))
         return _ask_again(s, ctx)
     if intent.action == "unclear":
         s.state["unclear"] += 1
@@ -163,6 +199,9 @@ def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step
     if intent.action == "reattempt":
         return _reattempt(s, intent, ctx)
     if intent.action == "address_update":
+        if intent.new_place:  # what we have is the old place
+            for name in (*ADDRESS_FIELDS, "street"):
+                s.state["draft"].pop(name, None)
         return _address(s, parts, ctx)
     if intent.action == "prepaid":
         return _read_back(s, "prepaid", {}, "confirm_prepaid")
@@ -171,12 +210,21 @@ def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step
         return _read_back(s, "rto", {}, key)
 
     # Left: confirm, deny, wants_parcel, thanks.
+    paying_online = stage == "confirming" and s.state["pending"]["action"] == "prepaid"
+    if intent.no_cash and not paying_online and "prepaid" in ctx.allowed and ctx.amount:
+        _drop_pending(s)
+        s.state["draft"].pop("date", None)
+        s.say.append(("ask_cod", {}))
+        return s
     if stage == "confirming":
         if intent.action == "deny":
             _drop_pending(s)
             s.say.append(("ask_change", {}))
             return s
-        if intent.action == "wants_parcel" and s.state["pending"]["action"] == "rto":
+        pending = s.state["pending"]["action"]
+        if intent.action == "wants_parcel" and (
+            pending == "rto" or (intent.cash and pending == "prepaid")
+        ):
             _drop_pending(s)
             return _reattempt(s, Intent(action="reattempt"), ctx)
         return _ask_again(s, ctx)
@@ -187,6 +235,13 @@ def step(state: dict, intent: Intent, parts: AddressParts, ctx: Context) -> Step
     if intent.action == "confirm" and ctx.reason == "CUSTOMER_REFUSED":
         return _reattempt(s, Intent(action="reattempt"), ctx)
     return _ask_again(s, ctx)
+
+
+def waits_for_time(state: dict) -> bool:
+    """We know the day, and our last question was what time suits them."""
+    draft = state.get("draft") or {}
+    asked = state.get("asked") or state.get("pending")
+    return state["stage"] == "open" and bool(draft.get("date")) and not draft.get("slot") and not asked  # fmt: skip
 
 
 def booked(state: dict) -> dict:
@@ -210,15 +265,17 @@ def _drop_pending(s: Step) -> None:
 
 
 def _is_yes(pending: dict, intent: Intent, ctx: Context) -> bool:
+    """Only a clear yes that the rules read. The AI's guess is never enough to book."""
+    clear = intent.yes or pending["action"] in intent.yes_for
     if intent.action == "confirm":
-        return True
-    if intent.action == "wants_parcel" and intent.yes:  # "Yes, send it"
+        return clear
+    if intent.action == "wants_parcel" and clear:  # "Yes, send it"
         return pending["action"] != "rto"
     if intent.action != pending["action"]:
         return False
     if intent.action == "rto":  # "I said cancel it": they insist, so we don't argue
-        return True
-    if not intent.yes:
+        return intent.source == "rules"
+    if not clear:
         return False
     if intent.action == "prepaid":
         return True
@@ -241,9 +298,12 @@ def _book(s: Step, ctx: Context) -> Step:
     return s
 
 
-def _after_booking(s: Step, intent: Intent) -> Step:
-    if intent.not_day or intent.not_slot:  # "can I get it later?"
-        return _to_desk(s, "customer wants a change after booking", "change_after_booking")
+def _after_booking(s: Step, intent: Intent, ctx: Context) -> Step:
+    # Until the TMS confirms, never say it is booked.
+    all_set = "already_done" if ctx.booked else "saving"
+    change = "change_after_booking" if ctx.booked else "to_desk"
+    if intent.not_day or intent.not_slot or intent.request:  # "can I get it later?"
+        return _to_desk(s, "customer wants a change after booking", change)
     if intent.action in (
         "confirm",
         "thanks",
@@ -252,9 +312,18 @@ def _after_booking(s: Step, intent: Intent) -> Step:
         "off_topic",
         "abuse",
     ):
-        s.say.append(("already_done", {}))
+        s.say.append((all_set, {}))
+        return s
+    if intent.action == "question":
+        if intent.about == "pay" and not ctx.amount:
+            return _to_desk(s, "customer asks what to pay")
+        if not intent.about:
+            return _to_desk(s, "customer has a question after booking", change)
+        s.say += [(f"about_{intent.about}", {}), (all_set, {})]
         return s
     if intent.action == "discount":
+        if not ctx.booked:
+            return _to_desk(s, "customer asks about the price")
         s.say.append(("no_promise_booked", {}))
         return s
     if intent.action == "dispute":
@@ -262,7 +331,7 @@ def _after_booking(s: Step, intent: Intent) -> Step:
         return _to_desk(s, "customer disputes the failed delivery", "disputed")
     if intent.action == "human":
         return _to_desk(s, "customer asked for a person")
-    return _to_desk(s, "customer wants a change after booking", "change_after_booking")
+    return _to_desk(s, "customer wants a change after booking", change)
 
 
 def _read_back(s: Step, action: str, payload: dict, template: str, **extra) -> Step:

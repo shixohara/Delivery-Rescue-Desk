@@ -11,9 +11,52 @@ _EDGE = " \t\n,.;:-\u0964|()\"'"
 _PIN_WORD = (
     r"(?:pin\s*-?\s*code?|pincode?|pin|zip(?:\s*code)?|पिन\s*कोड|पिनकोड|पिन|பின்\s*கோடு|பின்கோடு|பின்)"
 )
+# "Six double zero zero one four", "6 0 0 0 1 4": a number said one digit at a time.
+_DIGIT_WORDS = {
+    word: digit
+    for digit, row in enumerate(
+        (
+            "zero oh shunya sunya jero शून्य ज़ीरो जीरो பூஜ்யம் பூஜ்ஜியம் ஜீரோ poojyam poojiyam",
+            "one ek एक वन ஒன்று ஒண்ணு ஒன்னு onnu ondru",
+            "two do दो टू இரண்டு ரெண்டு rendu irandu",
+            "three teen tin तीन थ्री மூன்று மூணு moonu moondru munu",
+            "four char chaar चार फोर நான்கு நாலு naalu nalu naangu",
+            "five paanch panch पांच पाँच फाइव ஐந்து அஞ்சு anju aindhu",
+            "six chhe che chhah chah छह छः छे सिक्स ஆறு aaru aru",
+            "seven saat sat सात सेवन ஏழு ezhu elu yezhu",
+            "eight aath ath आठ एट எட்டு ettu",
+            "nine nau no nou नौ नाइन ஒன்பது ஒம்பது ombadhu onbadhu ombathu",
+        )
+    )
+    for word in unicodedata.normalize("NFC", row).split()
+}
+_TIMES = {"double": 2, "triple": 3, "डबल": 2, "ट्रिपल": 3, "டபுள்": 2, "ட்ரிபிள்": 3}
+_ONE_DIGIT = (
+    rf"(?:{'|'.join(sorted(map(re.escape, [*_DIGIT_WORDS, *_TIMES]), key=len, reverse=True))}|\d)"
+)
+_SPOKEN = re.compile(
+    rf"(?<![\w\u0900-\u0dff/]){_ONE_DIGIT}(?:[\s,.-]+{_ONE_DIGIT}){{3,}}(?![\w\u0900-\u0dff/])",
+    re.IGNORECASE,
+)
+
+
+def _spoken_digits(m: re.Match) -> str:
+    out, times = "", 1
+    for word in re.split(r"[\s,.-]+", m[0].lower()):
+        if word in _TIMES:
+            times = _TIMES[word]
+            continue
+        out, times = out + str(_DIGIT_WORDS.get(word, word)) * times, 1
+    return out if 5 <= len(out) <= 11 else m[0]
+
+
 _PIN_LABELLED = re.compile(
     _PIN_WORD
     + r"[\s:#.=-]*(?:no\.?|number|is|hai|to|है|ஆகும்)?[\s:#.=-]*(\d(?:[\s-]?\d){2,8})(?!\d)",
+    re.IGNORECASE,
+)
+_PIN_AFTER = re.compile(  # "110031 pincode hai"
+    rf"^[\s,-]*(?:(?:is|mera|my|the|hi|ye|yeh)\s+)*{_PIN_WORD}(?!\w)(?:\s+(?:hai|h|is|है|ஆகும்)(?!\w))?",
     re.IGNORECASE,
 )
 _PIN_SIX = re.compile(r"(?<![\d/-])(\d{3}[\s-]?\d{3})(?![\d/-])")
@@ -32,9 +75,13 @@ _LANDMARK_LABEL = re.compile(
     re.IGNORECASE,
 )
 _WRONG = r"(?:wrong|incorrect|not\s+(?:right|correct)|galat|गलत|ग़लत|thapp?u|thavaru|தப்பு|தவறு)"
+_CHANGE = (
+    r"(?:(?:badal|change|update|badlo|बदल|बदलो|चेंज)(?:\s+(?:do|dijiye|dena|karo|kar\s+do|kardo|kijiye|दो|दीजिए|देना|करो|कर\s+दो|कीजिए))?"
+    r"|மாத்துங்க|மாத்தணும்|மாற்றுங்கள்|maath?unga|maathanum)"
+)
 # "Landmark is wrong, it's X" and "landmark is not Y, it's X" both leave "landmark X".
 _LANDMARK_WRONG = re.compile(
-    rf"({_LABEL})[\s:=-]*(?:(?:is|was|hai|है)\s+)?(?:{_WRONG}(?!\w)(?:\s*(?:hai|h|है)(?!\w))?"
+    rf"(?:(?:please|pls)\s+)?(?:(?:change|update)\s+(?:the\s+)?(?=land))?({_LABEL})(?:\s+to(?=\s))?[\s:=-]*(?:(?:is|was|hai|है|ko|को)\s+)?(?:(?:{_WRONG}|{_CHANGE})(?!\w)(?:\s*(?:hai|h|है)(?!\w))?"
     r"|not\s+[^,.;\n]+(?=[,.;]))[\s,.;:\u0964-]*",
     re.IGNORECASE,
 )
@@ -136,11 +183,27 @@ _SHORT_PIN_ONLY = re.compile(
 )
 _NUMBER = re.compile(r"(?<!\w)[a-z]?-?\d{1,4}[a-z]?(?:[/-]\d{1,4}[a-z]?)*(?!\w)", re.IGNORECASE)
 _FIX_WORDS = words(
+    r"yes", r"ye[ap]h?", r"ok(?:ay)?", r"haa?n?", r"ji", r"aama+", r"seri", r"sari", r"हां", r"हाँ", r"जी", r"ஆம்", r"ஆமா", r"ஆமாம்",
     r"no+", r"not", r"nope", r"nahi+n?", r"nhi", r"nai", r"sorry", r"rest", r"same", r"everything", r"else", r"only", r"just", r"baa?ki", r"it's", r"its?", r"is", r"should", r"be", r"hai", r"h", r"the", r"my", r"actually", r"wrong", r"galat", r"sahi", r"correct", r"change", r"to", r"ab", r"balki", r"but",
     r"number", r"num", r"plot", r"flat", r"house", r"door", r"room", r"shop", r"makaa?n", r"ghar", r"bhai\w*", r"please", r"pls", r"illa\w*",
     r"नहीं", r"ना", r"नंबर", r"है", r"गलत", r"सही", r"मकान", r"फ्लैट", r"प्लॉट", r"घर", r"बल्कि", r"सॉरी",
     r"இல்ல", r"தப்பு", r"தவறு", r"சரி", r"பிளாட்", r"எண்", r"கதவு", r"வீடு", r"வீட்டு", r"நம்பர்", r"சாரி",
 )  # fmt: skip
+
+
+# A person's name in front of the house number: with a title, or with a common surname.
+# "Rose Villa", "Lakshmi Nilayam" or anything else we don't know stays: it may be the building.
+_SURNAME = (
+    r"(?:kumar|kumari|sharma|verma|varma|singh|gupta|menon|nair|pillai|iyer|iyengar|reddy|rao|naidu|patel|shah|mehta|joshi|desai|jain|agarwal|aggarwal|agrawal"
+    r"|mishra|pandey|tiwari|yadav|chauhan|khan|ansari|sheikh|shaikh|das|bose|ghosh|banerjee|mukherjee|chatterjee|chopra|kapoor|malhotra|bhatia|sethi|arora|khanna"
+    r"|kulkarni|deshmukh|patil|pawar|jadhav|shinde|hegde|shetty|bhat|gowda|murugan|subramanian|krishnan|rajan|selvam|raman|natarajan|venkatesan|begum|devi|fernandes|dsouza|thomas|joseph"
+    r"|कुमार|कुमारी|शर्मा|वर्मा|सिंह|गुप्ता|मिश्रा|यादव|पटेल|जैन|खान|देवी|पांडे|तिवारी|குமார்|முருகன்|சுப்ரமணியன்|கிருஷ்ணன்|ராஜன்|செல்வம்|நாயர்|மேனன்|ஐயர்|தேவி)"
+)
+_NAME_FIRST = re.compile(
+    rf"^\W*(?:[^,:\d]*:\s*|(?:please |pls |kindly )?(?:deliver|send)(?: it)? to\s+|(?:my name is|name|naam|mera naam|मेरा नाम|नाम|பெயர்|en peyar|peyar)\s*[:-]?\s*)?(?P<name>(?:(?:mr|mrs|ms|miss|dr|shri|smt|sri|श्री|श्रीमती|திரு|திருமதி)\.?\s+[^\W\d]+(?:\s+[^\W\d,]+){{0,2}}|(?:[^\W\d]{{2,}}\.?\s+){{1,2}}{_SURNAME}))\s*[,\n-]\s*"
+    rf"(?={_NUMBER_WORD}[\s:#.-]*[a-z]?-?\d|[a-z]?-?\d|#)",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -156,6 +219,7 @@ class AddressParts:
     wrong: frozenset[str] = frozenset()  # parts they say are wrong
     landmark_guess: str | None = None  # "SBI ATM" sent when we only asked for a landmark
     talks_about_address: bool = False
+    name: str | None = None  # "Asha Menon, House 27": not part of the address, but still masked
 
     @property
     def found_any(self) -> bool:
@@ -195,17 +259,20 @@ def join_street(line: str, street: str) -> str:
 
 def hide(text: str, parts: AddressParts) -> str:
     """Mask the address even where we tidied it, so it no longer matches the message exactly."""
-    text = _ascii_digits(text)
+    text = _SPOKEN.sub("[NUMBER]", _ascii_digits(text))  # a pincode or phone, said aloud
     for pin in (parts.pincode, parts.bad_pincode):
         if pin:  # the pincode may be written "400 021" or "400-021"
             text = re.sub(rf"(?<!\d){r'[\s-]?'.join(pin)}(?!\d)", "[PINCODE]", text)
     found = (
+        (parts.name, "[NAME]"),
         (parts.line1, "[ADDRESS]"),
         (parts.street, "[ADDRESS]"),
         (parts.landmark or parts.landmark_guess, "[LANDMARK]"),
         (parts.only_number, "[ADDRESS]"),
         *((n, "[ADDRESS]") for n in parts.numbers if parts.number_fix),
     )
+    # What the parser did not read still goes out masked: a piece with a street or area word.
+    text = re.sub(r"[^,.;:\n]+", lambda m: "[ADDRESS]" if _STREET.search(m[0]) else m[0], text)
     for value, label in found:
         if not value or (value in text and len(value) > 4):
             text = text.replace(value, label) if value else text
@@ -309,6 +376,7 @@ def _take_pincode(text: str, expecting: bool) -> tuple[str, str | None, str | No
     if len(digits) >= 10:  # a phone number
         return text, None, None
     head, tail = text[: m.start()], text[m.end() :]
+    tail = _PIN_AFTER.sub("", tail)
     if re.search(r"\d", head) and _is_chatter(tail, _take_landmark(head)[1] is not None):
         tail = ""
     rest = head + " , " + tail
@@ -387,16 +455,20 @@ def _is_street(piece: str) -> bool:
 
 def parse(text: str, expecting: frozenset[str] = frozenset()) -> AddressParts:
     """`expecting` lists what we just asked for: line1, landmark, pincode."""
-    text = _ascii_digits(text)
+    text = _SPOKEN.sub(_spoken_digits, _ascii_digits(text))
     out = AddressParts(talks_about_address=bool(_COMPLAINT.search(norm(text))))
     text = _NO_DOT.sub(r"\1", _PHONE.sub(" ", text))
     out.numbers = tuple(_NUMBER.findall(text))  # after the phone is removed, so "+91" is ignored
     text = _SPELLED.sub(lambda m: f"{m[1]}{_ONES.index(m[2].lower()) + 1}", text)
     if _only_numbers(text):
         out.number_fix = len(set(out.numbers)) == 2
-        if len(set(out.numbers)) == 1 and re.search(_NUMBER_WORD, text, re.IGNORECASE):
+        if len(set(out.numbers)) == 1 and re.search(
+            rf"{_NUMBER_WORD}|\bno\.? (?=\d)", text, re.IGNORECASE
+        ):
             out.only_number = out.numbers[0]
     text = _CLOCK.sub(" ", text)
+    if (m := _NAME_FIRST.match(text)) and not looks_like_line(m["name"]):
+        out.name, text = m["name"].strip(), text[m.end() :]
     checks = (("landmark", _LANDMARK_WRONG), ("pincode", _PIN_WRONG))
     out.wrong = frozenset(name for name, pattern in checks if pattern.search(text))
     rest, out.pincode, out.bad_pincode = _take_pincode(text, "pincode" in expecting)

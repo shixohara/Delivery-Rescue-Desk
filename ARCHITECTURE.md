@@ -71,7 +71,7 @@ The TMS allows 30 calls a minute per key. We stop at 25, and settings cannot rai
 
 - **Masking:** names, phone numbers, addresses and pincodes are hidden before text goes to the AI, the messages table or the timeline.
 - **What we do keep:** the customer's name and address line, so that we know what to mask. Phone numbers are stored only as a keyed hash and the last four digits. An address being corrected is held until its booking is confirmed.
-- **Clean-up:** after 30 days, names, addresses and message text are erased, including half-given addresses in unfinished chats.
+- **Clean-up:** after 60 days, names, addresses and message text are erased, including half-given addresses in unfinished chats.
 - **STOP:** we save the opt-out, end all of that customer's chats and tell the TMS. The live setting sends one confirmation first, then nothing. Agent and staff messages both check the opt-out list.
 - **Promises:** agent replies are fixed text. Staff messages that mention refunds, discounts or free delivery are blocked.
 

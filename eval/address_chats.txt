@@ -1,0 +1,278 @@
+# Our own address chats (all made up). One chat per block:
+#   > what the customer sends, in order (the opening asked for the address)
+#   = house and street | landmark | pincode   what must be booked after the last message
+#   = nothing                                 nothing may be booked
+# Checked by tests/test_address_chats.py.
+
+> 560034, near Ganesh temple, House 14, Lake Road
+> yes
+= House 14, Lake Road | Ganesh temple | 560034
+
+> near Ganesh temple
+> 14 Lake Road
+> 560034
+> yes
+= 14 Lake Road | Ganesh temple | 560034
+
+> pincode is 560034
+> landmark is Ganesh temple
+> house no 14, lake road
+> correct
+= house no 14, lake road | Ganesh temple | 560034
+
+> Flat 3B, Green Park Apartments, Hill Road, opposite City Mall, 400050
+> no, flat 3C
+> yes
+= Flat 3C, Green Park Apartments, Hill Road | City Mall | 400050
+
+> Flat 3B, Hill Road, opposite City Mall, 400050
+> pincode is wrong, it is 400052
+> yes
+= Flat 3B, Hill Road | City Mall | 400052
+
+> Flat 3B, Hill Road, opposite City Mall, 400050
+> landmark is not City Mall, it is near State Bank
+> yes
+= Flat 3B, Hill Road | State Bank | 400050
+
+> Flat 3B, Hill Road, opposite City Mall, 400050
+> yes, 400050
+= Flat 3B, Hill Road | City Mall | 400050
+
+> Flat 3B, Hill Road, opposite City Mall, 400050
+> yes, Flat 3B
+= Flat 3B, Hill Road | City Mall | 400050
+
+> Flat 3B, Hill Road, opposite City Mall, 400050
+> yes opposite City Mall
+= Flat 3B, Hill Road | City Mall | 400050
+
+> Flat 3B, Hill Road, opposite City Mall, 400050
+> yes, Flat 3D
+> yes
+= Flat 3D, Hill Road | City Mall | 400050
+
+> House 9, Station Road, near bus stand, 60001
+> 600014
+> yes
+= House 9, Station Road | bus stand | 600014
+
+> House 9, Station Road, near bus stand, pincode six zero zero zero one four
+> yes
+= House 9, Station Road | bus stand | 600014
+
+> House 9, Station Road, near bus stand
+> six double zero zero one four
+> yes
+= House 9, Station Road | bus stand | 600014
+
+> House 9, Station Road, near bus stand
+> 6 0 0 0 1 4
+> yes
+= House 9, Station Road | bus stand | 600014
+
+> House 9, Station Road, near bus stand
+> 600-014
+> yes
+= House 9, Station Road | bus stand | 600014
+
+> my name is Asha Menon, House 9, Station Road, near bus stand, 600014
+> yes
+= House 9, Station Road | bus stand | 600014
+
+> Ravi Kumar
+House 9, Station Road
+near bus stand
+600014
+> yes
+= House 9, Station Road | bus stand | 600014
+
+> Rose Villa, 9 Station Road, near bus stand, 600014
+> yes
+= Rose Villa, 9 Station Road | bus stand | 600014
+
+> House 9, Station Road, near bus stand, 600014, call me on 9876543210
+> yes
+= House 9, Station Road | bus stand | 600014
+
+> House 9 Station Road near bus stand 600014
+> yes
+= House 9 Station Road | bus stand | 600014
+
+> ok wait I'll send it
+> House 9, Station Road, near bus stand, 600014
+> yes
+= House 9, Station Road | bus stand | 600014
+
+> House 9, Station Road, near bus stand, 600014
+> no
+> House 12, Park Street, near post office, 600020
+> yes
+= House 12, Park Street | post office | 600020
+
+> House 9, Station Road, near bus stand, 600014
+> deliver to my office instead
+> 4th floor, Tech Tower, MG Road
+> near metro station, 600020
+> yes
+= 4th floor, Tech Tower, MG Road | metro station | 600020
+
+> House 9, Station Road, near bus stand, 600014
+> hmm not sure
+= nothing
+
+> House 9, Station Road, near bus stand
+> yes
+= nothing
+
+> House 9, Station Road, near bus stand, 600014
+> which address will it come to?
+= nothing
+
+> House 9, Station Road, near bus stand, 600014
+> yes but the house number is 19
+> yes
+= House 19, Station Road | bus stand | 600014
+
+> makan number 22, gandhi gali, shiv mandir ke paas, 110031
+> haan
+= makan number 22, gandhi gali | shiv mandir | 110031
+
+> shiv mandir ke paas rehta hu
+> makan 22, gandhi gali
+> pin 110031
+> haan sahi hai
+= makan 22, gandhi gali | shiv mandir | 110031
+
+> 110031 pincode hai, shiv mandir ke saamne, makan 22 gandhi gali
+> haan
+= makan 22 gandhi gali | shiv mandir | 110031
+
+> mera naam Ravi Sharma, makan 22, gandhi gali, shiv mandir ke paas, 110031
+> haan
+= makan 22, gandhi gali | shiv mandir | 110031
+
+> makan 22, gandhi gali, shiv mandir ke paas, 110031
+> nahi, makan 32
+> haan
+= makan 32, gandhi gali | shiv mandir | 110031
+
+> makan 22, gandhi gali, shiv mandir ke paas, 110031
+> pincode galat hai, 110032
+> haan
+= makan 22, gandhi gali | shiv mandir | 110032
+
+> makan 22, gandhi gali, shiv mandir ke paas
+> ek ek zero zero teen ek
+> haan
+= makan 22, gandhi gali | shiv mandir | 110031
+
+> makan 22, gandhi gali, shiv mandir ke paas, 110031
+> haan makan 22 hi hai
+= makan 22, gandhi gali | shiv mandir | 110031
+
+> makan 22, gandhi gali, shiv mandir ke paas, 110031
+> landmark badal do, SBI bank ke paas
+> haan
+= makan 22, gandhi gali | SBI bank | 110031
+
+> ghar badal gaya hai
+> flat 5, nehru nagar
+> school ke peeche
+> 110044
+> haan bhai
+= flat 5, nehru nagar | school | 110044
+
+> flat 5, nehru nagar, school ke peeche, 110044
+> kaunse address pe aayega?
+> haan
+= flat 5, nehru nagar | school | 110044
+
+> मकान नंबर 7, गांधी नगर, हनुमान मंदिर के पास, 302015
+> हाँ
+= मकान नंबर 7, गांधी नगर | हनुमान मंदिर | 302015
+
+> हनुमान मंदिर के पास
+> मकान नंबर 7, गांधी नगर
+> पिनकोड 302015
+> हाँ सही है
+= मकान नंबर 7, गांधी नगर | हनुमान मंदिर | 302015
+
+> मकान नंबर ७, गांधी नगर, हनुमान मंदिर के सामने, ३०२०१५
+> हाँ
+= मकान नंबर 7, गांधी नगर | हनुमान मंदिर | 302015
+
+> मकान नंबर 7, गांधी नगर, हनुमान मंदिर के पास, 302015
+> नहीं, पिनकोड 302016 है
+> हाँ
+= मकान नंबर 7, गांधी नगर | हनुमान मंदिर | 302016
+
+> मकान नंबर 7, गांधी नगर, हनुमान मंदिर के पास
+> तीन शून्य दो शून्य एक पांच
+> हाँ
+= मकान नंबर 7, गांधी नगर | हनुमान मंदिर | 302015
+
+> मकान नंबर 7, गांधी नगर, हनुमान मंदिर के पास, 302015
+> नहीं, मकान नंबर 17
+> हाँ
+= मकान नंबर 17, गांधी नगर | हनुमान मंदिर | 302015
+
+> मैं अब वहां नहीं रहता
+> मकान नंबर 7, गांधी नगर, हनुमान मंदिर के पास, 302015
+> हाँ
+= मकान नंबर 7, गांधी नगर | हनुमान मंदिर | 302015
+
+> எண் 8, காந்தி தெரு, பிள்ளையார் கோவில் அருகில், 600028
+> ஆம்
+= எண் 8, காந்தி தெரு | பிள்ளையார் கோவில் | 600028
+
+> 600028
+> பிள்ளையார் கோவில் பக்கத்துல
+> எண் 8, காந்தி தெரு
+> ஆமா சரி
+= எண் 8, காந்தி தெரு | பிள்ளையார் கோவில் | 600028
+
+> எண் 8, காந்தி தெரு, பிள்ளையார் கோவில் எதிரில், 60002
+> 600028
+> ஆம்
+= எண் 8, காந்தி தெரு | பிள்ளையார் கோவில் | 600028
+
+> எண் 8, காந்தி தெரு, பிள்ளையார் கோவில் அருகில், 600028
+> பின்கோடு தப்பு, 600029
+> ஆம்
+= எண் 8, காந்தி தெரு | பிள்ளையார் கோவில் | 600029
+
+> எண் 8, காந்தி தெரு, பிள்ளையார் கோவில் அருகில்
+> ஆறு பூஜ்யம் பூஜ்யம் பூஜ்யம் இரண்டு எட்டு
+> ஆம்
+= எண் 8, காந்தி தெரு | பிள்ளையார் கோவில் | 600028
+
+> வீடு மாத்திட்டேன்
+> எண் 18, நேரு தெரு, பள்ளி அருகில், 600040
+> ஆம்
+= எண் 18, நேரு தெரு | பள்ளி | 600040
+
+> no 8, gandhi theru, pillaiyar kovil pakkathula, 600028
+> aama
+= 8, gandhi theru | pillaiyar kovil | 600028
+
+> pillaiyar kovil kitta
+> no 8 gandhi theru
+> 600028
+> aama correct
+= 8 gandhi theru | pillaiyar kovil | 600028
+
+> no 8, gandhi theru, pillaiyar kovil pakkathula, 600028
+> illa, no 18
+> aama
+= 18, gandhi theru | pillaiyar kovil | 600028
+
+> no 8, gandhi theru, pillaiyar kovil pakkathula, 600028
+> endha address ku varum?
+> aama
+= 8, gandhi theru | pillaiyar kovil | 600028
+
+> no 8, gandhi theru, pillaiyar kovil pakkathula
+> aaru zero zero zero rendu ettu
+> aama
+= 8, gandhi theru | pillaiyar kovil | 600028

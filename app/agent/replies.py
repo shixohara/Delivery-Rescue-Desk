@@ -187,6 +187,32 @@ _T: dict[str, tuple[str, str, str, str]] = {
         "माफ़ कीजिए, पिनकोड {pincode} पर डिलीवरी नहीं होती। एक बार जाँच लीजिए, या दूसरा पता भेजिए।",
         "மன்னிக்கவும், பின்கோடு {pincode}-க்கு டெலிவரி இல்லை. சரிபார்க்கவும், அல்லது வேறு முகவரி அனுப்புங்கள்.",
     ),
+    # ----- short answers: brand, item and amount only, no links and no promises -----
+    "about_who": (
+        "This chat is about the delivery of your {brand} order: {item}. The courier could not deliver it.",
+        "Yeh chat aapke {brand} order ki delivery ke baare mein hai: {item}. Courier ise deliver nahi kar paya.",
+        "यह चैट आपके {brand} ऑर्डर की डिलीवरी के बारे में है: {item}। कूरियर इसे डिलीवर नहीं कर पाया।",
+        "இந்த உரையாடல் உங்கள் {brand} ஆர்டரின் டெலிவரி பற்றியது: {item}. கூரியரால் இதை டெலிவரி செய்ய முடியவில்லை.",
+    ),
+    "about_order": (
+        "This is your {brand} order: {item}.",
+        "Yeh aapka {brand} order hai: {item}.",
+        "यह आपका {brand} ऑर्डर है: {item}।",
+        "இது உங்கள் {brand} ஆர்டர்: {item}.",
+    ),
+    "about_pay": (
+        "The amount for your {brand} order ({item}) is ₹{amount}.",
+        "Aapke {brand} order ({item}) ka amount ₹{amount} hai.",
+        "आपके {brand} ऑर्डर ({item}) की रकम ₹{amount} है।",
+        "உங்கள் {brand} ஆர்டருக்கான ({item}) தொகை ₹{amount}.",
+    ),
+    # ----- "call me before coming", "give it to the guard": the desk sees it, no promise -----
+    "request_noted": (
+        "Our team will see your request for the courier. I can't promise it.",
+        "Courier ke liye aapki request hamari team dekhegi. Main iska vaada nahi kar sakta.",
+        "कूरियर के लिए आपका अनुरोध हमारी टीम देखेगी। मैं इसका वादा नहीं कर सकता।",
+        "கூரியருக்கான உங்கள் கோரிக்கையை எங்கள் குழு பார்க்கும். இதற்கு என்னால் உறுதி அளிக்க முடியாது.",
+    ),
     # ----- everything else -----
     "ask_refused": (
         "Would you like us to deliver it again, or send it back? For delivery, tell us the day and time.",
@@ -223,6 +249,12 @@ _T: dict[str, tuple[str, str, str, str]] = {
         "Maaf kijiye, main samajh nahi paya.",
         "माफ़ कीजिए, मैं समझ नहीं पाया।",
         "மன்னிக்கவும், எனக்குப் புரியவில்லை.",
+    ),
+    "not_a_clear_yes": (
+        "I am not sure if that was a yes, so nothing is done yet. Please reply Yes or No.",
+        "Mujhe pakka nahi pata ki yeh haan hai, isliye abhi kuch nahi kiya gaya. Haan ya Nahi likhiye.",
+        "मुझे पक्का नहीं पता कि यह हाँ है, इसलिए अभी कुछ नहीं किया गया। हाँ या नहीं लिखिए।",
+        "இது ஆம் என்று தெளிவாகத் தெரியவில்லை, அதனால் இன்னும் எதுவும் செய்யவில்லை. ஆம் அல்லது இல்லை என்று பதிலளியுங்கள்.",
     ),
     "close_politely": (
         "We are sorry for the trouble. We will end this chat here. If you need help with your delivery, please contact {desk}.",

@@ -71,7 +71,7 @@ Today the desk phones customers from a spreadsheet, usually after the courier ha
 | Too few replies | Track from day 1. Test channel, timing and first message |
 | Double booking when the TMS fails | Save first, use one fixed key per booking, read back if unsure |
 | Hindi or Tamil sounds wrong | No native speaker has checked it yet. We ask Fatima's team to |
-| Privacy law (DPDP Act 2023) | Names, original addresses and chat text are set to be erased after 30 days. Legal must agree the period, the consent wording and how a customer asks for deletion |
+| Privacy law (DPDP Act 2023) | Names, original addresses and chat text are set to be erased after 60 days. Legal must agree the period, the consent wording and how a customer asks for deletion |
 
 ## Questions for you
 

@@ -53,8 +53,9 @@ _SCHEMA = {
             "enum": ["morning", "afternoon", "evening", None],
         },
         "never_ordered": {"type": "boolean"},
+        "new_place": {"type": "boolean"},
     },
-    "required": ["action", "day_offset", "slot", "never_ordered"],
+    "required": ["action", "day_offset", "slot", "never_ordered", "new_place"],
 }
 _SYSTEM = (
     "You sort customer messages about one failed parcel delivery in India. Messages are in English, "
@@ -69,6 +70,8 @@ _SYSTEM = (
     "People may only hint at the time: at sunrise is morning, after lunch is afternoon, "
     "back from work is evening. If they give no hint about the time, slot is null. Never guess.\n"
     "never_ordered: true only when they say they did not order it.\n"
+    "new_place: true when they say the parcel should go to a different place from the one we have "
+    "('deliver to my office instead', 'I don't live there anymore'). Otherwise false.\n"
     "If they insult us but also ask for something, choose what they ask for. "
     "'Stop wasting my time' is abuse, not opt_out. When unsure, choose unclear."
 )  # fmt: skip
@@ -81,11 +84,25 @@ def read(
     *,
     last_question: str,
     expecting: frozenset[str] = frozenset(),
+    asked: str = "",
+    asked_time: bool = False,
+    pending: str = "",
     conversation_id: str | None = None,
 ) -> Intent:
-    intent = rules.read(text, today, expecting)
+    intent = rules.read(text, today, expecting, asked, asked_time, pending)
     if intent.action == "unclear":
-        return _ask_ai(masked, today, last_question, conversation_id) or intent
+        answer = _ask_ai(masked, today, last_question, conversation_id)
+        if answer and answer.action == "opt_out" and rules.not_a_stop(text):
+            return intent  # "don't call, message me": a STOP is final, so the rules win here
+        return answer or intent
+    if intent.two_times:  # the rules must not pick one; unsure or down: we ask
+        answer = _ask_ai(masked, today, last_question, conversation_id)
+        if answer and answer.action == "reattempt" and answer.day_offset is not None:
+            return answer
+        return intent
+    if intent.no_cash and rules.no_cash_and_more(text):  # "no cash, my salary comes on Monday"
+        answer = _ask_ai(masked, today, last_question, conversation_id, GAP_TIMEOUT_S)
+        return answer if answer and answer.action in ("reattempt", "prepaid") else intent
     if _half_read(intent) and rules.leaves_words_over(text):
         answer = _ask_ai(masked, today, last_question, conversation_id, GAP_TIMEOUT_S)
         return _fill_gap(intent, answer)
@@ -171,7 +188,15 @@ def _parse(result: dict) -> Intent:
         raw = json.loads(re.search(r"\{.*\}", raw, re.DOTALL)[0])
     # Keep only the fields we asked for. Anything else the model adds is dropped.
     wanted = {k: raw.get(k) for k in ("action", "day_offset", "slot")}
-    return Intent(**wanted, never_ordered=raw.get("never_ordered") is True, source="ai")
+    if wanted["action"] == "address_update" and raw.get("new_place") is True:
+        return Intent(action="address_update", new_place=True, source="ai")
+    # "yes" stays False: the AI may guess "confirm", but only the customer's own clear yes books.
+    return Intent(
+        **wanted,
+        never_ordered=raw.get("never_ordered") is True,
+        new_place=raw.get("new_place") is True,
+        source="ai",
+    )
 
 
 def _save_usage(usage: dict, model: str, conversation_id: str | None) -> None:
