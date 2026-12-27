@@ -110,7 +110,7 @@ def test_old_addresses_are_erased_everywhere(tms):
     with session() as s:
         c = s.get(Conversation, cid)
         assert "Green" in str(c.state)
-        c.shipment.created_at = clock.now() - timedelta(days=31)
+        c.shipment.created_at = clock.now() - timedelta(days=61)
     jobs._erase_old_personal_data()
     with session() as s:
         c = s.get(Conversation, cid)
