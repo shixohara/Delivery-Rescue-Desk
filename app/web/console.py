@@ -3,7 +3,7 @@
 import csv
 import io
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated
 from urllib.parse import urlencode
 
@@ -107,12 +107,19 @@ EVENTS = {
     "staff_message_blocked": "Staff message blocked",
     "staff_note": "Desk note",
     "desk_resolved": "Resolved by the desk",
+    "desk_booked": "Booked by the desk for the customer",
 }
 LONG_WAIT_S = 2 * 60 * 60
 
 
 def waited(since: datetime | None) -> float:
     return (clock.now() - since).total_seconds() if since else 0
+
+
+def bookable_days() -> list[tuple[str, str]]:
+    """Today to 3 days ahead in India, without Sundays."""
+    days = [clock.today_ist() + timedelta(days=n) for n in range(4)]
+    return [(d.isoformat(), d.strftime("%A %d %b")) for d in days if d.weekday() != 6]
 
 
 templates.env.filters.update(details=details, duration=duration, waited=waited)
@@ -126,6 +133,8 @@ templates.env.globals.update(
     LONG_WAIT_S=LONG_WAIT_S,
     CLOSE_REASONS=service.CLOSE_REASONS,
     SAVED_REPLIES=SAVED_REPLIES,
+    DESK_ACTIONS=service.DESK_ACTIONS,
+    bookable_days=bookable_days,
 )
 
 
@@ -373,6 +382,23 @@ def resolve(request: Request, conversation_id: str, staff: StaffPost, form: Form
         staff,
         conversation_id,
         lambda: service.resolve(conversation_id, reason, staff.name),
+    )
+
+
+@router.post("/c/{conversation_id}/book")
+def book(request: Request, conversation_id: str, staff: StaffPost, form: FormBody) -> Response:
+    return _staff_action(
+        request,
+        staff,
+        conversation_id,
+        lambda: service.book_for_customer(
+            conversation_id,
+            first(form, "action"),
+            staff.name,
+            agreed=first(form, "agreed") == "yes",
+            day=first(form, "day"),
+            slot=first(form, "slot"),
+        ),
     )
 
 

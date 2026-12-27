@@ -6,13 +6,13 @@ import logging
 import time
 import uuid
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app import clock
-from app.agent import address, interpret, replies, rules, state_machine
+from app.agent import address, interpret, replies, rules, state_machine, validate
 from app.agent.language import detect, first_language
 from app.config import get_settings
 from app.db import session
@@ -89,7 +89,7 @@ def _forget_unused_key(tenant_id: int) -> None:
         return
 
 
-def _client(tenant_id: int, budget_s: float = 60) -> TmsClient:
+def _client(tenant_id: int, budget_s: float = 70) -> TmsClient:
     with session() as s:
         return TmsClient(tenant_id, s.get(Tenant, tenant_id).api_key, budget_s)
 
@@ -624,8 +624,9 @@ def hand_back(conversation_id: str) -> None:
             conv.status = "booked" if live else "active"
             conv.state = {**fresh, "stage": "done"} if live else fresh
             conv.desk_reason = None
-            if not live:
+            if not live:  # ask again, so the customer is not left waiting in silence
                 conv.outcome = None
+                _say(s, conv, state_machine.opening(_context(s, conv)))
         timeline.add(conv.shipment.tenant_id, conv.shipment.awb, "handed_back", s)
 
 
@@ -676,6 +677,69 @@ def resolve(conversation_id: str, reason: str, staff: str) -> None:
             timeline.add(sh.tenant_id, sh.awb, "desk_resolved", s, why=why, staff=staff)
     except Busy:
         raise Blocked("The agent is answering right now. Try again in a moment.") from None
+
+
+DESK_ACTIONS = ("reattempt", "prepaid", "rto")
+
+
+def book_for_customer(
+    conversation_id: str, action: str, staff: str, *, agreed: bool, day: str = "", slot: str = ""
+) -> None:
+    """The desk books what the customer agreed to. Same rules and same ledger as the agent."""
+    if not agreed:
+        raise Blocked("Tick the box to say the customer agreed.")
+    try:
+        with _one_at_a_time(conversation_id, wait_s=3):
+            with session() as s:
+                conv = _locked(s, conversation_id)
+                sh = conv.shipment
+                if _opted_out(s, sh):
+                    raise Blocked("This customer opted out. Nobody may message them.")
+                if not conv.taken_over_by:
+                    raise Blocked("Take over the conversation first.")
+                if conv.status not in ("waiting", "active", "desk") or conv.desk_closed_at:
+                    raise Blocked("Only an open conversation can be booked.")
+                ctx = _context(s, conv)
+                if action not in DESK_ACTIONS or action not in ctx.allowed:
+                    raise Blocked("Choose what to book. This brand may not allow that one.")
+                payload = _desk_slot(day, slot, ctx.now) if action == "reattempt" else {}
+                details = {
+                    "tenant_id": sh.tenant_id,
+                    "conversation_id": conv.id,
+                    "ndr_id": sh.ndr_id,
+                    "awb": sh.awb,
+                }
+            try:
+                booking_id = bookings.save(**details, action=action, payload=payload)
+            except bookings.AlreadyBooked:
+                raise Blocked("This parcel already has a booking, so nothing was sent.") from None
+            with session() as s:
+                conv = _locked(s, conversation_id)
+                conv.state = {**conv.state, "pending": None, "draft": {}}
+                timeline.add(
+                    details["tenant_id"], details["awb"], "desk_booked", s,
+                    action=action, staff=staff,
+                )  # fmt: skip
+            status = bookings.send(booking_id)
+            finish_booking(booking_id, conversation_id)
+            if status == "confirmed":
+                with session() as s:
+                    conv = _locked(s, conversation_id)
+                    conv.taken_over_by = conv.desk_reason = conv.desk_since = None
+    except Busy:
+        raise Blocked("The agent is answering right now. Try again in a moment.") from None
+
+
+def _desk_slot(day: str, slot: str, now: datetime) -> dict:
+    try:
+        wanted = date.fromisoformat(day)
+    except ValueError:
+        raise Blocked("Choose a day.") from None
+    if slot not in ("morning", "afternoon", "evening"):
+        raise Blocked("Choose a time of day.")
+    if validate.check_day(wanted, slot, now).problem:
+        raise Blocked("Choose a time from now to 3 days ahead, not a Sunday.")
+    return {"date": wanted.isoformat(), "slot": slot}
 
 
 def add_note(conversation_id: str, text: str, staff: str) -> None:

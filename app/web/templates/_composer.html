@@ -14,6 +14,21 @@
     <p class="hint">Do not promise refunds, discounts or free delivery. Those messages are blocked.</p>
     <button class="button primary">Send message</button>
   </form>
+  {% if c.status in ("waiting", "active", "desk") and not c.desk_closed_at %}
+  <form class="finish" hx-post="/console/c/{{ c.id }}/book" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button">
+    <label>Book for the customer
+      <select name="action" required>{% for a in DESK_ACTIONS %}<option value="{{ a }}">{{ OUTCOMES[a] }}</option>{% endfor %}</select>
+    </label>
+    <label>Day (new slot only)
+      <select name="day">{% for value, label in bookable_days() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+    </label>
+    <label>Time (new slot only)
+      <select name="slot"><option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="evening">Evening</option></select>
+    </label>
+    <label><input type="checkbox" name="agreed" value="yes" required> The customer agreed to this</label>
+    <button class="button">Book it</button>
+  </form>
+  {% endif %}
   <div class="finish">
     {% if c.status in ("waiting", "active", "desk") %}
     <form hx-post="/console/c/{{ c.id }}/resolve" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button">
@@ -25,7 +40,7 @@
     {% endif %}
     {% if not c.desk_closed_at %}<button class="button" hx-post="/console/c/{{ c.id }}/hand-back" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="this">Hand back to the agent</button>{% endif %}
   </div>
-  <p class="hint">Marking as resolved sends nothing and books nothing.{% if not c.desk_closed_at %} After you hand back, the agent answers when the customer next writes.{% endif %}</p>
+  <p class="hint">Marking as resolved sends nothing and books nothing.{% if not c.desk_closed_at %} After you hand back, the agent carries on with the customer.{% endif %}</p>
   {% else %}
   <form hx-post="/console/c/{{ c.id }}/take-over" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button">
     <p class="hint">The agent will stop replying in this chat. You reply instead, until you hand it back.</p>

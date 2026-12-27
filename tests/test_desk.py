@@ -270,3 +270,68 @@ def test_the_whole_desk_flow_on_screen(web, tms):
     assert "Choose a reason first" in web.post(f"/console/c/{cid}/resolve").text
     done = web.post(f"/console/c/{cid}/resolve", data={"reason": "phone"}).text
     assert "Resolved by Priya" in done and "Sorted by phone" in done
+
+
+# --- Booking for the customer ---------------------------------------------------
+
+
+def _slot() -> dict:
+    return {"day": console.bookable_days()[-1][0], "slot": "evening"}
+
+
+def test_staff_book_a_slot_once_and_the_customer_is_told(tms, web):
+    cid = chat(tms)
+    service.take_over(cid, "Priya")
+    before = said(cid)
+    form = {"action": "reattempt", "agreed": "yes", **_slot()}
+    assert web.post(f"/console/c/{cid}/book", data=form).status_code == 200
+    c = get(cid)
+    assert (c.status, c.outcome, c.taken_over_by) == ("booked", "reattempt", None)
+    assert (len(tms.applied), said(cid)) == (1, before + 1)
+    assert events(cid, "desk_booked")[0].detail["staff"] == "Priya"
+    service.take_over(cid, "Priya")
+    with pytest.raises(service.Blocked):  # a second booking is refused
+        service.book_for_customer(cid, "rto", "Priya", agreed=True)
+    assert len(tms.applied) == 1
+
+
+def test_a_lost_answer_does_not_make_staff_book_twice(tms):
+    cid = chat(tms)
+    service.take_over(cid, "Priya")
+    tms.script = ["drop"]
+    service.book_for_customer(cid, "reattempt", "Priya", agreed=True, **_slot())
+    assert (get(cid).status, len(tms.applied)) == ("booked", 1)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"agreed": False}, {"day": "2020-01-01"}, {"day": ""}, {"slot": "night"}, {"action": "x"}],
+)
+def test_staff_bookings_follow_the_same_rules(tms, change):
+    cid = chat(tms)
+    service.take_over(cid, "Priya")
+    asked = {"action": "reattempt", "agreed": True, **_slot()} | change
+    with pytest.raises(service.Blocked):
+        service.book_for_customer(cid, asked.pop("action"), "Priya", **asked)
+    assert not tms.applied
+
+
+def test_staff_cannot_book_without_taking_over_or_after_stop(tms):
+    cid = chat(tms)
+    with pytest.raises(service.Blocked):
+        service.book_for_customer(cid, "rto", "Priya", agreed=True)
+    service.take_over(cid, "Priya")
+    service.handle_customer_message(cid, "STOP")
+    applied = len(tms.applied)
+    with pytest.raises(service.Blocked):
+        service.book_for_customer(cid, "rto", "Priya", agreed=True)
+    assert len(tms.applied) == applied
+
+
+def test_handing_back_asks_the_customer_again(tms):
+    cid = chat(tms)
+    service.handle_customer_message(cid, "nobody came")
+    service.take_over(cid, "Priya")
+    before = said(cid)
+    service.hand_back(cid)
+    assert (get(cid).status, said(cid)) == ("active", before + 1)
