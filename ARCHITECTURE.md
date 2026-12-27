@@ -46,7 +46,7 @@ All TMS paths and request shapes live in one file: `app/tms/contract.py`.
 2. **Same key every time.** The `Idempotency-Key` is a hash of the NDR id, the action and its details. A retry sends the same key, so the TMS can ignore a repeat.
 3. **Read back when unclear.** If a write gets no answer, we read the shipment before sending again. A 5xx error is retried with the same key, and read back if it keeps failing.
 4. **One live booking per NDR.** A unique index in the database refuses a second one, even with different details. Failed bookings and opt-outs do not count.
-5. **One sender at a time.** A worker takes a 150-second lease on a booking. If the app stops, the next timer run picks it up and reads the shipment back first.
+5. **One sender at a time.** A worker takes a 240-second lease on a booking. If the app stops, the next timer run picks it up and reads the shipment back first.
 
 The customer hears "booked" only when the status is `confirmed`.
 

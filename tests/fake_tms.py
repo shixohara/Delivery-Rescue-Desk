@@ -58,6 +58,8 @@ class FakeTms:
             return 500, {"error": "oops"}, {}
         if fate == "429":
             return 429, {"error": "slow down"}, {"Retry-After": "1"}
+        if fate == "429-long":  # the real one can ask for most of a minute
+            return 429, {"error": "slow down"}, {"Retry-After": "55"}
         status, answer = self._answer(method, path, params, headers, body)
         return (504, None, {}) if fate == "drop" else (status, answer, {})
 

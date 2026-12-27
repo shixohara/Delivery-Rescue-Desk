@@ -8,6 +8,7 @@
 
 import hashlib
 import json
+import time
 from datetime import timedelta
 from typing import Any
 
@@ -22,7 +23,8 @@ from app.ledger.models import Booking, Tenant
 from app.tms import contract
 from app.tms.client import TmsClient, TmsError, TmsRejected, TmsUnclear
 
-LEASE = timedelta(seconds=150)  # longer than one sending round can take
+CALL_BUDGET_S = 70  # a 429 can ask us to wait up to a minute, so allow for all of it
+LEASE = timedelta(seconds=240)  # longer than one delivery can take, see _deliver
 ROUNDS = 3
 UNFINISHED = ("pending", "sent", "unclear")
 
@@ -107,7 +109,7 @@ def send(booking_id: int) -> str:
         booking.status = "sent"
         api_key = s.get(Tenant, booking.tenant_id).api_key
 
-    client = TmsClient(booking.tenant_id, api_key, budget_s=40)
+    client = TmsClient(booking.tenant_id, api_key, budget_s=CALL_BUDGET_S)
     status, error = _deliver(client, booking, check_first=was_sent_before)
 
     with session() as s:
@@ -128,7 +130,10 @@ def send(booking_id: int) -> str:
 
 def _deliver(client: TmsClient, b: Booking, check_first: bool) -> tuple[str, str | None]:
     error: str | None = None
-    for _ in range(ROUNDS):
+    started = time.monotonic()
+    for number in range(ROUNDS):
+        if number and time.monotonic() - started > CALL_BUDGET_S:
+            break  # stay inside the lease; the timer carries on from here
         if check_first:
             landed = _read_back(client, b)
             if landed:

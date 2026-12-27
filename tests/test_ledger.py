@@ -163,3 +163,10 @@ def test_address_is_erased_from_the_ledger_once_confirmed(tms):
     assert bookings.send(b) == "confirmed"
     with session() as s:
         assert "Green" not in str(s.get(Booking, b).payload)
+
+
+def test_a_booking_waits_out_a_full_minute_of_429(tms):
+    """The reply must not go out before the write has finished, however long the TMS says."""
+    b = bookings.save(**conversation(tms), action="reattempt", payload=SLOT)
+    tms.script = ["429-long", "ok"]
+    assert bookings.send(b) == "confirmed"
