@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app import clock, service
 from app.db import session
-from app.ledger.models import Conversation, Shipment
+from app.ledger.models import Conversation, Message, Shipment
 from app.main import app
 from app.web import queries, receipt
 from app.worker import jobs
@@ -138,3 +138,24 @@ def test_a_real_customer_who_said_stop_is_never_messaged_about_another_parcel(tm
     service.handle_customer_message(cid, "STOP")
     tms.events.append(second)
     assert poll() == 0
+
+
+def test_one_reminder_then_the_desk(tms):
+    tenant = service.tenant_for_key("pilot-key", pilot=True)
+    cid, _ = service.start_conversation(service.save_shipment(tenant, tms.events[0]))
+
+    def an_hour_passes():
+        with session() as s:
+            c = s.get(Conversation, cid)
+            c.started_at -= timedelta(hours=1)
+            if c.reminded_at:
+                c.reminded_at -= timedelta(hours=1)
+        service.remind_or_hand_over(cid)
+        service.remind_or_hand_over(cid)  # the timer may run again at once
+        with session() as s:
+            c = s.get(Conversation, cid)
+            return c.status, c.outcome, s.query(Message).filter_by(conversation_id=cid).count()
+
+    assert an_hour_passes() == ("waiting", None, 2)
+    assert an_hour_passes() == ("desk", "no_reply", 2)
+    assert an_hour_passes() == ("desk", "no_reply", 2)

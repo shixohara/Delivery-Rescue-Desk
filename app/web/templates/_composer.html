@@ -15,7 +15,7 @@
     <button class="button primary">Send message</button>
   </form>
   {% if c.status in ("waiting", "active", "desk") and not c.desk_closed_at %}
-  <form class="finish" hx-post="/console/c/{{ c.id }}/book" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button">
+  <div class="finish"><form hx-post="/console/c/{{ c.id }}/book" hx-swap="none" hx-sync="#main:replace" hx-disabled-elt="find button">
     <label>Book for the customer
       <select name="action" required>{% for a in DESK_ACTIONS %}<option value="{{ a }}">{{ OUTCOMES[a] }}</option>{% endfor %}</select>
     </label>
@@ -25,9 +25,9 @@
     <label>Time (new slot only)
       <select name="slot"><option value="morning">Morning</option><option value="afternoon">Afternoon</option><option value="evening">Evening</option></select>
     </label>
-    <label><input type="checkbox" name="agreed" value="yes" required> The customer agreed to this</label>
+    <label class="agreed"><input type="checkbox" name="agreed" value="yes" required> The customer agreed to this</label>
     <button class="button">Book it</button>
-  </form>
+  </form></div>
   {% endif %}
   <div class="finish">
     {% if c.status in ("waiting", "active", "desk") %}
