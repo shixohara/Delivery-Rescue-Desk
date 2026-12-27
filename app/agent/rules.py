@@ -7,12 +7,17 @@ and only then abuse and small talk. An angry customer who names a day still gets
 import re
 from datetime import date
 
-from app.agent import address, agrees, meaning
+from app.agent import address, agrees, meaning, safety
 from app.agent.words import norm, words
 from app.domain import Intent, Slot
 
 # ---------------------------------------------------------------- STOP
+_MSG_ANY = r"(?:m[ae]s+[ae]g\w*|msgs?|texts?|sms|communications?|correspondence|contact)"
 _OPT_OUT = words(
+    rf"(?:do not|don'?t|dont|never) (?:want|wish|need|like)(?: to (?:receive|get|have))? (?:(?:any|any ?more|more|further|your|the|such|all|this) )*{_MSG_ANY}", rf"no (?:further|more|other) {_MSG_ANY}", rf"(?:cease|end)(?: all| any| these| your| the)* {_MSG_ANY}", r"(?:take|remove|delete) my (?:number|no|num|name)(?: (?:off|from))?", r"lose my (?:number|no)", r"^\W*dnd\W*$",
+    rf"(?:do not|don'?t|dont|never) s(?:en|ne)d (?:me |us )?(?:any ?more |any |more |these |further )?{_MSG_ANY}", r"st+o?p+ (?:msg|messag|mesag|text)\w*",
+    r"(?:message|msg|sms|notification)\w*(?:\W+\w+){0,6}?\W+(?:band|bandh|bund) (?:karo|kar do|kr do|krdo|kardo|kijiye|kariye|karein)", r"(?:मैसेज|मेसेज|संदेश)(?:[\s,]+\S+){0,6}?[\s,]+(?:बंद|बन्द) (?:करो|करें|कीजिए|करिए|कर दो|कर दीजिए)",
+    r"(?:contact|message|msg|sms) pann?a?(?:(?:dh|th|d|t)(?:i|e)\w*| (?:vendam|venam|vendaam|venaam))", r"(?:message|msg|sms) (?:pann?radh?a|anuppr?adh?a) (?:niruth\w*|stop\w*)", r"(?:message|msg|sms) anuppa(?:dh|th|d|t)\w*", r"en (?:number|no|num)\w* (?:\w+ ){0,3}?(?:edu\w*|neek\w*|remove|delete)", r"(?:call|message|msg)\w*(?: um)?(?: \w+){0,2} (?:edhuvum\w*|ethuvum\w*|onnum(?:e)?) (?:vendam|venam|vendaam|venaam)", r"call ?um (?:vendam|venam|vendaam|venaam) (?:message|msg) ?um (?:vendam|venam|vendaam|venaam)", r"(?:மெசேஜ்|மெசெஜ்|செய்தி)\S* (?:\S+ )?(?:அனுப்பி|பண்ணி)\S* (?:இருக்காதீ|இருக்காதே)", r"இந்த நம்பரு?க்கு (?:\S+ )?(?:அனுப்பாதீ|அனுப்பாதே)",
     r"^\W*(?:(?:ok|okay|no|please|pls|hey) )?stop\W*(?:please|pls|now|it|this|all|stop|\W)*$",
     r"(?:do not|don'?t|dont|never) (?:want|wish) to hear from (?:you|u)", r"enough (?:of|with) (?:these|your|the|this) (?:\w+ )?(?:messag\w*|msgs?|texts?|calls?|spam\w*)",
     r"not interested in (?:your|these|any|the|getting|receiving)(?: \w+)? ?(?:messages?|msgs?|texts?|sms|calls?|updates|notifications?)",
@@ -1079,11 +1084,32 @@ def read(
     asked_time: bool = False,
     pending: str = "",
 ) -> Intent:
+    """Turn one message into an intent. See _read()."""
+    intent = _read(text, today, expecting, asked, asked_time, pending)
+    if pending != "rto" or intent.action not in ("rto", "confirm"):
+        return intent
+    if intent.action == "confirm" and not (intent.yes or "rto" in intent.yes_for):
+        return intent
+    if safety.sure_return(norm(text)):
+        return intent.model_copy(update={"yes": True})
+    return Intent(action="unclear")  # "don't return it", "ok, I'll take it": ask, never book
+
+
+def _read(
+    text: str,
+    today: date,
+    expecting: frozenset[str] = frozenset(),
+    asked: str = "",
+    asked_time: bool = False,
+    pending: str = "",
+) -> Intent:
     """Turn one message into an intent. `expecting` = address parts we just asked for.
     `pending` = what we read back and wait for a yes to, such as "prepaid".
     `asked` = the details in the question we are waiting on. `asked_time` = we have the day and
     just asked what time suits them."""
     t = norm(text)
+    if (but := safety.tamil_but(t)) != t:
+        text = t = but
     emoji_yes = bool(_YES_EMOJI.search(text))
     if not re.search(r"\w", t):
         if _NO_EMOJI.search(text) and re.search("[\U0001f44e\u274c]", text):
@@ -1091,7 +1117,13 @@ def read(
         return Intent(action="confirm" if emoji_yes else "thanks" if "\U0001f64f" in text else "unclear", yes=_clear_yes(text, t, asked)[0])  # fmt: skip
 
     if _OPT_OUT.search(_NOT_OPT_OUT.sub(" ", t)):
-        return Intent(action="opt_out")
+        rest = safety.not_all_messages(t, _OPT_OUT)
+        if rest is None:
+            return Intent(action="opt_out")
+        if not re.search(r"\w", rest) or rest == t:  # "don't call, message me": carry on
+            return Intent(action="question")
+        other = read(rest, today, expecting, asked, asked_time, pending)
+        return Intent(action="question") if other.action in ("unclear", "opt_out") else other
     if _NOTHING_MORE.search(t) and not _NOTHING_BUT.search(t):
         return Intent(action="opt_out")
     if _DONT_BOTHER.search(t):  # a STOP, unless it comes with an insult or a day to deliver

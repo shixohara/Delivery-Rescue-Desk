@@ -27,6 +27,9 @@ _GIVES_BACK = words(
     r"(?:ரிட்டர்ன்|திருப்பி|கேன்சல்)",
     r"thiruppi",
 )
+_IT_FIRST = re.compile(
+    r"\s*(?:it|this|these|them)(?!\w)(?! (?:hassle|trouble|to )|\w)"
+)  # "it tomorrow or ever"
 _CLAUSE = re.compile(
     r"[,.;:!?\u0964]|(?<!\S)(?:but|lekin|magar|and|aur|so|isliye|because|cause|as|since|kyunki|kyuki|plus|लेकिन|मगर|और|इसलिए|क्योंकि|ஆனா|ஆனால்|மற்றும்|aana|aanaal)(?!\S)"
 )
@@ -81,7 +84,7 @@ def refused(t: str) -> tuple[str, bool]:
         thing = t[start : m.start()]
         done.append((start, m.end(), thing))
     for start, end, thing in done:
-        if _PARCEL.search(thing) or _GIVES_BACK.search(thing):
+        if _PARCEL.search(thing) or _GIVES_BACK.search(thing) or _IT_FIRST.match(thing):
             continue
         if _SOMETHING_ELSE.search(thing):
             out = out.replace(t[start:end], " , ", 1)
